@@ -12,8 +12,10 @@
 #   - 根路径改写：私有回源（签名请求）与 OSS 静态网站托管默认首页重写存在已知冲突
 #     （/ 回源 403），改为 CDN 侧直接回源 /index.html。
 #   - 证书：lite.learn.cloud.quanttide.com 是三层子域，*.quanttide.com 泛域名不覆盖，
-#     须 acme.sh DNS-01 单域名证书并绑定到 CDN；terraform 不管理证书内容（避免私钥入库）。
-#     证书绑定后下方 https_force 才生效，未绑定前 HTTP 会被 301 到打不开的 HTTPS。
+#     用 acme.sh DNS-01 单域名证书（ZeroSSL ECC，2026-12-04 签发，2027-02 到期）；
+#     续期 reloadcmd 为 ~/.acme.sh/deploy-cdn-cert-learn-lite.sh（与 course-lite 同款，
+#     续期后自动重绑 CDN）。terraform 不管理证书内容（避免私钥入库）。证书已绑定，
+#     下方 https_force 开启强制 HTTPS。
 #   - 前置：quanttide.com 已完成 ICP 备案。
 # ============================================================
 
