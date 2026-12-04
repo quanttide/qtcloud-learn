@@ -29,8 +29,18 @@ jobs:
     name: Build & Push Image
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      # 对齐域仓库布局（apps/qtcloud-learn + packages/quanttide-learn-toolkit），
+      # 使 Dockerfile 内 go.mod 的 replace 相对路径成立（与 qtcloud-delib 同款）
+      - name: Checkout app
         uses: actions/checkout@v4
+        with:
+          path: apps/qtcloud-learn
+
+      - name: Checkout toolkit（replace 依赖）
+        uses: actions/checkout@v4
+        with:
+          repository: quanttide/quanttide-learn-toolkit
+          path: packages/quanttide-learn-toolkit
 
       - name: Resolve Image Tag
         id: image
@@ -51,7 +61,8 @@ jobs:
       - name: Build and Push
         uses: docker/build-push-action@v6
         with:
-          context: src/provider
+          context: .
+          file: apps/qtcloud-learn/src/provider/Dockerfile
           push: true
           provenance: false
           sbom: false
