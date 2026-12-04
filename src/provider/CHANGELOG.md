@@ -4,6 +4,7 @@
 
 ### Added
 
+- 预留产出物读取接口 `GET /artifacts`：字段对齐 lite 作品卡（`title` / `note` / `state` / `url` / `action` + `learner_id`），数据源未接回空列表、lite 暂不接入；路由直挂根路径，新增断言测试禁止 `/api/v1` 一类前缀
 - 新增 Schedule / Task 领域模型与 CRUD API：`/schedules`、`/tasks`
 - 领域模型改为引用 `quanttide-learn-toolkit/packages/go` type alias，避免跨仓复制模型
 - 新增 `seeds/learning.json`，承载从学习档案/qtclass 学习中心清洗出的训练营与任务种子数据

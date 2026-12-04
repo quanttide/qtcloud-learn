@@ -56,3 +56,35 @@ func TestRouter_SpecRoutes(t *testing.T) {
 		})
 	}
 }
+
+// TestRouter_ReservedArtifacts 预留接口：产出物读取已挂载，数据源未接回空列表。
+func TestRouter_ReservedArtifacts(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/artifacts", nil)
+	rec := httptest.NewRecorder()
+
+	newRouter().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /artifacts = %d, want 200; body=%s", rec.Code, rec.Body.String())
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
+		t.Fatalf("Content-Type = %q, want application/json", ct)
+	}
+	if got := strings.TrimSpace(rec.Body.String()); got != "[]" {
+		t.Fatalf("body = %q, want []（数据源未接）", got)
+	}
+}
+
+// TestRouter_NoVersionPrefix API 禁止 /api、/v1 一类前缀：带前缀的路径一律不路由（404）。
+func TestRouter_NoVersionPrefix(t *testing.T) {
+	for _, path := range []string{"/api/v1/learners", "/api/v1/artifacts", "/api/learners", "/v1/learners"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+
+		newRouter().ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s = %d, want 404（带版本前缀的路径不得注册）", path, rec.Code)
+		}
+	}
+}

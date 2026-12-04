@@ -9,9 +9,9 @@ LMS 迁移（旧 v0.1–v0.5，见 Git 历史）已完成：`qtclass` / `qtcloud
 
 **现状基线（迁移完成时）：**
 
-- `provider`（Go）：`/api/v1` CRUD 齐全（class / student / teacher / session / assessment / submission / enrollment / progress），**内存存储，重启即失**，无认证
+- `provider`（Go）：CRUD 齐全（class / student / teacher / session / assessment / submission / enrollment / progress），**内存存储，重启即失**，无认证
 - `studio`（Flutter）：登录（本地模拟）/ 仪表盘 / 我的课程 / 课表 / 班级 / 考核 / 进度页面齐全，数据**默认本地 assets + 离线回退**，未真实对接 provider
-- `cli`（Rust）：student / class / enrollment / progress / assessment 五个子命令，对接 `/api/v1`
+- `cli`（Rust）：student / class / enrollment / progress / assessment 五个子命令，对接 provider API
 
 **迭代原则：**
 
@@ -25,7 +25,7 @@ LMS 迁移（旧 v0.1–v0.5，见 Git 历史）已完成：`qtclass` / `qtcloud
 ### 交付物
 
 - [ ] `provider` 持久化：内存 store → JSON 文件存储（`data/` 目录），重启不丢
-- [ ] `studio` 端到端：默认对接 provider `/api/v1`，本地 assets 仅作离线回退
+- [ ] `studio` 端到端：默认对接 provider（根路径 API），本地 assets 仅作离线回退
 - [ ] `cli` 端到端：子命令直连 provider 冒烟验证
 - [ ] 本地一键启动脚本（provider + studio）
 

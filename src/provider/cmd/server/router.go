@@ -84,6 +84,9 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("PUT /tasks/{id}", taskh.Update)
 	mux.HandleFunc("DELETE /tasks/{id}", taskh.Delete)
 
+	// Artifact（产出物，预留：lite 作品卡的数据源，数据源未接，先固定读取契约）
+	mux.HandleFunc("GET /artifacts", handler.ListArtifacts)
+
 	// Health
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
