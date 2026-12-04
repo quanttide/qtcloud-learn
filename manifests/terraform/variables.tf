@@ -48,3 +48,15 @@ variable "jwt_public_key" {
   type        = string
   sensitive   = true
 }
+
+variable "oss_endpoint" {
+  description = "阿里云 OSS Endpoint（lite 站点桶回源源站）"
+  type        = string
+  default     = "oss-cn-hangzhou.aliyuncs.com"
+}
+
+variable "oss_lite_bucket" {
+  description = "学员作品合集 lite 站点桶名（OSS 全局唯一；可覆盖，默认 qtcloud-learn-lite）"
+  type        = string
+  default     = "qtcloud-learn-lite"
+}

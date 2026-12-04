@@ -12,3 +12,13 @@ output "fc_http_url" {
   description = "FC HTTP 触发器公网地址（系统级 API 网关接入前的直连入口）"
   value       = try(alicloud_fcv3_trigger.http.http_trigger[0].url_internet, "尚未创建")
 }
+
+output "lite_bucket" {
+  description = "学员作品合集 lite 站点 OSS 桶（deploy-lite.yml 上传目标）"
+  value       = alicloud_oss_bucket.lite.bucket
+}
+
+output "lite_cdn_domain" {
+  description = "学员作品合集 lite 站点域名"
+  value       = alicloud_cdn_domain_new.lite.domain_name
+}

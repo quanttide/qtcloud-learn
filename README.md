@@ -18,7 +18,8 @@ AI 原生学员学习中心。
 src/
 ├── provider/  # 服务端（Go）
 ├── studio/    # 客户端（Flutter）
-└── cli/       # 命令行工具（Rust）
+├── cli/       # 命令行工具（Rust）
+└── lite/      # 学员作品合集站（React + Vite 静态站）
 ```
 
 ## 开发
