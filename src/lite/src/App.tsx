@@ -1,4 +1,5 @@
-import { learners, type Learner, type Work, type WorkState } from './learners'
+import { useMemo, useState } from 'react'
+import { classNames, learners, type ClassName, type Learner, type Work, type WorkState } from './learners'
 import './App.css'
 
 /** 状态配色：配套材料是灰蓝、进行中是琥珀，其余（完成/同步/收录/封版）是绿 */
@@ -14,6 +15,7 @@ function WorkCard({ work }: { work: Work }) {
       <h3>{work.title}</h3>
       <p>{work.note}</p>
       <div className="meta">
+        <span className="klass">{work.className}</span>
         <span className={stateClass(work.state)}>{work.state}</span>
         <a className="go" href={work.url} target="_blank" rel="noopener noreferrer">
           {work.action ?? '打开作品 →'}
@@ -40,8 +42,56 @@ function LearnerCard({ learner }: { learner: Learner }) {
   )
 }
 
+/** 标签栏一行：同一维度的一组互斥标签 */
+function TabRow<T extends string>({
+  label,
+  options,
+  active,
+  onChange,
+}: {
+  label: string
+  options: T[]
+  active: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div className="tabRow" role="group" aria-label={`按${label}切换`}>
+      <span className="tabLabel">{label}</span>
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          className={option === active ? 'tab on' : 'tab'}
+          aria-pressed={option === active}
+          onClick={() => onChange(option)}
+        >
+          {option}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const ALL = '全部'
+
 export default function App() {
+  const [activeClass, setActiveClass] = useState<ClassName | typeof ALL>(ALL)
+  const [activeLearner, setActiveLearner] = useState<string>(ALL)
+
+  const shown = useMemo(
+    () =>
+      learners
+        .filter((learner) => activeLearner === ALL || learner.name === activeLearner)
+        .map((learner) => ({
+          ...learner,
+          works: learner.works.filter((work) => activeClass === ALL || work.className === activeClass),
+        }))
+        .filter((learner) => learner.works.length > 0),
+    [activeClass, activeLearner],
+  )
+
   const total = learners.reduce((n, learner) => n + learner.works.length, 0)
+  const shownWorks = shown.reduce((n, learner) => n + learner.works.length, 0)
 
   return (
     <main className="wrap">
@@ -51,24 +101,33 @@ export default function App() {
           量潮学习云 · 2026-12-04 作品研讨会，外加 12-07 前的创意课作品——每位作者一个入口，点开即可看到他的全部作品并直接跳转试玩。
         </p>
         <div className="tip">
-          使用说明：点导航里的名字跳到对应作者；卡片里每个作品都有「打开作品 →」，点开即试玩，「读学习记录 →」是配套材料。
+          使用说明：标签栏按班级和学员两个维度切换，两个维度叠加生效；卡片里每个作品都有入口，「看视频 →」「看漫画 →」是作品本身，「读学习记录 →」是配套材料。
         </div>
       </header>
 
-      <nav aria-label="作者导航">
-        {learners.map((learner) => (
-          <a key={learner.id} href={`#${learner.id}`}>
-            {learner.name}
-          </a>
-        ))}
+      <nav className="tabs" aria-label="作品筛选">
+        <TabRow<ClassName | typeof ALL>
+          label="班级"
+          options={[ALL, ...classNames]}
+          active={activeClass}
+          onChange={setActiveClass}
+        />
+        <TabRow<string>
+          label="学员"
+          options={[ALL, ...learners.map((learner) => learner.name)]}
+          active={activeLearner}
+          onChange={setActiveLearner}
+        />
       </nav>
 
-      {learners.map((learner) => (
+      {shown.map((learner) => (
         <LearnerCard key={learner.id} learner={learner} />
       ))}
 
+      {shown.length === 0 && <p className="empty">这个组合下还没有作品。</p>}
+
       <footer>
-        共 {learners.length} 位作者、{total} 件作品。作品信息来自作品试玩页与班级学习记录；视频作品见研讨会纪要。
+        当前显示 {shown.length} 位作者、{shownWorks} 件作品；全站共 {learners.length} 位作者、{total} 件作品。作品信息来自作品试玩页与班级学习记录。
       </footer>
     </main>
   )
