@@ -31,7 +31,7 @@ src/
 
 ## 数据面
 
-契约静态先行：页面只认 `src/learners.ts` 的 `Learner` 形状，数据源当前为仓内静态载荷；provider 的学习档案接通后换数据源，页面不动。
+契约静态先行：页面只认 `src/learners.ts` 的 `Learner` 形状，数据源当前为仓内静态载荷；provider 的学习档案接通后换数据源，页面不动。没有外链的作品图放 `public/works/`（文件名用代号），原件留在档案仓。
 
 ## 许可
 

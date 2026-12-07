@@ -140,4 +140,19 @@ export const learners: Learner[] = [
       },
     ],
   },
+  {
+    id: 'learner-e',
+    name: '学员 E',
+    badge: '1 部漫画',
+    note: '课上跟着课时 1 的产线走出来的漫画草稿：雨夜没接的电话、隔了一个多月才凑齐的聚餐、女主出差前的那天。',
+    works: [
+      {
+        title: '漫画草稿 · 雨夜、聚餐与出差',
+        note: '对话与旁白都压在格子里，按页分块导出成一张长图（1080 × 7299）；生图的手部缺陷还没改掉。',
+        state: '已完成',
+        url: '/works/learner-e-comic.png',
+        action: '看漫画 →',
+      },
+    ],
+  },
 ]

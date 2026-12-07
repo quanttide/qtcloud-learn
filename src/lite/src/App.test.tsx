@@ -30,16 +30,16 @@ describe('学员作品合集', () => {
     }
   })
 
-  it('作品共 12 件，全部是可外链的 https 地址', () => {
+  it('作品共 13 件，全部是可外链的 https 地址或站内作品图', () => {
     render(<App />)
 
     const links = screen
       .getAllByRole('link')
       .filter((link) => (link.textContent ?? '').endsWith('→') && !link.getAttribute('href')?.startsWith('#'))
 
-    expect(links).toHaveLength(12)
+    expect(links).toHaveLength(13)
     for (const link of links) {
-      expect(link.getAttribute('href')).toMatch(/^https:\/\//)
+      expect(link.getAttribute('href')).toMatch(/^(https:\/\/|\/works\/)/)
       expect(link).toHaveAttribute('target', '_blank')
       expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     }
@@ -48,7 +48,7 @@ describe('学员作品合集', () => {
   it('状态按研讨会当天口径渲染', () => {
     render(<App />)
 
-    expect(screen.getAllByText('已完成')).toHaveLength(6)
+    expect(screen.getAllByText('已完成')).toHaveLength(7)
     expect(screen.getAllByText('进行中')).toHaveLength(2)
     expect(screen.getAllByText('已同步')).toHaveLength(1)
     expect(screen.getAllByText('已收录')).toHaveLength(1)
