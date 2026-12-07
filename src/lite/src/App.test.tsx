@@ -36,14 +36,14 @@ describe('学员作品合集', () => {
     }
   })
 
-  it('作品共 14 件，全部是可外链的 https 地址或站内作品图', () => {
+  it('作品共 16 件，全部是可外链的 https 地址或站内作品图', () => {
     render(<App />)
 
     const links = screen
       .getAllByRole('link')
       .filter((link) => (link.textContent ?? '').endsWith('→'))
 
-    expect(links).toHaveLength(14)
+    expect(links).toHaveLength(16)
     for (const link of links) {
       expect(link.getAttribute('href')).toMatch(/^(https:\/\/|\/works\/)/)
       expect(link).toHaveAttribute('target', '_blank')
@@ -54,7 +54,7 @@ describe('学员作品合集', () => {
   it('状态按研讨会当天口径渲染', () => {
     render(<App />)
 
-    expect(screen.getAllByText('已完成')).toHaveLength(8)
+    expect(screen.getAllByText('已完成')).toHaveLength(10)
     expect(screen.getAllByText('进行中')).toHaveLength(2)
     expect(screen.getAllByText('已同步')).toHaveLength(1)
     expect(screen.getAllByText('已收录')).toHaveLength(1)
@@ -68,11 +68,12 @@ describe('学员作品合集', () => {
     fireEvent.click(within(screen.getByRole('group', { name: '按班级切换' })).getByRole('button', { name: 'AI创意班' }))
 
     expect(screen.getByText('创意剪辑 · 从一句话到一款能玩的游戏')).toBeInTheDocument()
-    expect(screen.getByText('四格漫画 · 展示，而非告知')).toBeInTheDocument()
+    expect(screen.getAllByText('四格漫画 · 展示，而非告知').length).toBeGreaterThan(0)
     expect(screen.queryByText('滁州夜市 · 串串摊（复刻版）')).not.toBeInTheDocument()
-    // 只有创意课作品的学员还在，纯编程班学员被隐藏
+    // 有创意课作品的学员还在，只有编程班作品的学员被隐藏
     expect(document.getElementById('qinyuexin')).not.toBeNull()
-    expect(document.getElementById('liuyueyun')).toBeNull()
+    expect(document.getElementById('liuyueyun')).not.toBeNull()
+    expect(document.getElementById('kza')).toBeNull()
 
     fireEvent.click(within(screen.getByRole('group', { name: '按班级切换' })).getByRole('button', { name: '全部' }))
     expect(screen.getByText('滁州夜市 · 串串摊（复刻版）')).toBeInTheDocument()

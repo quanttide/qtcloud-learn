@@ -99,8 +99,8 @@ export const learners: Learner[] = [
   {
     id: 'liuyueyun',
     name: '刘玥鋆',
-    badge: '1 个游戏',
-    note: '串串摊改造：做了一个简单版本请大家试玩，讲师提了机制缺陷后正在修改。',
+    badge: '1 个游戏 + 1 部漫画',
+    note: '串串摊改造：做了一个简单版本请大家试玩，讲师提了机制缺陷后正在修改；创意班上又交了四格《展示，而非告知》。',
     works: [
       {
         title: '串串摊改造',
@@ -108,6 +108,14 @@ export const learners: Learner[] = [
         state: '进行中',
         className: 'AI编程班',
         url: 'https://a647ed4d70be19f19.app.workbuddy.host/?sharecode=VUIGBPXRKN',
+      },
+      {
+        title: '四格漫画 · 展示，而非告知',
+        note: '沿课堂示范的四步做成自己的一版：雨夜长椅上等一个不会来的人，去掉「他很孤独」这类标签，最后一格换成他看水潭里的自己。',
+        state: '已完成',
+        className: 'AI创意班',
+        url: '/works/liuyueyun-show-not-tell.jpg',
+        action: '看漫画 →',
       },
     ],
   },
@@ -159,7 +167,7 @@ export const learners: Learner[] = [
   {
     id: 'qinyuexin',
     name: '秦悦鑫',
-    badge: '2 部漫画',
+    badge: '3 部漫画',
     note: '课上跟着课时 1 的产线走出来的漫画草稿：雨夜没接的电话、隔了一个多月才凑齐的聚餐、女主出差前的那天；另外交了四格漫画《展示，而非告知》。',
     works: [
       {
@@ -177,6 +185,14 @@ export const learners: Learner[] = [
         className: 'AI创意班',
         url: '/works/qinyuexin-show-not-tell.jpg',
         action: '看漫画 →',
+      },
+      {
+        title: '四格漫画 · 展示，而非告知（改版）',
+        note: '按群里的顺序意见重做一版：画者先假设「不加文字就读不懂」→ 把多余告知扫进垃圾桶 → 同一幅画观众各读各的 → 标签只能给一种答案，展示会留下无数种感受。',
+        state: '已完成',
+        className: 'AI创意班',
+        url: '/works/qinyuexin-show-not-tell-v2.jpg',
+        action: '看改版 →',
       },
     ],
   },
