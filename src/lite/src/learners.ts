@@ -2,7 +2,7 @@
  * 学员与作品清单：本页的唯一数据源。
  *
  * 署名口径未定——学员一律用代号，真名不入仓；口径定了只改这个文件。
- * 作品链接来自已公开的试玩页，状态沿用作品研讨会当天的口径。
+ * 作品链接来自已公开的试玩页与创意课作品页，状态沿用作品研讨会当天的口径，创意课作品补到 2026-12-07 群内反馈。
  */
 
 export type WorkState = '已完成' | '进行中' | '已同步' | '已收录' | '已封版' | '配套材料'
@@ -36,7 +36,7 @@ export const learners: Learner[] = [
   {
     id: 'learner-a',
     name: '学员 A',
-    badge: '5 个游戏 + 1 份学习记录',
+    badge: '5 个游戏 + 1 个视频 + 1 份学习记录',
     note: '从复刻到改造、从游戏到经营看板，完整记录每一步怎么做、遇到什么问题。',
     works: [
       {
@@ -68,6 +68,13 @@ export const learners: Learner[] = [
         note: '把游戏里的经营界面抽出来，做成店主真会用的门店经营看板。',
         state: '已完成',
         url: 'https://ac327c17616cb40c.app.workbuddy.host/?sharecode=OHGNKPSGWM',
+      },
+      {
+        title: '创意剪辑 · 从一句话到一款能玩的游戏',
+        note: '把 AI 编程课一路做下来的经历剪成一条可刷的短视频，按「需求 → 改进意见 → 迭代 → 上线」四步铺开；改版已重发，正在收集读者反馈。',
+        state: '进行中',
+        url: 'https://ai-coding-course-video.app.workbuddy.host/?sharecode=PPYKEOT23T',
+        action: '看视频 →',
       },
       {
         title: '完整学习记录（5 个作品 + 心得）',
@@ -109,8 +116,8 @@ export const learners: Learner[] = [
   {
     id: 'learner-d',
     name: '学员 D',
-    badge: '2 个游戏',
-    note: '滁州夜市系列：一串烟火（三轮经营小摊）与串串摊速玩版 v2.8（3 分钟一局）。',
+    badge: '2 个游戏 + 1 个视频',
+    note: '滁州夜市系列：一串烟火（三轮经营小摊）与串串摊速玩版 v2.8（3 分钟一局），外加一条讲这游戏怎么做出来的引导视频。',
     works: [
       {
         title: '滁州夜市 · 一串烟火',
@@ -123,6 +130,13 @@ export const learners: Learner[] = [
         note: '军师整周有偏、价牌自己写、消息钱袋、周目无尽与 18 只吉祥物；BGM《西市上头鼓》。',
         state: '已封版',
         url: 'https://tycoon.game.quanttide.com',
+      },
+      {
+        title: '一款游戏是怎么做出来的（引导视频）',
+        note: '把课上「一款游戏怎么做出来」的文字提示词做成竖屏引导视频，从真实成品倒推六步复刻一遍；同页还有成品游戏、六条提示词版和宣传册。',
+        state: '已完成',
+        url: 'https://chuzhou-night-market-comic.app.workbuddy.host/guide.html?sharecode=YLFWORR2NC',
+        action: '看引导视频 →',
       },
     ],
   },
