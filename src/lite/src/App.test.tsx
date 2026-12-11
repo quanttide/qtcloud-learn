@@ -36,14 +36,14 @@ describe('学员作品合集', () => {
     }
   })
 
-  it('作品共 16 件，全部是可外链的 https 地址或站内作品图', () => {
+  it('作品共 17 件，全部是可外链的 https 地址或站内作品图', () => {
     render(<App />)
 
     const links = screen
       .getAllByRole('link')
       .filter((link) => (link.textContent ?? '').endsWith('→'))
 
-    expect(links).toHaveLength(16)
+    expect(links).toHaveLength(17)
     for (const link of links) {
       expect(link.getAttribute('href')).toMatch(/^(https:\/\/|\/works\/)/)
       expect(link).toHaveAttribute('target', '_blank')
@@ -54,7 +54,7 @@ describe('学员作品合集', () => {
   it('状态按研讨会当天口径渲染', () => {
     render(<App />)
 
-    expect(screen.getAllByText('已完成')).toHaveLength(10)
+    expect(screen.getAllByText('已完成')).toHaveLength(11)
     expect(screen.getAllByText('进行中')).toHaveLength(2)
     expect(screen.getAllByText('已同步')).toHaveLength(1)
     expect(screen.getAllByText('已收录')).toHaveLength(1)
@@ -77,6 +77,7 @@ describe('学员作品合集', () => {
 
     fireEvent.click(within(screen.getByRole('group', { name: '按班级切换' })).getByRole('button', { name: '全部' }))
     expect(screen.getByText('滁州夜市 · 串串摊（复刻版）')).toBeInTheDocument()
+    expect(screen.getByText('连连看 ONET · 量潮 2.0')).toBeInTheDocument()
   })
 
   it('两个维度叠加：选学员再选班级只留该学员该班作品', () => {

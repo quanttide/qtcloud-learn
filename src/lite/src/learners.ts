@@ -40,8 +40,8 @@ export const learners: Learner[] = [
   {
     id: 'lijiehan',
     name: '李婕菡',
-    badge: '5 个游戏 + 1 个视频 + 1 份学习记录',
-    note: '从复刻到改造、从游戏到经营看板，完整记录每一步怎么做、遇到什么问题。',
+    badge: '6 个游戏 + 1 个视频 + 1 份学习记录',
+    note: '从复刻到改造、从串串摊到连连看，完整记录每一步怎么做、遇到什么问题。',
     works: [
       {
         title: '滁州夜市 · 串串摊（复刻版）',
@@ -77,6 +77,13 @@ export const learners: Learner[] = [
         state: '已完成',
         className: 'AI编程班',
         url: 'https://ac327c17616cb40c.app.workbuddy.host/?sharecode=OHGNKPSGWM',
+      },
+      {
+        title: '连连看 ONET · 量潮 2.0',
+        note: '宝石版连连看：经典三关与无尽挑战、冰封与连击机制、本地排行榜与成就、浏览器实时合成音乐，支持战绩卡片分享。',
+        state: '已完成',
+        className: 'AI编程班',
+        url: 'https://a4940dc7482eea5e4.app.workbuddy.host/?sharecode=ASRJJRPXIN',
       },
       {
         title: '创意剪辑 · 从一句话到一款能玩的游戏',
