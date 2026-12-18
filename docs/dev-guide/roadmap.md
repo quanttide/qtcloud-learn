@@ -1,5 +1,7 @@
 # ROADMAP
 
+> 班级与学习管理承接见 [class-management.md](class-management.md)；本文件旧 LMS 的 class / student / teacher 描述以该规划为准。
+
 > 产品级版本规划，侧重测试与文档。各 scope 详细路线图见 `src/*/ROADMAP.md`。
 
 ## 背景

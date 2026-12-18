@@ -25,4 +25,5 @@ src/
 
 - [ROADMAP.md](roadmap.md) — 产品路线图
 - [learning-profile.md](learning-profile.md) — 学习管理档案设计
+- [class-management.md](class-management.md) — 学习云承接班级与学习管理规划
 - `src/*/ROADMAP.md` — 各 scope 详细路线图
