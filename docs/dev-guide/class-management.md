@@ -1,6 +1,6 @@
 # 学习云承接班级与学习管理规划
 
-状态：实施中（阶段二完成）。日期：2026-12-18。
+状态：实施中（阶段三完成）。日期：2026-12-18。
 
 ## 现状
 
@@ -79,11 +79,13 @@ qtclass provider 新增学习云读取面，基址 `<API_BASE>/qtcloud-learn`，
 
 验收：班级读写、状态迁移 409、重复报名幂等、非招生班 409、401/403 与持久化重启测试通过。
 
-### 阶段三：数据迁移与 qtclass 切换
+### 阶段三：数据迁移与 qtclass 切换（已完成）
 
 先备份 qtclass OSS 的 `learn/cohorts.json` 与 `learn/enrollments/`；按原 id 把班级核心字段导入学习云，展示字段继续留侧车；按报名记录中的 auth `sub` 建立 Learner 与 Enrollment，重复导入幂等。迁移脚本支持 dry-run 与逐条核对。
 
 qtclass provider 增加学习云数据源与兼容适配，按“先读对照、再切写、再停旧写”的顺序切换：先在测试/预发比较 `/cohorts` 与侧车结果一致，再切 Studio 编辑、Lite 报名与后台名单，最后停掉 `learn/cohorts.json` 的写入并清理报名对象。
+
+已完成：备份 qtclass 侧车到 `~/.local/share/qtclass-backups/2026-12-18/`（仅 `learn/cohorts.json`，无报名对象）；`scripts/migrate-learn-management.py` 把 4 个班级核心字段导入学习云并核对一致，线上报名数为 0；qtclass provider `provider/v0.4.4-alpha.1` 切换为学习云读写并已部署回读；学习云补管理员报名导入接口与网关 `/learners` 路由。
 
 验收：迁移前后班级数量、id、core 字段与各班报名数一致；Studio 改状态与 Lite 报名端到端通过；旧路径仍返回原响应结构。
 
