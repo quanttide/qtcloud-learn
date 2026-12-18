@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.0-alpha.11] - 2026-12-18
+
+### Changed
+
+- 管理员报名导入 `POST /admin/enrollments` 支持 `learner_id` 直接引用既有学习者（无身份账号的历史学员），`user_id` 仍可用于按身份云 `sub` 建立学习者
+- `scripts/import-lite-learners.py` 同步导入由作品归属推导的班级报名，幂等核对 Learner / LearnArtifact / Enrollment
+
 ## [0.1.0-alpha.10] - 2026-12-18
 
 ### Added

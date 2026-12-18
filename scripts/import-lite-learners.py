@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把 lite 的静态学员与作品数据导入学习云（Learner / LearnArtifact）。
+"""把 lite 的静态学员、作品与班级归属导入学习云（Learner / LearnArtifact / Enrollment）。
 
 默认 dry-run（只打印动作）；加 --apply 才写入。脚本幂等，可重复运行核对。
 数据源：src/lite/src/learners.seed.json（页面契约形状的静态快照）。
@@ -91,6 +91,26 @@ def desired_artifacts(seed):
     return rows
 
 
+def desired_enrollments(seed):
+    rows = []
+    seen = set()
+    for index, learner in enumerate(seed["learners"]):
+        learner_id = f"learner-{index + 1:02d}-{learner['id']}"
+        for work in learner["works"]:
+            class_name = work["className"]
+            class_id = CLASS_ID_BY_NAME.get(class_name, class_name)
+            key = (class_id, learner_id)
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({
+                "class_id": class_id,
+                "learner_id": learner_id,
+                "username": learner["name"],
+            })
+    return rows
+
+
 def diff_fields(current, desired, fields):
     out = {}
     for key in fields:
@@ -161,6 +181,23 @@ def main():
             _, saved = request_json("PUT", base + "/artifacts/" + desired["id"], token, patch)
             existing_artifacts[saved["id"]] = saved
 
+    _, existing_enrollments = request_json("GET", base + "/enrollments", token)
+    existing_enrollments = {
+        (row.get("class_id"), row.get("learner_id"))
+        for row in (existing_enrollments or {}).get("enrollments", [])
+    }
+    enrollment_create = enrollment_unchanged = 0
+    for desired in desired_enrollments(seed):
+        key = (desired["class_id"], desired["learner_id"])
+        if key in existing_enrollments:
+            enrollment_unchanged += 1
+            continue
+        enrollment_create += 1
+        print(f"enroll {desired['class_id']} <- {desired['learner_id']} ({desired['username']})")
+        if args.apply:
+            request_json("POST", base + "/admin/enrollments", token, desired)
+            existing_enrollments.add(key)
+
     if args.apply:
         _, after_learners = request_json("GET", base + "/learners")
         after_learner_map = {row["id"]: row for row in after_learners or []}
@@ -174,12 +211,25 @@ def main():
             current = after_artifact_map.get(desired["id"])
             if current is None or diff_fields(current, desired, ARTIFACT_FIELDS):
                 raise SystemExit(f"作品核对失败：{desired['id']}")
-        print(f"verified: learners={len(desired_learners(seed))}, artifacts={len(desired_artifacts(seed))}")
+        _, after_enrollments = request_json("GET", base + "/enrollments", token)
+        after_pairs = {
+            (row.get("class_id"), row.get("learner_id"))
+            for row in (after_enrollments or {}).get("enrollments", [])
+        }
+        for desired in desired_enrollments(seed):
+            if (desired["class_id"], desired["learner_id"]) not in after_pairs:
+                raise SystemExit(f"报名核对失败：{desired['class_id']} <- {desired['learner_id']}")
+        print(
+            f"verified: learners={len(desired_learners(seed))}, "
+            f"artifacts={len(desired_artifacts(seed))}, "
+            f"enrollments={len(desired_enrollments(seed))}"
+        )
 
     mode = "apply" if args.apply else "dry-run"
     print(
         f"summary ({mode}): learners create={learner_create} update={learner_update} unchanged={learner_unchanged}; "
-        f"artifacts create={artifact_create} update={artifact_update} unchanged={artifact_unchanged}"
+        f"artifacts create={artifact_create} update={artifact_update} unchanged={artifact_unchanged}; "
+        f"enrollments create={enrollment_create} unchanged={enrollment_unchanged}"
     )
 
 

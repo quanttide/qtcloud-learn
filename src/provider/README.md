@@ -34,7 +34,7 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 | 班级 | `POST /classes`、`PUT /classes/{id}`、`DELETE /classes/{id}` | 管理员（身份云 `role=admin`） |
 | 报名 | `POST /classes/{id}/enrollments` | 登录学员，报名自己（Bearer 的 `sub`） |
 | 报名 | `GET /enrollments` | 登录学员看自己的；管理员可按 `class_id` 看名单与计数 |
-| 报名 | `POST /admin/enrollments` | 管理员导入既有报名（迁移用，幂等，不受招生状态限制） |
+| 报名 | `POST /admin/enrollments` | 管理员导入既有报名（`class_id` + `user_id` 或 `learner_id`，迁移用，幂等，不受招生状态限制） |
 | 学习者 | `GET /learners`、`GET /learners/{id}` | 公开只读（按 id 排序） |
 | 学习者 | `POST /learners`、`PUT /learners/{id}`、`DELETE /learners/{id}` | 管理员（支持显式 id，导入幂等） |
 | 学生作品 | `GET /artifacts`、`GET /artifacts/{id}` | 公开只读；支持 `learner_id` / `class_id` / `class_name` 筛选 |

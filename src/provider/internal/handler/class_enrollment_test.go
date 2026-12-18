@@ -233,4 +233,14 @@ func TestEnrollmentHandler_AdminImport(t *testing.T) {
 	if second["created"] != false || second["enrollment"].(map[string]any)["learner_id"] != first["enrollment"].(map[string]any)["learner_id"] {
 		t.Fatalf("repeat import = %v", second)
 	}
+
+	// 按既有 learner_id 导入（无身份账号的学习者）：不新建学习者，未知 learner 404
+	assertStatus(t, authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", `{"class_id":"c-running","learner_id":"missing-learner"}`), 404)
+	byLearner := `{"class_id":"c-running","learner_id":"` + first["enrollment"].(map[string]any)["learner_id"].(string) + `","username":"legacy"}`
+	w = authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", byLearner)
+	assertStatus(t, w, 200)
+	third := assertJSON(t, w)
+	if third["created"] != false {
+		t.Fatalf("learner_id import = %v", third)
+	}
 }

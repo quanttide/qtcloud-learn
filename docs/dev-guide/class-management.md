@@ -93,7 +93,7 @@ qtclass provider 增加学习云数据源与兼容适配，按“先读对照、
 
 学习云管理 LearnArtifact：提供作品读取与管理员写入；把当前 lite 的静态 `learners.ts` 数据作为首批导入，lite 切换数据源而页面契约不变；作品按班级与学员筛选继续成立。
 
-已完成：Learner 增加展示字段 `name` / `badge` / `note`，LearnArtifact 增加 `class_name`，契约与三语言 toolkit 同步；provider 提供 Artifact 筛选读取与管理员写接口，Learner 写接口收口到管理员；`scripts/import-lite-learners.py` 导入 5 位学员与 17 件作品；lite 改为请求 `GET /learners` + `GET /artifacts`，页面契约与测试断言保持。
+已完成：Learner 增加展示字段 `name` / `badge` / `note`，LearnArtifact 增加 `class_name`，契约与三语言 toolkit 同步；provider 提供 Artifact 筛选读取与管理员写接口，Learner 写接口收口到管理员；`scripts/import-lite-learners.py` 导入 5 位学员、17 件作品与由作品归属推导的 8 条班级报名（按 `learner_id` 导入，不伪造身份账号）；lite 改为请求 `GET /learners` + `GET /artifacts`，页面契约与测试断言保持。
 
 验收：`GET /artifacts` 返回真实作品，lite 不读静态数组也能展示同一批作品。
 

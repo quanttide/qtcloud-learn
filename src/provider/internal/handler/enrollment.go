@@ -100,9 +100,10 @@ func (h *EnrollmentHandler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 type adminEnrollRequest struct {
-	ClassID  string `json:"class_id"`
-	UserID   string `json:"user_id"`
-	Username string `json:"username"`
+	ClassID   string `json:"class_id"`
+	UserID    string `json:"user_id"`
+	LearnerID string `json:"learner_id"`
+	Username  string `json:"username"`
 }
 
 // AdminImport POST /admin/enrollments：管理员导入既有报名（迁移用，幂等，不受招生状态限制）。
@@ -126,15 +127,25 @@ func (h *EnrollmentHandler) AdminImport(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "class_id is required"})
 		return
 	}
-	if strings.TrimSpace(req.UserID) == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "user_id is required"})
+	if strings.TrimSpace(req.UserID) == "" && strings.TrimSpace(req.LearnerID) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "learner_id or user_id is required"})
 		return
 	}
 	if _, ok := h.Classes.Get(req.ClassID); !ok {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "class not found"})
 		return
 	}
-	learner := h.Learners.EnsureByUserID(req.UserID)
+	var learner *domain.Learner
+	if id := strings.TrimSpace(req.LearnerID); id != "" {
+		found, ok := h.Learners.Get(id)
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "learner not found"})
+			return
+		}
+		learner = found
+	} else {
+		learner = h.Learners.EnsureByUserID(req.UserID)
+	}
 	row, created, err := h.Enrollments.Enroll(domain.Enrollment{
 		ClassID:   req.ClassID,
 		LearnerID: learner.ID,
