@@ -1,10 +1,13 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 )
 
 func TestHealthz(t *testing.T) {
@@ -86,5 +89,44 @@ func TestRouter_NoVersionPrefix(t *testing.T) {
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("GET %s = %d, want 404（带版本前缀的路径不得注册）", path, rec.Code)
 		}
+	}
+}
+
+// TestRouter_ClassRoutes 班级路由：读公开，写需管理员身份。
+func TestRouter_ClassRoutes(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/qtcloud-auth/userinfo" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(identity.User{Sub: "admin-sub", Username: "admin", Role: "admin"})
+	}))
+	t.Cleanup(up.Close)
+	t.Setenv("QTCLOUD_LEARN_API_BASE_URL", up.URL)
+
+	mux := newRouter()
+	req := httptest.NewRequest(http.MethodGet, "/classes", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /classes = %d, want 200; body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/classes", strings.NewReader(`{"id":"demo-1","course":"demo","name":"首期","status":"recruiting"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("POST /classes without token = %d, want 401", rec.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/classes", strings.NewReader(`{"id":"demo-1","course":"demo","name":"首期","status":"recruiting"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer admin-token")
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST /classes with admin = %d, want 201; body=%s", rec.Code, rec.Body.String())
 	}
 }

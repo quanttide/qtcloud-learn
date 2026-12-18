@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## [0.1.0-alpha.7] - 2026-12-18
+
+### Added
+
+- 新增 Class 读写接口：`GET /classes`、`GET /classes/{id}` 公开；`POST /classes`、`PUT /classes/{id}`、`DELETE /classes/{id}` 需身份云 `role=admin`
+- Class 状态三态 `recruiting → running → closed` 服务端守卫：只进不退、逐级迁移，回退或跳级返回 409 并附当前状态
+- 新增报名接口：`POST /classes/{id}/enrollments` 学员按 Bearer `sub` 报名自己，幂等；仅 `recruiting` 班级可报
+- 新增 `GET /enrollments`：学员看自己的报名，管理员按 `class_id` 查看名单与各班计数
+- 接入 qtcloud-auth `/userinfo` 校验写接口（`QTCLOUD_LEARN_API_BASE_URL` 派生身份云基址）
+- `/artifacts` 改为读取真实存储（未导入时为空列表）
+- 报名按一条一对象持久化（`enr/{class_id}/{learner_id}.json`），避免整份快照并发覆盖
+
+### Changed
+
+- 领域模型新增 Class / Enrollment / LearnArtifact（来自 toolkit）；Learner 按 `user_id`（身份云 `sub`）解析或建立
+- 旧 Completion / Schedule / Task 接口标记冻结，待 `qtcloud-learn` studio 后台调整后下线
+
 ## [0.1.0-alpha.6] - 2026-12-04
 
 ### Added

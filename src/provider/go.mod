@@ -1,10 +1,13 @@
 module github.com/quanttide/qtcloud-learn-provider
 
-go 1.26.0
+go 1.26.4
 
 require github.com/aliyun/aliyun-oss-go-sdk v3.0.2+incompatible
 
-require github.com/quanttide/quanttide-learn-toolkit/packages/go v0.0.0
+require (
+	github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.1
+	github.com/quanttide/quanttide-learn-toolkit/packages/go v0.0.0
+)
 
 require (
 	golang.org/x/time v0.15.0 // indirect

@@ -3,13 +3,19 @@ package handler
 import (
 	"net/http"
 
-	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
+	"github.com/quanttide/qtcloud-learn-provider/internal/store"
 )
 
-// ListArtifacts 产出物读取（预留）：GET /artifacts
-//
-// 只挂 lite 要用的读取面。数据源未接，先回空列表——路由与响应形状就此固定，
-// 接入时换实现，lite 侧（src/lite）暂不接入、届时也不用改接口。
-func ListArtifacts(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, []domain.Artifact{})
+// ArtifactHandler 提供学生作品读取（公开只读）。
+type ArtifactHandler struct {
+	Store *store.LearnArtifactStore
+}
+
+func NewArtifactHandler(s *store.LearnArtifactStore) *ArtifactHandler {
+	return &ArtifactHandler{Store: s}
+}
+
+// List GET /artifacts：公开只读，数据来自持久化存储（未导入时为空列表）。
+func (h *ArtifactHandler) List(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, h.Store.List())
 }

@@ -6,6 +6,19 @@ package domain
 
 import toolkit "github.com/quanttide/quanttide-learn-toolkit/packages/go/pkg"
 
+type ClassStatus = toolkit.ClassStatus
+
+const (
+	ClassStatusRecruiting = toolkit.ClassStatusRecruiting
+	ClassStatusRunning    = toolkit.ClassStatusRunning
+	ClassStatusClosed     = toolkit.ClassStatusClosed
+)
+
+type Learner = toolkit.Learner
+type Class = toolkit.Class
+type Enrollment = toolkit.Enrollment
+type LearnArtifact = toolkit.LearnArtifact
+
 type CompletionStatus = toolkit.CompletionStatus
 
 const (
@@ -13,7 +26,6 @@ const (
 	CompletionStatusNotCompleted = toolkit.CompletionStatusNotCompleted
 )
 
-type Learner = toolkit.Learner
 type Completion = toolkit.Completion
 type Task = toolkit.Task
 type Schedule = toolkit.Schedule

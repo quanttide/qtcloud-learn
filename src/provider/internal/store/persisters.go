@@ -6,11 +6,18 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 )
+
+// PrefixLister 是可选能力：按前缀列举对象键（报名按一条一对象存储时需要）。
+type PrefixLister interface {
+	List(prefix string) ([]string, error)
+}
 
 // FilePersister 本地文件后端（原子写：临时文件 + rename）。
 type FilePersister struct {
@@ -33,15 +40,44 @@ func (p *FilePersister) Load(key string) ([]byte, error) {
 }
 
 func (p *FilePersister) Store(key string, data []byte) error {
-	if err := os.MkdirAll(p.dir, 0o755); err != nil {
+	path := filepath.Join(p.dir, key)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	path := filepath.Join(p.dir, key)
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, data, 0o644); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// List 枚举本地目录下以 prefix 开头的文件键（相对路径，使用 / 分隔）。
+func (p *FilePersister) List(prefix string) ([]string, error) {
+	var keys []string
+	err := filepath.WalkDir(p.dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		rel, err := filepath.Rel(p.dir, path)
+		if err != nil {
+			return err
+		}
+		key := filepath.ToSlash(rel)
+		if strings.HasPrefix(key, prefix) {
+			keys = append(keys, key)
+		}
+		return nil
+	})
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	return keys, nil
 }
 
 // OSSPersister OSS 对象存储后端（生产：FC 容器实例盘在重建后丢失，数据存 OSS 跨实例/发版不丢）。
@@ -84,4 +120,33 @@ func (p *OSSPersister) Load(key string) ([]byte, error) {
 
 func (p *OSSPersister) Store(key string, data []byte) error {
 	return p.bucket.PutObject(p.keyPrefix+key, bytes.NewReader(data), oss.ContentType("application/json"))
+}
+
+// List 枚举 OSS 上以 prefix 开头的对象键（去掉 keyPrefix）。
+func (p *OSSPersister) List(prefix string) ([]string, error) {
+	var keys []string
+	marker := ""
+	for {
+		result, err := p.bucket.ListObjects(oss.Prefix(p.keyPrefix+prefix), oss.Marker(marker), oss.MaxKeys(1000))
+		if err != nil {
+			return nil, err
+		}
+		for _, obj := range result.Objects {
+			key := strings.TrimPrefix(obj.Key, p.keyPrefix)
+			if strings.HasPrefix(key, prefix) {
+				keys = append(keys, key)
+			}
+		}
+		if !result.IsTruncated {
+			break
+		}
+		if result.NextMarker != "" {
+			marker = result.NextMarker
+		} else if len(result.Objects) > 0 {
+			marker = result.Objects[len(result.Objects)-1].Key
+		} else {
+			break
+		}
+	}
+	return keys, nil
 }

@@ -35,3 +35,33 @@ func (s *LearnerStore) Update(l *domain.Learner) (*domain.Learner, bool) {
 	s.persist()
 	return existing, true
 }
+
+// FindByUserID 按 qtcloud-auth sub 查找学习者。
+func (s *LearnerStore) FindByUserID(userID string) (*domain.Learner, bool) {
+	if userID == "" {
+		return nil, false
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, l := range s.data {
+		if l.UserID == userID {
+			return l, true
+		}
+	}
+	return nil, false
+}
+
+// EnsureByUserID 按 qtcloud-auth sub 解析学习者，没有则建立。
+func (s *LearnerStore) EnsureByUserID(userID string) *domain.Learner {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, l := range s.data {
+		if userID != "" && l.UserID == userID {
+			return l
+		}
+	}
+	clone := domain.Learner{ID: s.nextID(), UserID: userID}
+	s.data[clone.ID] = &clone
+	s.persist()
+	return &clone
+}
