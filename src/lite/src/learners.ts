@@ -95,11 +95,14 @@ export async function fetchLearners(signal?: AbortSignal): Promise<Learner[]> {
     worksByLearner.set(artifact.learner_id, works)
   }
 
-  return apiLearners.map((learner) => ({
-    id: learner.id,
-    name: learner.name ?? learner.id,
-    badge: learner.badge ?? '',
-    note: learner.note ?? '',
-    works: worksByLearner.get(learner.id) ?? [],
-  }))
+  return apiLearners
+    .map((learner) => ({
+      id: learner.id,
+      name: learner.name ?? learner.id,
+      badge: learner.badge ?? '',
+      note: learner.note ?? '',
+      works: worksByLearner.get(learner.id) ?? [],
+    }))
+    // 作品合集只展示有作品的学员，忽略学习云里仅用于报名/导入的历史学习者
+    .filter((learner) => learner.works.length > 0)
 }

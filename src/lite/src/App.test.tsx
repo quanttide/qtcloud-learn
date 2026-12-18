@@ -30,12 +30,15 @@ const learnerApiId = (index: number, learner: SeedLearner) =>
   `learner-${String(index + 1).padStart(2, '0')}-${learner.id}`
 
 const apiPayload = {
-  learners: learners.map((learner, index) => ({
-    id: learnerApiId(index, learner),
-    name: learner.name,
-    badge: learner.badge,
-    note: learner.note,
-  })),
+  learners: [
+    { id: 'lea-1', name: '历史学习者' },
+    ...learners.map((learner, index) => ({
+      id: learnerApiId(index, learner),
+      name: learner.name,
+      badge: learner.badge,
+      note: learner.note,
+    })),
+  ],
   artifacts: learners.flatMap((learner, index) =>
     learner.works.map((work, workIndex) => ({
       id: `${learnerApiId(index, learner)}-${String(workIndex + 1).padStart(2, '0')}`,
@@ -89,6 +92,7 @@ describe('学员作品合集', () => {
       ...learners.map((learner) => learner.name),
     ])
     expect(learners.map((learner) => learner.name)).not.toContain('学员 A')
+    expect(screen.queryByRole('button', { name: '历史学习者' })).not.toBeInTheDocument()
   })
 
   it('每张学员卡有姓名标题、作品计数与导语', async () => {
