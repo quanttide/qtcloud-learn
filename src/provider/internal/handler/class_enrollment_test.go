@@ -67,6 +67,7 @@ func setupClassEnrollmentMux(t *testing.T) (*http.ServeMux, *store.ClassStore) {
 	mux.HandleFunc("DELETE /classes/{id}", classh.Delete)
 	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)
 	mux.HandleFunc("GET /enrollments", enrollh.List)
+	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
 	return mux, classStore
 }
 
@@ -205,5 +206,31 @@ func TestEnrollmentHandler_EnrollAndList(t *testing.T) {
 	}
 	if got := filtered["counts"].(map[string]any)["c-recruiting"]; got != float64(2) {
 		t.Fatalf("counts after filter = %v", filtered)
+	}
+}
+
+func TestEnrollmentHandler_AdminImport(t *testing.T) {
+	mux, classStore := setupClassEnrollmentMux(t)
+	if _, err := classStore.Create(&domain.Class{ID: "c-running", Course: "demo", Name: "进行班", Status: domain.ClassStatusRunning}); err != nil {
+		t.Fatal(err)
+	}
+	body := `{"class_id":"c-running","user_id":"legacy-sub","username":"legacy"}`
+
+	assertStatus(t, authRequest(t, mux, "POST", "/admin/enrollments", "", body), 401)
+	assertStatus(t, authRequest(t, mux, "POST", "/admin/enrollments", "user-token", body), 403)
+	assertStatus(t, authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", `{"class_id":"missing","user_id":"legacy-sub"}`), 404)
+	assertStatus(t, authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", `{"class_id":"c-running"}`), 400)
+
+	w := authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", body)
+	assertStatus(t, w, 201)
+	first := assertJSON(t, w)
+	if first["created"] != true || first["enrollment"].(map[string]any)["username"] != "legacy" {
+		t.Fatalf("import = %v", first)
+	}
+	w = authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", body)
+	assertStatus(t, w, 200)
+	second := assertJSON(t, w)
+	if second["created"] != false || second["enrollment"].(map[string]any)["learner_id"] != first["enrollment"].(map[string]any)["learner_id"] {
+		t.Fatalf("repeat import = %v", second)
 	}
 }

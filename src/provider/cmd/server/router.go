@@ -78,9 +78,10 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("PUT /classes/{id}", classh.Update)
 	mux.HandleFunc("DELETE /classes/{id}", classh.Delete)
 
-	// Enrollment（报名）：学员报名自己；管理员查看名单与计数
+	// Enrollment（报名）：学员报名自己；管理员查看名单与计数、导入既有报名
 	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)
 	mux.HandleFunc("GET /enrollments", enrollh.List)
+	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
 
 	// Learner（学习者）
 	mux.HandleFunc("GET /learners", learnerh.List)

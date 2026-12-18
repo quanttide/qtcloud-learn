@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -96,4 +97,56 @@ func (h *EnrollmentHandler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, enrollmentListResponse{Enrollments: h.Enrollments.ByLearner(learner.ID)})
+}
+
+type adminEnrollRequest struct {
+	ClassID  string `json:"class_id"`
+	UserID   string `json:"user_id"`
+	Username string `json:"username"`
+}
+
+// AdminImport POST /admin/enrollments：管理员导入既有报名（迁移用，幂等，不受招生状态限制）。
+func (h *EnrollmentHandler) AdminImport(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticate(w, r, h.Auth)
+	if !ok {
+		return
+	}
+	if !isAdmin(user) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		return
+	}
+	var req adminEnrollRequest
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		return
+	}
+	if strings.TrimSpace(req.ClassID) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "class_id is required"})
+		return
+	}
+	if strings.TrimSpace(req.UserID) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "user_id is required"})
+		return
+	}
+	if _, ok := h.Classes.Get(req.ClassID); !ok {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "class not found"})
+		return
+	}
+	learner := h.Learners.EnsureByUserID(req.UserID)
+	row, created, err := h.Enrollments.Enroll(domain.Enrollment{
+		ClassID:   req.ClassID,
+		LearnerID: learner.ID,
+		Username:  req.Username,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "enrollment not saved"})
+		return
+	}
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+	}
+	writeJSON(w, status, enrollResponse{Enrollment: row, Created: created})
 }

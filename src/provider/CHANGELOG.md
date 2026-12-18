@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-alpha.9] - 2026-12-18
+
+### Added
+
+- 新增管理员报名导入接口 `POST /admin/enrollments`（`class_id` / `user_id` / `username`，幂等，不受招生状态限制），用于迁移既有报名
+
 ## [0.1.0-alpha.8] - 2026-12-18
 
 ### Fixed
