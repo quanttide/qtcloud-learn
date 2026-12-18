@@ -1,12 +1,22 @@
 # 学习云承接班级与学习管理规划
 
-状态：规划中。日期：2026-12-18。
+状态：实施中（阶段一完成）。日期：2026-12-18。
 
 ## 现状
 
 当前班级与报名由 qtclass provider 承接。班级落在 qtclass OSS 侧车 `learn/cohorts.json`，报名落在 `learn/enrollments/{班}/{sub}`；Studio 通过 `GET /cohorts`、`PUT /admin/cohorts/{id}`、`GET /admin/enrollments` 管理班级与名单，Lite 通过 `GET /content` 的 `cohorts` 与 `POST /enroll` 完成展示和报名。班级字段包含 `id`、`course`、`name`、`status`、`start`、`quota`、`window`、`apply`，以及只读展示字段 `signup`、`note`、`sections`；状态机为 `recruiting → running → closed`，只进不退、逐级迁移。
 
 qtcloud-learn provider 仍是旧模型：`Learner × Completion`、`Schedule`、`Task` 与预留的空 `/artifacts`。已定的架构口径是学习云管理班级、学员与学生作品，qtclass 负责聚合与展示；当前侧车里的班级与报名是迁移前形态，不是目标事实源。
+
+## 旧模型调用面审计
+
+- qtclass：无学习云 `/schedules`、`/tasks`、`/completions` 调用；其 `/tasks` 是应用侧 crowd 任务，与学习云 Task 同名无关。
+- lite：学员与作品来自静态 `src/lite/src/learners.ts`，不调旧接口。
+- qtcloud-learn provider：仍实现 `/learners`、`/completions`、`/schedules`、`/tasks`；`/artifacts` 为空实现。
+- qtcloud-learn studio：`src/studio/lib/admin/admin_api.dart` 仍调 `/tasks`、`/schedules`（训练营页），是 Schedule / Task 的唯一客户端依赖。
+- qtcloud-learn cli：仅契约测试提及 `/learners` 路径解析，无旧模型调用。
+
+结论：Completion 无客户端依赖；Schedule / Task 下线前需先处理 qtcloud-learn 自带 studio 后台。
 
 ## 目标与边界
 
@@ -53,9 +63,11 @@ qtclass provider 新增学习云读取面，基址 `<API_BASE>/qtcloud-learn`，
 
 ## 实施阶段
 
-### 阶段一：契约与 toolkit
+### 阶段一：契约与 toolkit（已完成）
 
 更新 `quanttide-learn` 规范与 `quanttide-learn-toolkit`：补充 Class、Enrollment、LearnArtifact 的 JSON Schema 与 fixture，Go / TypeScript / Rust 模型同源；明确 Class 字段归属、状态迁移和报名幂等口径；审计旧 Completion / Schedule / Task 的调用面。
+
+已完成：`docs/specification` 与 `quanttide-learn-toolkit` 补齐 Class、Enrollment、LearnArtifact 的 Schema / fixture 与 Go / TypeScript / Rust 模型，旧模型标记冻结；调用面审计见上。
 
 验收：契约测试跨语言通过；规范文档写明 Class 与 Learner / LearnArtifact 关系。
 
