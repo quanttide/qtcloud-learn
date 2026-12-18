@@ -1,6 +1,6 @@
 # 学习云承接班级与学习管理规划
 
-状态：实施中（阶段一完成）。日期：2026-12-18。
+状态：实施中（阶段二完成）。日期：2026-12-18。
 
 ## 现状
 
@@ -71,9 +71,11 @@ qtclass provider 新增学习云读取面，基址 `<API_BASE>/qtcloud-learn`，
 
 验收：契约测试跨语言通过；规范文档写明 Class 与 Learner / LearnArtifact 关系。
 
-### 阶段二：学习云 provider 落地
+### 阶段二：学习云 provider 落地（已完成）
 
 在 provider 新增 Class、Enrollment 存储与 handler，复用 Persister，新增写接口鉴权、状态迁移守卫、报名幂等与名单查询；`/artifacts` 改为真实数据（可先空表加写入面）。补单元测试与重启持久化测试，发 alpha 版本并部署，回读 `/classes`、`/classes/{id}`、报名接口。
+
+已完成：provider 新增 Class / Enrollment 存储、handler、身份云鉴权与状态/报名守卫，报名按一条一对象持久化；`provider/v0.1.0-alpha.8` 已发布部署，API 网关补 `/qtcloud-learn` 班级、报名、作品读取路由。
 
 验收：班级读写、状态迁移 409、重复报名幂等、非招生班 409、401/403 与持久化重启测试通过。
 
