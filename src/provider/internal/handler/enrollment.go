@@ -69,7 +69,11 @@ func (h *EnrollmentHandler) Enroll(w http.ResponseWriter, r *http.Request) {
 
 type enrollmentListResponse struct {
 	Enrollments []domain.Enrollment `json:"enrollments"`
-	Counts      map[string]int      `json:"counts,omitempty"`
+}
+
+type adminEnrollmentListResponse struct {
+	Enrollments []domain.Enrollment `json:"enrollments"`
+	Counts      map[string]int      `json:"counts"`
 }
 
 // List GET /enrollments：普通用户看自己的报名；管理员可按 class_id 查看名单与计数。
@@ -80,7 +84,7 @@ func (h *EnrollmentHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 	if isAdmin(user) {
 		classID := strings.TrimSpace(r.URL.Query().Get("class_id"))
-		writeJSON(w, http.StatusOK, enrollmentListResponse{
+		writeJSON(w, http.StatusOK, adminEnrollmentListResponse{
 			Enrollments: h.Enrollments.List(classID),
 			Counts:      h.Enrollments.Counts(),
 		})

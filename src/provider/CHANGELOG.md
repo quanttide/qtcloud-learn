@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-alpha.8] - 2026-12-18
+
+### Fixed
+
+- 管理员 `GET /enrollments` 始终返回 `counts`（无报名时为空对象 `{}`），学员本人响应不含 `counts`
+
 ## [0.1.0-alpha.7] - 2026-12-18
 
 ### Added
