@@ -18,10 +18,10 @@ flutter run -d linux
 ## 目录
 
 ```
-lib/models/     # 统一领域模型（Learner / Completion / Schedule / Task 等）
+lib/models/     # 统一领域模型（学员 / 课程 / 考核等）
 lib/services/   # 数据服务（LearnDataService / AssessmentService，支持 API 与离线 assets）
 lib/screens/    # 页面（登录 / 仪表盘 / 我的课程 / 进度 / 课表 / 课堂考勤 / 班级 / 考核）
-lib/admin/      # LMS 后台（概览 / 学员 / 训练营任务 / 立项）
+lib/admin/      # LMS 后台（概览 / 学员 / 立项）
 lib/widgets/    # 通用组件（StatusChip / MetricCard 等）
 assets/         # 离线演示数据（本地模式默认读取）
 ```

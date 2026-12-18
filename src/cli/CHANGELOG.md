@@ -2,12 +2,14 @@
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-- 子命令对齐《量潮学习管理标准》：learner / criterion / completion（含 `completion complete` 标记完成）
+- Learner 子命令改为 `user_id` / `name` / `badge` / `note`，移除 `schedule_id`
+- 领域模型对齐“Class / Enrollment / Learner / LearnArtifact”，文档更新
 
 ### Removed
 
+- 移除旧 Completion、Import（Schedule / Task 种子）子命令；旧接口已从 provider 下线
 - 移除已从 provider 砍掉的子命令：student / class / enrollment / progress / assessment
 
 ## [0.1.0] - 2026-08-01

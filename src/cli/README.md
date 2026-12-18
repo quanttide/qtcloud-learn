@@ -1,32 +1,16 @@
-# 学习云 CLI (`qtcloud-learn-cli`)
+# qtcloud-learn CLI
 
-量潮学习云的 CLI 工具。Rust 编写。
+量潮学习云命令行工具，对接 `qtcloud-learn/provider`。
 
-领域模型对齐《量潮学习管理标准》（`docs/specification`）：核心模型 **Schedule + Task** 与标准实体 **Learner × Task → Completion**。
+领域模型对齐《量潮学习管理标准》（`docs/specification`）：核心模型 **Class / Enrollment / Learner / LearnArtifact**。
 
-## 开发
+## 用法
 
 ```bash
-# 构建
-cargo build
-
-# 运行（默认连接 http://localhost:8080 的 provider）
-./target/debug/qtcloud-learn --base-url http://localhost:8080 learner list
-
-# 测试
-cargo test
+cargo run -- --base-url https://api.quanttide.com/qtcloud-learn learner list
+cargo run -- learner get <id>
 ```
 
-## 子命令
+## 许可
 
-| 子命令 | 操作 |
-|--------|------|
-| `learner` | create / list / get |
-| `completion` | create / complete（标记完成）/ list / get |
-
-连接的是 `qtcloud-learn-provider`（资源直挂根路径）。
-
-## 相关文档
-
-- [ROADMAP.md](docs/dev-guide/roadmap.md) — 路线图
-- [CHANGELOG.md](CHANGELOG.md) — 变更记录
+随仓库 [Apache-2.0](../../LICENSE)。

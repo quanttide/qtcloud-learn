@@ -1,6 +1,6 @@
 # 学习云承接班级与学习管理规划
 
-状态：实施中（阶段三完成）。日期：2026-12-18。
+状态：已完成。日期：2026-12-18。
 
 ## 现状
 
@@ -89,15 +89,19 @@ qtclass provider 增加学习云数据源与兼容适配，按“先读对照、
 
 验收：迁移前后班级数量、id、core 字段与各班报名数一致；Studio 改状态与 Lite 报名端到端通过；旧路径仍返回原响应结构。
 
-### 阶段四：学习成果与作品数据
+### 阶段四：学习成果与作品数据（已完成）
 
 学习云管理 LearnArtifact：提供作品读取与管理员写入；把当前 lite 的静态 `learners.ts` 数据作为首批导入，lite 切换数据源而页面契约不变；作品按班级与学员筛选继续成立。
 
+已完成：Learner 增加展示字段 `name` / `badge` / `note`，LearnArtifact 增加 `class_name`，契约与三语言 toolkit 同步；provider 提供 Artifact 筛选读取与管理员写接口，Learner 写接口收口到管理员；`scripts/import-lite-learners.py` 导入 5 位学员与 17 件作品；lite 改为请求 `GET /learners` + `GET /artifacts`，页面契约与测试断言保持。
+
 验收：`GET /artifacts` 返回真实作品，lite 不读静态数组也能展示同一批作品。
 
-### 阶段五：收口
+### 阶段五：收口（已完成）
 
-删除 qtclass 侧车 `learn/enrollments/` 与不再使用的班级核心写入逻辑；如果展示投影也迁入学习云，再删除 `learn/class-display.json`；下线学习云旧 Completion / Schedule / Task 接口；同步更新两仓的 API 参考、开发者指南与路线图，补端到端回归。
+删除 qtclass 侧车 `learn/enrollments/` 与不再使用的班级核心写入逻辑；展示投影（`signup` / `note` / `sections`）继续留 qtclass 侧车；下线学习云旧 Completion / Schedule / Task 接口；同步更新两仓的 API 参考、开发者指南与路线图，补端到端回归。
+
+已完成：qtclass 删除旧报名 store、本地报名 handler 与相关配置，生产路径不再写侧车核心字段；qtcloud-learn 删除旧 Completion / Schedule / Task 接口、studio 训练营页与 CLI 旧子命令；两仓文档与测试同步收口。
 
 验收：qtclass 不再写班级与报名到自身 OSS；学习云成为唯一事实源，文档与测试一致。
 

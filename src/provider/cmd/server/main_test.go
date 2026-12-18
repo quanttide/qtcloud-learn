@@ -24,57 +24,83 @@ func TestHealthz(t *testing.T) {
 	}
 }
 
-// TestRouter_SpecRoutes 冒烟测试：对齐 spec 的资源路由已注册并可创建/读取。
-func TestRouter_SpecRoutes(t *testing.T) {
+func startAdminAuth(t *testing.T) {
+	t.Helper()
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/qtcloud-auth/userinfo" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(identity.User{Sub: "admin-sub", Username: "admin", Role: "admin"})
+	}))
+	t.Cleanup(up.Close)
+	t.Setenv("QTCLOUD_LEARN_API_BASE_URL", up.URL)
+}
+
+// TestRouter_PublicReads 读接口公开；旧 Completion / Schedule / Task 接口已下线。
+func TestRouter_PublicReads(t *testing.T) {
 	mux := newRouter()
-
-	cases := []struct {
-		name string
-		path string
-		body string
-	}{
-		{"learners", "/learners", `{"user_id":"user-123","schedule_id":"schedule-agent-engineer"}`},
-		{"tasks", "/tasks", `{"id":"task-data-second-brain","title":"熟悉数据工程第二大脑","description":"完成一条改进建议。"}`},
-		{"schedules", "/schedules", `{"id":"schedule-agent-engineer","title":"智能体工程师训练营","tasks":[{"id":"task-data-second-brain","title":"熟悉数据工程第二大脑","description":"完成一条改进建议。"}]}`},
-		{"completions", "/completions", `{"learner_id":"lea-1","task_id":"task-data-second-brain"}`},
+	for _, path := range []string{"/learners", "/artifacts", "/classes"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s = %d, want 200; body=%s", path, rec.Code, rec.Body.String())
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
+			t.Fatalf("GET %s Content-Type = %q", path, ct)
+		}
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			// GET 列表应返回 200
-			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
-			rec := httptest.NewRecorder()
-			mux.ServeHTTP(rec, req)
-			if rec.Code != http.StatusOK {
-				t.Fatalf("GET %s = %d, want 200; body=%s", tc.path, rec.Code, rec.Body.String())
-			}
-
-			// POST 创建应返回 201
-			req = httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(tc.body))
-			req.Header.Set("Content-Type", "application/json")
-			rec = httptest.NewRecorder()
-			mux.ServeHTTP(rec, req)
-			if rec.Code != http.StatusCreated {
-				t.Fatalf("POST %s = %d, want 201; body=%s", tc.path, rec.Code, rec.Body.String())
-			}
-		})
+	for _, path := range []string{"/completions", "/schedules", "/tasks"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s = %d, want 404（旧接口已下线）", path, rec.Code)
+		}
 	}
 }
 
-// TestRouter_ReservedArtifacts 预留接口：产出物读取已挂载，数据源未接回空列表。
-func TestRouter_ReservedArtifacts(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/artifacts", nil)
+// TestRouter_WriteAuth 学习者与作品写接口需管理员身份。
+func TestRouter_WriteAuth(t *testing.T) {
+	startAdminAuth(t)
+	mux := newRouter()
+
+	learnerBody := `{"id":"learner-1","name":"张三"}`
+	req := httptest.NewRequest(http.MethodPost, "/learners", strings.NewReader(learnerBody))
+	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
-
-	newRouter().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("GET /artifacts = %d, want 200; body=%s", rec.Code, rec.Body.String())
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("POST /learners without token = %d, want 401", rec.Code)
 	}
-	if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
-		t.Fatalf("Content-Type = %q, want application/json", ct)
+
+	req = httptest.NewRequest(http.MethodPost, "/learners", strings.NewReader(learnerBody))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer admin-token")
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST /learners with admin = %d, want 201; body=%s", rec.Code, rec.Body.String())
 	}
-	if got := strings.TrimSpace(rec.Body.String()); got != "[]" {
-		t.Fatalf("body = %q, want []（数据源未接）", got)
+
+	artifactBody := `{"id":"artifact-1","learner_id":"learner-1","class_id":"class-1","class_name":"AI编程班","title":"作品一","note":"说明","state":"已完成","url":"https://example.com/1"}`
+	req = httptest.NewRequest(http.MethodPost, "/artifacts", strings.NewReader(artifactBody))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer admin-token")
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST /artifacts with admin = %d, want 201; body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/artifacts", nil)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	var rows []map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &rows); err != nil || len(rows) != 1 {
+		t.Fatalf("GET /artifacts = %s, err=%v", rec.Body.String(), err)
 	}
 }
 
@@ -94,17 +120,7 @@ func TestRouter_NoVersionPrefix(t *testing.T) {
 
 // TestRouter_ClassRoutes 班级路由：读公开，写需管理员身份。
 func TestRouter_ClassRoutes(t *testing.T) {
-	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/qtcloud-auth/userinfo" {
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(identity.User{Sub: "admin-sub", Username: "admin", Role: "admin"})
-	}))
-	t.Cleanup(up.Close)
-	t.Setenv("QTCLOUD_LEARN_API_BASE_URL", up.URL)
-
+	startAdminAuth(t)
 	mux := newRouter()
 	req := httptest.NewRequest(http.MethodGet, "/classes", nil)
 	rec := httptest.NewRecorder()
@@ -113,7 +129,8 @@ func TestRouter_ClassRoutes(t *testing.T) {
 		t.Fatalf("GET /classes = %d, want 200; body=%s", rec.Code, rec.Body.String())
 	}
 
-	req = httptest.NewRequest(http.MethodPost, "/classes", strings.NewReader(`{"id":"demo-1","course":"demo","name":"首期","status":"recruiting"}`))
+	body := `{"id":"demo-1","course":"demo","name":"首期","status":"recruiting"}`
+	req = httptest.NewRequest(http.MethodPost, "/classes", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
@@ -121,7 +138,7 @@ func TestRouter_ClassRoutes(t *testing.T) {
 		t.Fatalf("POST /classes without token = %d, want 401", rec.Code)
 	}
 
-	req = httptest.NewRequest(http.MethodPost, "/classes", strings.NewReader(`{"id":"demo-1","course":"demo","name":"首期","status":"recruiting"}`))
+	req = httptest.NewRequest(http.MethodPost, "/classes", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer admin-token")
 	rec = httptest.NewRecorder()

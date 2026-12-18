@@ -2,7 +2,7 @@
 
 量潮学习云的服务端。Go 编写。
 
-领域模型对齐《量潮学习管理标准》（`docs/specification`）：核心模型 **Class**、**Enrollment**、**Learner**、**LearnArtifact**；旧 `Learner × Completion + Schedule + Task` 冻结，待旧接口下线后移除。
+领域模型对齐《量潮学习管理标准》（`docs/specification`）：核心模型 **Class**、**Enrollment**、**Learner**、**LearnArtifact**。旧的 `Completion` / `Schedule` / `Task` 接口已下线。
 
 ## 开发
 
@@ -22,7 +22,6 @@ internal/domain/     # 领域模型 type alias（Class / Enrollment / Learner / 
 internal/store/      # 内存存储（BaseStore + 各实体 Store）与快照持久化（文件 / OSS）
 internal/handler/    # HTTP handler（班级、报名、作品、旧冻结接口等）
 internal/version/    # 版本信息
-seeds/               # 学习档案清洗后的旧 Schedule / Task 种子数据（冻结）
 ```
 
 ## API
@@ -36,9 +35,10 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 | 报名 | `POST /classes/{id}/enrollments` | 登录学员，报名自己（Bearer 的 `sub`） |
 | 报名 | `GET /enrollments` | 登录学员看自己的；管理员可按 `class_id` 看名单与计数 |
 | 报名 | `POST /admin/enrollments` | 管理员导入既有报名（迁移用，幂等，不受招生状态限制） |
-| 学习者 | `/learners` | 公开读取（旧 CRUD 接口暂留） |
-| 学生作品 | `GET /artifacts` | 公开只读；数据来自持久化存储，未导入时为空列表 |
-| 完成记录 / 路径 / 任务 | `/completions`、`/schedules`、`/tasks` | 冻结旧接口，待下线 |
+| 学习者 | `GET /learners`、`GET /learners/{id}` | 公开只读（按 id 排序） |
+| 学习者 | `POST /learners`、`PUT /learners/{id}`、`DELETE /learners/{id}` | 管理员（支持显式 id，导入幂等） |
+| 学生作品 | `GET /artifacts`、`GET /artifacts/{id}` | 公开只读；支持 `learner_id` / `class_id` / `class_name` 筛选 |
+| 学生作品 | `POST /artifacts`、`PUT /artifacts/{id}`、`DELETE /artifacts/{id}` | 管理员 |
 
 健康检查：`GET /healthz`。
 
@@ -48,7 +48,7 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 
 ### 存储
 
-- Class / Learner / LearnArtifact / 旧模型：整份快照（`class.json`、`lea.json`、`artifact.json` 等）。
+- Class / Learner / LearnArtifact：整份快照（`class.json`、`lea.json`、`artifact.json`）。
 - Enrollment：一条记录一个对象（`enr/{class_id}/{learner_id}.json`），同一班级同一学员唯一，避免整份快照并发覆盖。
 
 ## 相关文档

@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 
 import '../models/application.dart';
 import '../models/learner.dart';
-import '../models/learning.dart';
 
 /// 默认后台 API 地址（--dart-define=QTCLOUD_LEARN_API_URL=... 注入生产网关）。
 String defaultAdminBaseUrl() {
@@ -55,42 +54,6 @@ class AdminApi {
         .map((e) => Application.fromJson(e as Map<String, dynamic>))
         .toList();
   }
-
-  Future<List<LearningTask>> fetchTasks() async {
-    final body = await _getList('/tasks');
-    return body
-        .map((e) => LearningTask.fromJson(e as Map<String, dynamic>))
-        .toList();
-  }
-
-  Future<LearningTask> saveTask(LearningTask task) async {
-    final path = '/tasks/${task.id}';
-    final exists = await _exists(path);
-    final body = exists
-        ? await _put(path, task.toJson())
-        : await _post('/tasks', task.toJson());
-    return LearningTask.fromJson(body);
-  }
-
-  Future<void> deleteTask(String id) => _delete('/tasks/$id');
-
-  Future<List<LearningSchedule>> fetchSchedules() async {
-    final body = await _getList('/schedules');
-    return body
-        .map((e) => LearningSchedule.fromJson(e as Map<String, dynamic>))
-        .toList();
-  }
-
-  Future<LearningSchedule> saveSchedule(LearningSchedule schedule) async {
-    final path = '/schedules/${schedule.id}';
-    final exists = await _exists(path);
-    final body = exists
-        ? await _put(path, schedule.toJson())
-        : await _post('/schedules', schedule.toJson());
-    return LearningSchedule.fromJson(body);
-  }
-
-  Future<void> deleteSchedule(String id) => _delete('/schedules/$id');
 
   /// 软删除立项。
   Future<void> deleteProposal(String id) async {

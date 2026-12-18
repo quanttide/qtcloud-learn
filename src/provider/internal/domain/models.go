@@ -18,14 +18,3 @@ type Learner = toolkit.Learner
 type Class = toolkit.Class
 type Enrollment = toolkit.Enrollment
 type LearnArtifact = toolkit.LearnArtifact
-
-type CompletionStatus = toolkit.CompletionStatus
-
-const (
-	CompletionStatusCompleted    = toolkit.CompletionStatusCompleted
-	CompletionStatusNotCompleted = toolkit.CompletionStatusNotCompleted
-)
-
-type Completion = toolkit.Completion
-type Task = toolkit.Task
-type Schedule = toolkit.Schedule

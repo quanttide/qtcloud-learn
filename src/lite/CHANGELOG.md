@@ -1,6 +1,11 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.1.0-alpha.5] - 2026-12-18
+
+### Changed
+
+- 学员与作品数据源从静态 `learners.ts` 切换为学习云 `GET /qtcloud-learn/learners` + `GET /qtcloud-learn/artifacts`，页面契约与展示不变
+- 新增加载中、加载失败与重新加载状态
 
 ### Added
 

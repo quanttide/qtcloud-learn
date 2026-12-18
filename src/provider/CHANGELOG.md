@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## [0.1.0-alpha.10] - 2026-12-18
+
+### Added
+
+- 学生作品 `LearnArtifact` 完整写接口：`GET /artifacts`（支持 `learner_id` / `class_id` / `class_name` 筛选）、`GET /artifacts/{id}`、`POST /artifacts`、`PUT /artifacts/{id}`、`DELETE /artifacts/{id}`
+- 学习者支持展示字段 `name` / `badge` / `note`，`GET /learners` 按 id 排序，`POST /learners` 支持显式 id（导入幂等）
+- 新增 `scripts/import-lite-learners.py`，把 lite 首批学员与 17 件作品导入学习云
+
+### Changed
+
+- Learner 与 LearnArtifact 写接口统一要求身份云 `role=admin`（读取保持公开）
+- LearnArtifact 新增展示字段 `class_name`
+
+### Removed
+
+- 下线旧 `Completion` / `Schedule` / `Task` 接口、存储与种子数据
+- 移除旧模型在 provider 的 type alias
+
+
 ## [0.1.0-alpha.9] - 2026-12-18
 
 ### Added

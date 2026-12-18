@@ -23,7 +23,8 @@ npm run build   # tsc -b && vite build
 
 ```
 src/
-├── learners.ts  # 学员与作品数据（真名、班级、计数、状态、链接的唯一来源）
+├── learners.ts  # 学员与作品类型 + 学习云取数与组装
+├── learners.seed.json # 首批导入/测试用的静态快照（页面运行不读）
 ├── App.tsx      # 单页：页眉 → 标签栏（班级/学员）→ 学员卡 → 页脚
 ├── App.css      # 合集页样式（班级与学员标签、学员卡、作品网格、状态色）
 ├── App.test.tsx # 标签切换与叠加、作品外链、状态计数、页脚汇总断言
@@ -32,7 +33,7 @@ src/
 
 ## 数据面
 
-契约静态先行：页面只认 `src/learners.ts` 的 `Learner` 形状，数据源当前为仓内静态载荷；provider 的学习档案接通后换数据源，页面不动。没有外链的作品图放 `public/works/`（文件名用代号），原件留在档案仓。
+页面契约不变，数据源为学习云 `GET /qtcloud-learn/learners` 与 `GET /qtcloud-learn/artifacts`（`VITE_QTCLOUD_LEARN_API_BASE_URL` 可覆盖基址，缺省走 `https://api.quanttide.com/qtcloud-learn`）。`src/learners.seed.json` 仅用于首批导入与测试夹具，页面运行不读。没有外链的作品图放 `public/works/`（文件名用代号），原件留在档案仓。
 
 ## 许可
 

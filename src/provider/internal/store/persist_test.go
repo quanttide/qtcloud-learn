@@ -10,38 +10,35 @@ import (
 	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
 )
 
-func TestCompletionPersistence(t *testing.T) {
+func TestArtifactPersistence(t *testing.T) {
 	dir := t.TempDir()
 
-	s1 := NewCompletionStore()
+	s1 := NewLearnArtifactStore()
 	s1.BaseStore.SetPersister(NewFilePersister(dir))
-	created := s1.Create(&domain.Completion{LearnerID: "lea-1", TaskID: "task-data-second-brain", Status: domain.CompletionStatusCompleted})
-	if created.ID == "" {
-		t.Fatal("create failed")
+	created, err := s1.Create(&domain.LearnArtifact{
+		ID: "artifact-1", LearnerID: "learner-1", ClassID: "class-1", ClassName: "AI编程班",
+		Title: "作品一", Note: "说明", State: "已完成", URL: "https://example.com/1",
+	})
+	if err != nil || created.ID == "" {
+		t.Fatalf("create failed: %+v, err=%v", created, err)
 	}
 
 	// 新实例模拟重启：Load 后数据仍在
-	s2 := NewCompletionStore()
+	s2 := NewLearnArtifactStore()
 	s2.BaseStore.SetPersister(NewFilePersister(dir))
-	if err := s2.BaseStore.Load("com.json"); err != nil {
+	if err := s2.BaseStore.Load("artifact.json"); err != nil {
 		t.Fatalf("load: %v", err)
 	}
 	got, ok := s2.Get(created.ID)
 	if !ok {
-		t.Fatalf("restored completion %s not found", created.ID)
+		t.Fatalf("restored artifact %s not found", created.ID)
 	}
-	if got.LearnerID != "lea-1" || got.TaskID != "task-data-second-brain" || got.Status != domain.CompletionStatusCompleted {
+	if got.LearnerID != "learner-1" || got.ClassName != "AI编程班" || got.State != "已完成" {
 		t.Errorf("restored = %+v", got)
 	}
 
-	// 序号恢复：新创建的 ID 不与旧记录冲突
-	next := s2.Create(&domain.Completion{LearnerID: "lea-1", TaskID: "task-data-intention"})
-	if next.ID == created.ID {
-		t.Errorf("seq not restored: %s == %s", next.ID, created.ID)
-	}
-
 	// 文件不存在时 Load 静默跳过（首启）
-	s3 := NewCompletionStore()
+	s3 := NewLearnArtifactStore()
 	s3.BaseStore.SetPersister(NewFilePersister(dir))
 	if err := s3.BaseStore.Load("missing.json"); err != nil {
 		t.Errorf("missing file should be no-op, got %v", err)
@@ -52,7 +49,9 @@ func TestPersistFileWritten(t *testing.T) {
 	dir := t.TempDir()
 	s := NewLearnerStore()
 	s.BaseStore.SetPersister(NewFilePersister(dir))
-	s.Create(&domain.Learner{})
+	if _, err := s.Create(&domain.Learner{Name: "张三"}); err != nil {
+		t.Fatal(err)
+	}
 	path := filepath.Join(dir, "lea.json")
 	if _, err := os.Stat(path); err != nil {
 		t.Fatalf("persist file not written: %v", err)
@@ -64,7 +63,10 @@ func TestDeletePersisted(t *testing.T) {
 
 	s1 := NewLearnerStore()
 	s1.BaseStore.SetPersister(NewFilePersister(dir))
-	created := s1.Create(&domain.Learner{})
+	created, err := s1.Create(&domain.Learner{Name: "张三"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !s1.Delete(created.ID) {
 		t.Fatal("delete failed")
 	}

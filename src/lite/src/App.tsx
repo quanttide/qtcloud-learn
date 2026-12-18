@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { classNames, learners, type ClassName, type Learner, type Work, type WorkState } from './learners'
+import { useEffect, useMemo, useState } from 'react'
+import { classNames, fetchLearners, type ClassName, type Learner, type Work, type WorkState } from './learners'
 import './App.css'
 
 /** 状态配色：配套材料是灰蓝、进行中是琥珀，其余（完成/同步/收录/封版）是绿 */
@@ -75,22 +75,36 @@ function TabRow<T extends string>({
 const ALL = '全部'
 
 export default function App() {
+  const [learners, setLearners] = useState<Learner[] | null>(null)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
   const [activeClass, setActiveClass] = useState<ClassName | typeof ALL>(ALL)
   const [activeLearner, setActiveLearner] = useState<string>(ALL)
 
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchLearners(controller.signal)
+      .then((rows) => setLearners(rows))
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return
+        setError(err instanceof Error ? err.message : '加载失败')
+      })
+    return () => controller.abort()
+  }, [reloadKey])
+
   const shown = useMemo(
     () =>
-      learners
+      (learners ?? [])
         .filter((learner) => activeLearner === ALL || learner.name === activeLearner)
         .map((learner) => ({
           ...learner,
           works: learner.works.filter((work) => activeClass === ALL || work.className === activeClass),
         }))
         .filter((learner) => learner.works.length > 0),
-    [activeClass, activeLearner],
+    [learners, activeClass, activeLearner],
   )
 
-  const total = learners.reduce((n, learner) => n + learner.works.length, 0)
+  const total = (learners ?? []).reduce((n, learner) => n + learner.works.length, 0)
   const shownWorks = shown.reduce((n, learner) => n + learner.works.length, 0)
 
   return (
@@ -105,30 +119,52 @@ export default function App() {
         </div>
       </header>
 
-      <nav className="tabs" aria-label="作品筛选">
-        <TabRow<ClassName | typeof ALL>
-          label="班级"
-          options={[ALL, ...classNames]}
-          active={activeClass}
-          onChange={setActiveClass}
-        />
-        <TabRow<string>
-          label="学员"
-          options={[ALL, ...learners.map((learner) => learner.name)]}
-          active={activeLearner}
-          onChange={setActiveLearner}
-        />
-      </nav>
+      {learners === null && error === '' && <p className="empty">加载中…</p>}
+      {error !== '' && (
+        <p className="empty">
+          {error}{' '}
+          <button
+            type="button"
+            className="tab"
+            onClick={() => {
+              setLearners(null)
+              setError('')
+              setReloadKey((k) => k + 1)
+            }}
+          >
+            重新加载
+          </button>
+        </p>
+      )}
 
-      {shown.map((learner) => (
-        <LearnerCard key={learner.id} learner={learner} />
-      ))}
+      {learners !== null && (
+        <>
+          <nav className="tabs" aria-label="作品筛选">
+            <TabRow<ClassName | typeof ALL>
+              label="班级"
+              options={[ALL, ...classNames]}
+              active={activeClass}
+              onChange={setActiveClass}
+            />
+            <TabRow<string>
+              label="学员"
+              options={[ALL, ...learners.map((learner) => learner.name)]}
+              active={activeLearner}
+              onChange={setActiveLearner}
+            />
+          </nav>
 
-      {shown.length === 0 && <p className="empty">这个组合下还没有作品。</p>}
+          {shown.map((learner) => (
+            <LearnerCard key={learner.id} learner={learner} />
+          ))}
 
-      <footer>
-        当前显示 {shown.length} 位作者、{shownWorks} 件作品；全站共 {learners.length} 位作者、{total} 件作品。作品信息来自作品试玩页与班级学习记录。
-      </footer>
+          {shown.length === 0 && <p className="empty">这个组合下还没有作品。</p>}
+
+          <footer>
+            当前显示 {shown.length} 位作者、{shownWorks} 件作品；全站共 {learners.length} 位作者、{total} 件作品。作品信息来自作品试玩页与班级学习记录。
+          </footer>
+        </>
+      )}
     </main>
   )
 }

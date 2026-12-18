@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
@@ -16,22 +17,28 @@ func TestLearnerStore_CRUD(t *testing.T) {
 		t.Fatal("Get() nonexistent ok = true")
 	}
 
-	l := s.Create(&domain.Learner{UserID: "user-123"})
-	if l.ID == "" || l.UserID != "user-123" {
-		t.Fatalf("Create() = %+v", l)
+	l, err := s.Create(&domain.Learner{UserID: "user-123", Name: "张三"})
+	if err != nil || l.ID == "" || l.UserID != "user-123" || l.Name != "张三" {
+		t.Fatalf("Create() = %+v, err=%v", l, err)
 	}
 
-	s.Create(&domain.Learner{})
-	if got := s.List(); len(got) != 2 {
-		t.Fatalf("List() = %d, want 2", len(got))
+	explicit, err := s.Create(&domain.Learner{ID: "learner-1", Name: "李四"})
+	if err != nil || explicit.ID != "learner-1" {
+		t.Fatalf("Create explicit id = %+v, err=%v", explicit, err)
+	}
+	if _, err := s.Create(&domain.Learner{ID: "learner-1", Name: "重复"}); !errors.Is(err, ErrLearnerExists) {
+		t.Fatalf("duplicate Create err = %v, want ErrLearnerExists", err)
 	}
 
-	updated, ok := s.Update(&domain.Learner{ID: l.ID, UserID: "user-456"})
-	if !ok || updated.UserID != "user-456" {
+	updated, ok := s.Update(&domain.Learner{ID: l.ID, UserID: "user-456", Name: "张三丰", Badge: "b", Note: "n"})
+	if !ok || updated.UserID != "user-456" || updated.Name != "张三丰" || updated.Badge != "b" || updated.Note != "n" {
 		t.Fatalf("Update() = %+v", updated)
 	}
 	if _, ok := s.Update(&domain.Learner{ID: "x"}); ok {
 		t.Fatal("Update() nonexistent ok = true")
+	}
+	if rows := s.ListSorted(); len(rows) != 2 || rows[0].ID > rows[1].ID {
+		t.Fatalf("ListSorted() = %+v", rows)
 	}
 
 	if ok := s.Delete(l.ID); !ok {
@@ -45,75 +52,57 @@ func TestLearnerStore_CRUD(t *testing.T) {
 	}
 }
 
-func TestCompletionStore_CRUD(t *testing.T) {
-	s := NewCompletionStore()
+func TestArtifactStore_CRUDAndFilters(t *testing.T) {
+	s := NewLearnArtifactStore()
 
-	c := s.Create(&domain.Completion{LearnerID: "lea-1", TaskID: "task-data-second-brain"})
-	if c.ID == "" || c.LearnerID != "lea-1" || c.TaskID != "task-data-second-brain" {
-		t.Fatalf("Create() = %+v", c)
-	}
-	if c.Status != domain.CompletionStatusNotCompleted {
-		t.Fatalf("Create() default status = %q, want not_completed", c.Status)
-	}
-	if c.CreatedAt == "" || c.UpdatedAt == "" {
-		t.Fatalf("Create() timestamps missing: %+v", c)
-	}
-	if got := s.List(); len(got) != 1 {
-		t.Fatalf("List() = %d, want 1", len(got))
+	if rows := s.ListFiltered("", "", ""); len(rows) != 0 {
+		t.Fatalf("ListFiltered() = %d", len(rows))
 	}
 
-	updated, ok := s.Update(&domain.Completion{ID: c.ID, LearnerID: "lea-1", TaskID: "task-data-second-brain", Status: domain.CompletionStatusCompleted})
-	if !ok || updated.Status != domain.CompletionStatusCompleted {
-		t.Fatalf("Update() = %+v", updated)
+	first, err := s.Create(&domain.LearnArtifact{
+		ID: "a-1", LearnerID: "l-1", ClassID: "c-1", ClassName: "AI编程班",
+		Title: "作品一", Note: "说明", State: "已完成", URL: "https://example.com/1",
+	})
+	if err != nil || first.ID != "a-1" {
+		t.Fatalf("Create = %+v, err=%v", first, err)
 	}
-	if updated.CreatedAt == "" || updated.UpdatedAt == "" {
-		t.Fatalf("Update() timestamps missing: %+v", updated)
+	if _, err := s.Create(&domain.LearnArtifact{ID: "a-1"}); !errors.Is(err, ErrArtifactExists) {
+		t.Fatalf("duplicate err = %v", err)
 	}
-	if _, ok := s.Update(&domain.Completion{ID: "x"}); ok {
-		t.Fatal("Update() nonexistent ok = true")
-	}
-
-	if ok := s.Delete(c.ID); !ok {
-		t.Fatal("Delete() ok = false")
-	}
-}
-
-func TestTaskStore_CRUD(t *testing.T) {
-	s := NewTaskStore()
-
-	task := s.Create(&domain.Task{ID: "task-data-second-brain", Title: "熟悉数据工程第二大脑", Description: "完成一条改进建议。"})
-	if task.ID != "task-data-second-brain" || task.Title == "" || task.Description == "" {
-		t.Fatalf("Create() = %+v", task)
+	if _, err := s.Create(&domain.LearnArtifact{
+		ID: "a-2", LearnerID: "l-2", ClassID: "c-2", ClassName: "AI创意班",
+		Title: "作品二", Note: "说明", State: "进行中", URL: "https://example.com/2",
+	}); err != nil {
+		t.Fatalf("Create second: %v", err)
 	}
 
-	created := s.Create(&domain.Task{Title: "整理数据工程意图", Description: "写清楚建设意图。"})
-	if created.ID == "" || created.ID == "task-data-second-brain" {
-		t.Fatalf("Create() generated id = %+v", created)
+	if rows := s.ListFiltered("l-1", "", ""); len(rows) != 1 || rows[0].ID != "a-1" {
+		t.Fatalf("filter learner = %+v", rows)
+	}
+	if rows := s.ListFiltered("", "c-2", ""); len(rows) != 1 || rows[0].ID != "a-2" {
+		t.Fatalf("filter class = %+v", rows)
+	}
+	if rows := s.ListFiltered("", "", "AI编程班"); len(rows) != 1 || rows[0].ID != "a-1" {
+		t.Fatalf("filter class name = %+v", rows)
+	}
+	if rows := s.ListFiltered("", "", ""); len(rows) != 2 || rows[0].ID != "a-1" || rows[1].ID != "a-2" {
+		t.Fatalf("list sorted = %+v", rows)
 	}
 
-	updated, ok := s.Update(&domain.Task{ID: task.ID, Title: "熟悉第二大脑", Description: "更新描述。"})
-	if !ok || updated.Title != "熟悉第二大脑" || updated.Description != "更新描述。" {
-		t.Fatalf("Update() = %+v", updated)
+	updated, ok := s.Update(&domain.LearnArtifact{
+		ID: "a-1", LearnerID: "l-1", ClassID: "c-1", ClassName: "AI编程班",
+		Title: "作品一（改）", Note: "新说明", State: "已封版", URL: "https://example.com/1",
+	})
+	if !ok || updated.Title != "作品一（改）" || updated.State != "已封版" {
+		t.Fatalf("Update = %+v", updated)
 	}
-	if _, ok := s.Update(&domain.Task{ID: "x"}); ok {
-		t.Fatal("Update() nonexistent ok = true")
+	if _, ok := s.Update(&domain.LearnArtifact{ID: "missing"}); ok {
+		t.Fatal("Update nonexistent ok = true")
 	}
-}
-
-func TestScheduleStore_CRUD(t *testing.T) {
-	s := NewScheduleStore()
-	tasks := []domain.Task{{ID: "task-data-second-brain", Title: "熟悉数据工程第二大脑", Description: "完成一条改进建议。"}}
-
-	schedule := s.Create(&domain.Schedule{ID: "schedule-agent-engineer", Title: "智能体工程师训练营", Tasks: tasks})
-	if schedule.ID != "schedule-agent-engineer" || len(schedule.Tasks) != 1 {
-		t.Fatalf("Create() = %+v", schedule)
+	if !s.Delete("a-1") {
+		t.Fatal("Delete ok = false")
 	}
-
-	updated, ok := s.Update(&domain.Schedule{ID: schedule.ID, Title: "智能体工程师训练营 v2", Tasks: tasks})
-	if !ok || updated.Title != "智能体工程师训练营 v2" || len(updated.Tasks) != 1 {
-		t.Fatalf("Update() = %+v", updated)
-	}
-	if _, ok := s.Update(&domain.Schedule{ID: "x"}); ok {
-		t.Fatal("Update() nonexistent ok = true")
+	if s.Delete("a-1") {
+		t.Fatal("Delete again ok = true")
 	}
 }

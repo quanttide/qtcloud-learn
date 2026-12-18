@@ -157,20 +157,21 @@ fn learner_crud() {
         &api,
         commands::learner::LearnerCmd::Create {
             user_id: Some("user-123".into()),
-            schedule_id: Some("schedule-agent-engineer".into()),
+            name: Some("张三".into()),
+            badge: Some("1 个游戏".into()),
+            note: Some("课堂作品示例".into()),
         },
     )
     .unwrap();
     assert!(
-        out.contains(
-            "已创建学习者 learners-1（user_id: user-123，schedule_id: schedule-agent-engineer）"
-        ),
+        out.contains("已创建学习者 learners-1（user_id: user-123，name: 张三）"),
         "{out}"
     );
 
     let out = commands::learner::run(&api, commands::learner::LearnerCmd::List).unwrap();
     assert!(out.contains("learners-1"), "{out}");
     assert!(out.contains("user-123"), "{out}");
+    assert!(out.contains("张三"), "{out}");
 
     let out = commands::learner::run(
         &api,
@@ -181,78 +182,7 @@ fn learner_crud() {
     .unwrap();
     assert!(out.contains("learners-1"), "{out}");
     assert!(out.contains("user-123"), "{out}");
-    assert!(out.contains("schedule-agent-engineer"), "{out}");
-}
-
-#[test]
-fn completion_flow() {
-    let api = client();
-    let out = commands::completion::run(
-        &api,
-        commands::completion::CompletionCmd::Create {
-            learner_id: "learners-1".into(),
-            task_id: "task-data-second-brain".into(),
-            status: Some("not_completed".into()),
-        },
-    )
-    .unwrap();
-    assert!(
-        out.contains(
-            "已创建完成记录 completions-1（learners-1 → task-data-second-brain，not_completed）"
-        ),
-        "{out}"
-    );
-
-    // 标记完成（局部更新 status → completed）
-    let out = commands::completion::run(
-        &api,
-        commands::completion::CompletionCmd::Complete {
-            id: "completions-1".into(),
-        },
-    )
-    .unwrap();
-    assert!(
-        out.contains("已完成 completions-1（learners-1 → task-data-second-brain）"),
-        "{out}"
-    );
-
-    let out = commands::completion::run(&api, commands::completion::CompletionCmd::List).unwrap();
-    assert!(out.contains("completions-1"), "{out}");
-    assert!(out.contains("completed"), "{out}");
-
-    let out = commands::completion::run(
-        &api,
-        commands::completion::CompletionCmd::Get {
-            id: "completions-1".into(),
-        },
-    )
-    .unwrap();
-    assert!(out.contains("状态: completed"), "{out}");
-}
-
-#[test]
-fn import_seed_upserts_tasks_and_schedules() {
-    let api = client();
-    let seed = std::env::current_dir()
-        .unwrap()
-        .join("../provider/seeds/learning.json");
-
-    let out = commands::import::run(&api, &seed).unwrap();
-    assert!(
-        out.contains("导入完成：tasks 10 个，schedules 2 个；新增 12，更新 0"),
-        "{out}"
-    );
-
-    let out = commands::import::run(&api, &seed).unwrap();
-    assert!(
-        out.contains("导入完成：tasks 10 个，schedules 2 个；新增 0，更新 12"),
-        "{out}"
-    );
-
-    let tasks = api.get("tasks").unwrap();
-    assert_eq!(tasks.as_array().unwrap().len(), 10);
-    let schedules = api.get("schedules").unwrap();
-    assert_eq!(schedules.as_array().unwrap().len(), 2);
+    assert!(out.contains("张三"), "{out}");
 }
 
 #[test]
