@@ -34,20 +34,15 @@ func newRouter() *http.ServeMux {
 		persister = store.NewFilePersister(dataDir)
 	}
 
-	learnerStore := store.NewLearnerStore()
-	classStore := store.NewClassStore()
+	snap := store.NewSnapshotStorage(persister)
+	learnerStore := store.NewLearnerStore(snap)
+	classStore := store.NewClassStore(snap)
 	enrollmentStore := store.NewEnrollmentStore()
-	artifactStore := store.NewLearnArtifactStore()
+	artifactStore := store.NewLearnArtifactStore(snap)
 
 	if persister != nil {
-		learnerStore.BaseStore.SetPersister(persister)
-		_ = learnerStore.BaseStore.Load("lea.json")
-		classStore.BaseStore.SetPersister(persister)
-		_ = classStore.BaseStore.Load("class.json")
 		enrollmentStore.SetPersister(persister)
 		_ = enrollmentStore.Load()
-		artifactStore.BaseStore.SetPersister(persister)
-		_ = artifactStore.BaseStore.Load("artifact.json")
 	}
 
 	auth := identity.New(authBaseURL())

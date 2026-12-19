@@ -3,10 +3,14 @@ package store
 import (
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/repo"
+	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 )
 
 var (
@@ -42,21 +46,32 @@ type ClassPatch struct {
 	Apply  *string `json:"apply"`
 }
 
-// ClassStore 是 Class 的内存存储（写后落盘）。
+// ClassStore 是 Class 的仓储（core repo.Collection + 可选快照持久化）。
 type ClassStore struct {
-	*BaseStore[domain.Class]
+	mu  sync.Mutex
+	col *repo.Collection[domain.Class]
 }
 
-func NewClassStore() *ClassStore {
-	return &ClassStore{BaseStore: NewBaseStore[domain.Class]("class")}
+func NewClassStore(storages ...repo.Storage) *ClassStore {
+	return &ClassStore{col: repo.NewCollection[domain.Class](repoStorage(storages), "class")}
 }
+
+func (s *ClassStore) List() []*domain.Class { return listAll(s.col) }
+
+func (s *ClassStore) Get(id string) (*domain.Class, bool) { return getOne(s.col, id) }
+
+func (s *ClassStore) Delete(id string) bool { return deleteOne(s.col, id) }
 
 // Create 新建班级。班级 id 由调用方提供（与迁移来源保持一致），重复返回 ErrClassExists。
 func (s *ClassStore) Create(c *domain.Class) (*domain.Class, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.data[c.ID]; ok {
-		return nil, ErrClassExists
+	if c.ID != "" {
+		if _, err := s.col.Get(c.ID); err == nil {
+			return nil, ErrClassExists
+		} else if !errors.Is(err, corestorage.ErrNotFound) {
+			return nil, err
+		}
 	}
 	clone := *c
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -64,8 +79,9 @@ func (s *ClassStore) Create(c *domain.Class) (*domain.Class, error) {
 		clone.CreatedAt = now
 	}
 	clone.UpdatedAt = now
-	s.data[clone.ID] = &clone
-	s.persist()
+	if err := s.col.Put(clone.ID, &clone); err != nil {
+		return nil, err
+	}
 	return &clone, nil
 }
 
@@ -73,9 +89,12 @@ func (s *ClassStore) Create(c *domain.Class) (*domain.Class, error) {
 func (s *ClassStore) UpdateClass(id string, patch ClassPatch) (*domain.Class, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	existing, ok := s.data[id]
-	if !ok {
-		return nil, ErrClassNotFound
+	existing, err := s.col.Get(id)
+	if err != nil {
+		if errors.Is(err, corestorage.ErrNotFound) {
+			return nil, ErrClassNotFound
+		}
+		return nil, err
 	}
 	if patch.Course != nil && strings.TrimSpace(*patch.Course) == "" {
 		return nil, ErrInvalidClassPatch
@@ -114,24 +133,15 @@ func (s *ClassStore) UpdateClass(id string, patch ClassPatch) (*domain.Class, er
 	setOptional(&updated.Window, patch.Window)
 	setOptional(&updated.Apply, patch.Apply)
 	updated.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
-	*existing = updated
-	s.persist()
-	return existing, nil
+	if err := s.col.Put(id, &updated); err != nil {
+		return nil, err
+	}
+	return &updated, nil
 }
 
 // ListSorted 按 id 排序返回全部班级，保证接口输出稳定。
 func (s *ClassStore) ListSorted() []*domain.Class {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	rows := make([]*domain.Class, 0, len(s.data))
-	for _, c := range s.data {
-		rows = append(rows, c)
-	}
-	// 小规模数据直接插入排序，避免引入额外依赖。
-	for i := 1; i < len(rows); i++ {
-		for j := i; j > 0 && rows[j].ID < rows[j-1].ID; j-- {
-			rows[j], rows[j-1] = rows[j-1], rows[j]
-		}
-	}
+	rows := listAll(s.col)
+	sort.Slice(rows, func(i, j int) bool { return rows[i].ID < rows[j].ID })
 	return rows
 }

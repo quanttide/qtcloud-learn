@@ -1,18 +1,16 @@
 package handler
 
 import (
-	"encoding/json"
 	"net/http"
+
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 )
 
 // writeJSON 写入 JSON 响应。
 func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	httpx.WriteJSON(w, status, v)
 }
 
-// writeError 写错误 JSON。
-func writeError(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, map[string]any{"error": msg})
-}
+type errorMapperFunc func(error) (int, string, string)
+
+func (f errorMapperFunc) Map(err error) (int, string, string) { return f(err) }

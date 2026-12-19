@@ -83,17 +83,12 @@ func TestClassStore_CRUDAndTransitions(t *testing.T) {
 
 func TestClassPersistence(t *testing.T) {
 	dir := t.TempDir()
-	s1 := NewClassStore()
-	s1.BaseStore.SetPersister(NewFilePersister(dir))
+	s1 := NewClassStore(NewSnapshotStorage(NewFilePersister(dir)))
 	if _, err := s1.Create(&domain.Class{ID: "demo-1", Course: "demo", Name: "首期", Status: domain.ClassStatusRecruiting}); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
-	s2 := NewClassStore()
-	s2.BaseStore.SetPersister(NewFilePersister(dir))
-	if err := s2.BaseStore.Load("class.json"); err != nil {
-		t.Fatalf("Load: %v", err)
-	}
+	s2 := NewClassStore(NewSnapshotStorage(NewFilePersister(dir)))
 	got, ok := s2.Get("demo-1")
 	if !ok || got.Name != "首期" || got.Status != domain.ClassStatusRecruiting {
 		t.Fatalf("restored = %+v, ok=%v", got, ok)

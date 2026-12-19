@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.0-alpha.12] - 2026-12-19
+
+### Changed
+
+- 存储层接入 `quanttide-core-toolkit/packages/go` `v0.1.0-alpha.5`：删除本地 `BaseStore` 泛型骨架，Class / Learner / LearnArtifact 存储改为 core `repo.Collection` + `SnapshotStorage`；快照键（`class.json` / `lea.json` / `artifact.json`）与 `{"data","seq"}` 格式不变，Enrollment 按条对象存储不变
+- Learner / Artifact handler 改用 core `crud.Handler`（合并补丁、校验与错误映射），删除本地 `CRUDHandler`；JSON 响应 Content-Type 统一为 `application/json; charset=utf-8`
+
 ## [0.1.0-alpha.11] - 2026-12-18
 
 ### Changed

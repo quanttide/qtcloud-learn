@@ -19,7 +19,7 @@ go run ./cmd/server
 ```
 cmd/server/          # 服务入口与路由（资源 CRUD 与 /healthz）
 internal/domain/     # 领域模型 type alias（Class / Enrollment / Learner / LearnArtifact 等）
-internal/store/      # 内存存储（BaseStore + 各实体 Store）与快照持久化（文件 / OSS）
+internal/store/      # 仓储（core repo.Collection + 快照存储适配器）与快照持久化（文件 / OSS）
 internal/handler/    # HTTP handler（班级、报名、作品、旧冻结接口等）
 internal/version/    # 版本信息
 ```
@@ -48,7 +48,8 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 
 ### 存储
 
-- Class / Learner / LearnArtifact：整份快照（`class.json`、`lea.json`、`artifact.json`）。
+- 仓储基于 `quanttide-core-toolkit` 的 `repo.Collection`。
+- Class / Learner / LearnArtifact：整份快照（`class.json`、`lea.json`、`artifact.json`，保持旧 `{"data","seq"}` 格式）。
 - Enrollment：一条记录一个对象（`enr/{class_id}/{learner_id}.json`），同一班级同一学员唯一，避免整份快照并发覆盖。
 
 ## 相关文档

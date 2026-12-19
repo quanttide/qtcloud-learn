@@ -48,7 +48,7 @@ func TestRouter_PublicReads(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET %s = %d, want 200; body=%s", path, rec.Code, rec.Body.String())
 		}
-		if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
+		if ct := rec.Header().Get("Content-Type"); ct != "application/json; charset=utf-8" {
 			t.Fatalf("GET %s Content-Type = %q", path, ct)
 		}
 	}

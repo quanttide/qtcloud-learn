@@ -14,6 +14,12 @@ import (
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 )
 
+// Persister 快照读写后端（文件 / OSS）。key 为 store 专属（如 applications.json）。
+type Persister interface {
+	Load(key string) ([]byte, error)
+	Store(key string, data []byte) error
+}
+
 // PrefixLister 是可选能力：按前缀列举对象键（报名按一条一对象存储时需要）。
 type PrefixLister interface {
 	List(prefix string) ([]string, error)
