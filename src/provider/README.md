@@ -35,6 +35,8 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 | 报名 | `POST /classes/{id}/enrollments` | 登录学员，报名自己（Bearer 的 `sub`） |
 | 报名 | `GET /enrollments` | 登录学员看自己的；管理员可按 `class_id` 看名单与计数 |
 | 报名 | `POST /admin/enrollments` | 管理员导入既有报名（`class_id` + `user_id` 或 `learner_id`，迁移用，幂等，不受招生状态限制） |
+| 课时完成度 | `POST /enrollments/{enrollmentId}/progress` | 仅报名本人（Bearer 的 `sub`）；body `{"lessonSlug":"…","status":"done"}`，`status` 缺省 `done`、传 `undo` 撤销完成，幂等 |
+| 课时完成度 | `GET /enrollments/{enrollmentId}/progress` | 仅报名本人；返回 `{"enrollmentId":"…","lessons":[…]}`，按写入先后排序 |
 | 学习者 | `GET /learners`、`GET /learners/{id}` | 公开只读（按 id 排序） |
 | 学习者 | `POST /learners`、`PUT /learners/{id}`、`DELETE /learners/{id}` | 管理员（支持显式 id，导入幂等） |
 | 学生作品 | `GET /artifacts`、`GET /artifacts/{id}` | 公开只读；支持 `learner_id` / `class_id` / `class_name` 筛选 |
@@ -51,6 +53,9 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 - 仓储基于 `quanttide-core-toolkit` 的 `repo.Collection`。
 - Class / Learner / LearnArtifact：整份快照（`class.json`、`lea.json`、`artifact.json`，保持旧 `{"data","seq"}` 格式）。
 - Enrollment：一条记录一个对象（`enr/{class_id}/{learner_id}.json`），同一班级同一学员唯一，避免整份快照并发覆盖。
+- Progress：课时完成度整份快照（`progress.json`），键含报名标识 + 课时 slug，撤销完成即删除该条记录。
+
+报名标识 `enrollmentId` 为 `{class_id}:{learner_id}`，由报名接口（`POST /classes/{id}/enrollments`、`GET /enrollments`）在报名对象的 `id` 字段返回。
 
 ## 相关文档
 

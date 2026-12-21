@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -34,6 +35,27 @@ func (s *EnrollmentStore) SetPersister(p Persister) {
 
 func enrollmentKey(classID, learnerID string) string {
 	return classID + "\x00" + learnerID
+}
+
+// EnrollmentID 返回报名的对外标识：{class_id}:{learner_id}。
+// 两个 id 都是不含冒号的 slug / 自动编号，路径里可直接使用。
+func EnrollmentID(classID, learnerID string) string {
+	return classID + ":" + learnerID
+}
+
+// FindByID 按对外标识（{class_id}:{learner_id}）取报名，供课时进度等按报名寻址的接口用。
+func (s *EnrollmentStore) FindByID(id string) (domain.Enrollment, bool) {
+	classID, learnerID, ok := strings.Cut(strings.TrimSpace(id), ":")
+	if !ok || classID == "" || learnerID == "" {
+		return domain.Enrollment{}, false
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	row, ok := s.data[enrollmentKey(classID, learnerID)]
+	if !ok {
+		return domain.Enrollment{}, false
+	}
+	return *row, true
 }
 
 func enrollmentObjectKey(classID, learnerID string) string {

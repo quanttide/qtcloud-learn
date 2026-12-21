@@ -104,6 +104,19 @@ func TestRouter_WriteAuth(t *testing.T) {
 	}
 }
 
+// TestRouter_ProgressRoutes 课时进度路由已注册：缺 token 回 401（而非 404），两种方法都挂上。
+func TestRouter_ProgressRoutes(t *testing.T) {
+	for _, method := range []string{http.MethodGet, http.MethodPost} {
+		req := httptest.NewRequest(method, "/enrollments/demo-1:lea-1/progress", strings.NewReader(`{"lessonSlug":"lesson-1"}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		newRouter().ServeHTTP(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s /enrollments/{id}/progress = %d, want 401; body=%s", method, rec.Code, rec.Body.String())
+		}
+	}
+}
+
 // TestRouter_NoVersionPrefix API 禁止 /api、/v1 一类前缀：带前缀的路径一律不路由（404）。
 func TestRouter_NoVersionPrefix(t *testing.T) {
 	for _, path := range []string{"/api/v1/learners", "/api/v1/artifacts", "/api/learners", "/v1/learners"} {

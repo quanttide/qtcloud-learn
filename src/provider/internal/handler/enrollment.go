@@ -10,21 +10,42 @@ import (
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 )
 
-// EnrollmentHandler 处理班级报名：学员报名自己，管理员可查看名单与计数。
+// EnrollmentHandler 处理班级报名：学员报名自己，管理员可查看名单与计数，
+// 报名本人读写自己的课时完成度。
 type EnrollmentHandler struct {
 	Classes     *store.ClassStore
 	Learners    *store.LearnerStore
 	Enrollments *store.EnrollmentStore
+	Progress    *store.ProgressStore
 	Auth        *identity.Client
 }
 
-func NewEnrollmentHandler(classes *store.ClassStore, learners *store.LearnerStore, enrollments *store.EnrollmentStore, auth *identity.Client) *EnrollmentHandler {
-	return &EnrollmentHandler{Classes: classes, Learners: learners, Enrollments: enrollments, Auth: auth}
+func NewEnrollmentHandler(classes *store.ClassStore, learners *store.LearnerStore, enrollments *store.EnrollmentStore, progress *store.ProgressStore, auth *identity.Client) *EnrollmentHandler {
+	return &EnrollmentHandler{Classes: classes, Learners: learners, Enrollments: enrollments, Progress: progress, Auth: auth}
+}
+
+// enrollmentView 是报名的对外表示：在领域模型之外补一个对外标识 id
+// （{class_id}:{learner_id}），课时进度等按报名寻址的接口用它。
+type enrollmentView struct {
+	ID string `json:"id"`
+	domain.Enrollment
+}
+
+func viewEnrollment(e domain.Enrollment) enrollmentView {
+	return enrollmentView{ID: store.EnrollmentID(e.ClassID, e.LearnerID), Enrollment: e}
+}
+
+func viewEnrollments(rows []domain.Enrollment) []enrollmentView {
+	views := make([]enrollmentView, 0, len(rows))
+	for _, row := range rows {
+		views = append(views, viewEnrollment(row))
+	}
+	return views
 }
 
 type enrollResponse struct {
-	Enrollment domain.Enrollment `json:"enrollment"`
-	Created    bool              `json:"created"`
+	Enrollment enrollmentView `json:"enrollment"`
+	Created    bool           `json:"created"`
 }
 
 // Enroll POST /classes/{id}/enrollments：当前登录学员报名自己（幂等）。
@@ -65,16 +86,16 @@ func (h *EnrollmentHandler) Enroll(w http.ResponseWriter, r *http.Request) {
 	if created {
 		status = http.StatusCreated
 	}
-	writeJSON(w, status, enrollResponse{Enrollment: row, Created: created})
+	writeJSON(w, status, enrollResponse{Enrollment: viewEnrollment(row), Created: created})
 }
 
 type enrollmentListResponse struct {
-	Enrollments []domain.Enrollment `json:"enrollments"`
+	Enrollments []enrollmentView `json:"enrollments"`
 }
 
 type adminEnrollmentListResponse struct {
-	Enrollments []domain.Enrollment `json:"enrollments"`
-	Counts      map[string]int      `json:"counts"`
+	Enrollments []enrollmentView `json:"enrollments"`
+	Counts      map[string]int   `json:"counts"`
 }
 
 // List GET /enrollments：普通用户看自己的报名；管理员可按 class_id 查看名单与计数。
@@ -86,17 +107,17 @@ func (h *EnrollmentHandler) List(w http.ResponseWriter, r *http.Request) {
 	if isAdmin(user) {
 		classID := strings.TrimSpace(r.URL.Query().Get("class_id"))
 		writeJSON(w, http.StatusOK, adminEnrollmentListResponse{
-			Enrollments: h.Enrollments.List(classID),
+			Enrollments: viewEnrollments(h.Enrollments.List(classID)),
 			Counts:      h.Enrollments.Counts(),
 		})
 		return
 	}
 	learner, ok := h.Learners.FindByUserID(user.Sub)
 	if !ok {
-		writeJSON(w, http.StatusOK, enrollmentListResponse{Enrollments: []domain.Enrollment{}})
+		writeJSON(w, http.StatusOK, enrollmentListResponse{Enrollments: []enrollmentView{}})
 		return
 	}
-	writeJSON(w, http.StatusOK, enrollmentListResponse{Enrollments: h.Enrollments.ByLearner(learner.ID)})
+	writeJSON(w, http.StatusOK, enrollmentListResponse{Enrollments: viewEnrollments(h.Enrollments.ByLearner(learner.ID))})
 }
 
 type adminEnrollRequest struct {
@@ -159,5 +180,5 @@ func (h *EnrollmentHandler) AdminImport(w http.ResponseWriter, r *http.Request) 
 	if created {
 		status = http.StatusCreated
 	}
-	writeJSON(w, status, enrollResponse{Enrollment: row, Created: created})
+	writeJSON(w, status, enrollResponse{Enrollment: viewEnrollment(row), Created: created})
 }

@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.1.0-alpha.13] - 2026-12-21
+
+### Added
+
+- 新增课时完成度接口（报名级别，仅报名本人可读写）：
+  - `POST /enrollments/{enrollmentId}/progress`：请求体 `{"lessonSlug":"…","status":"done"|"undo"}`，`status` 缺省 `done`（标记完成，幂等，重复标记回 200 `created=false`），`status=undo` 撤销完成（回 200 `removed`）；本人写入回 201，报名不存在 404，非报名本人 403，body 非法 400
+  - `GET /enrollments/{enrollmentId}/progress`：返回 `{"enrollmentId":"…","lessons":["slug1","slug2"]}`，按写入先后排序，仅报名本人可读（401 / 403 / 404 口径同上）
+- 报名响应补对外标识 `id`（`{class_id}:{learner_id}`），课时进度按该标识寻址
+- 课时完成度按 `progress.json` 快照持久化（`progress` 集合），键含报名标识 + 课时 slug，撤销完成即删除记录
+
+### Changed
+
+- `EnrollmentHandler` 增加 `Progress` 仓储依赖，报名 handler 同时承担报名本人的课时完成度读写
+
 ## [0.1.0-alpha.12] - 2026-12-19
 
 ### Changed

@@ -38,6 +38,7 @@ func newRouter() *http.ServeMux {
 	learnerStore := store.NewLearnerStore(snap)
 	classStore := store.NewClassStore(snap)
 	enrollmentStore := store.NewEnrollmentStore()
+	progressStore := store.NewProgressStore(snap)
 	artifactStore := store.NewLearnArtifactStore(snap)
 
 	if persister != nil {
@@ -49,7 +50,7 @@ func newRouter() *http.ServeMux {
 
 	learnerh := handler.NewLearnerHandler(learnerStore, auth)
 	classh := handler.NewClassHandler(classStore, auth)
-	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, auth)
+	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, progressStore, auth)
 	artifacth := handler.NewArtifactHandler(artifactStore, auth)
 
 	mux := http.NewServeMux()
@@ -65,6 +66,10 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)
 	mux.HandleFunc("GET /enrollments", enrollh.List)
 	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
+
+	// Progress（课时完成度）：仅报名本人可读写自己的报名（{class_id}:{learner_id}）
+	mux.HandleFunc("POST /enrollments/{enrollmentId}/progress", enrollh.RecordProgress)
+	mux.HandleFunc("GET /enrollments/{enrollmentId}/progress", enrollh.LessonProgress)
 
 	// Learner（学习者）：读公开，写需管理员
 	mux.HandleFunc("GET /learners", learnerh.List)

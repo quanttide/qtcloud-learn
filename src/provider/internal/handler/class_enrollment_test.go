@@ -52,12 +52,20 @@ func authRequest(t *testing.T, mux *http.ServeMux, method, path, token, body str
 
 func setupClassEnrollmentMux(t *testing.T) (*http.ServeMux, *store.ClassStore) {
 	t.Helper()
+	mux, classStore, _ := setupEnrollmentStores(t)
+	return mux, classStore
+}
+
+// setupEnrollmentStores 同 setupClassEnrollmentMux，另把仓储暴露给需要直接造数据的用例。
+func setupEnrollmentStores(t *testing.T) (*http.ServeMux, *store.ClassStore, *store.EnrollmentStore) {
+	t.Helper()
 	auth := newTestAuth(t)
 	classStore := store.NewClassStore()
 	learnerStore := store.NewLearnerStore()
 	enrollmentStore := store.NewEnrollmentStore()
+	progressStore := store.NewProgressStore()
 	classh := NewClassHandler(classStore, auth)
-	enrollh := NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, auth)
+	enrollh := NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, progressStore, auth)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /classes", classh.List)
@@ -68,7 +76,9 @@ func setupClassEnrollmentMux(t *testing.T) (*http.ServeMux, *store.ClassStore) {
 	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)
 	mux.HandleFunc("GET /enrollments", enrollh.List)
 	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
-	return mux, classStore
+	mux.HandleFunc("POST /enrollments/{enrollmentId}/progress", enrollh.RecordProgress)
+	mux.HandleFunc("GET /enrollments/{enrollmentId}/progress", enrollh.LessonProgress)
+	return mux, classStore, enrollmentStore
 }
 
 func TestClassHandler_PublicRead(t *testing.T) {
