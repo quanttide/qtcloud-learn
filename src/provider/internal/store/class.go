@@ -35,15 +35,19 @@ func (e *ClassTransitionError) Error() string {
 }
 
 // ClassPatch 是班级局部更新载荷：nil 表示不改该字段；
-// 可选字段（start / quota / window / apply）传空串表示清空。
+// 可选字段（start / quota / window / apply）传空串表示清空；
+// 展示投影（signup / note / sections）同样可选：note 空串清空，signup 传空对象清空，sections 传空数组清空。
 type ClassPatch struct {
-	Course *string `json:"course"`
-	Name   *string `json:"name"`
-	Status *string `json:"status"`
-	Start  *string `json:"start"`
-	Quota  *string `json:"quota"`
-	Window *string `json:"window"`
-	Apply  *string `json:"apply"`
+	Course   *string                `json:"course"`
+	Name     *string                `json:"name"`
+	Status   *string                `json:"status"`
+	Start    *string                `json:"start"`
+	Quota    *string                `json:"quota"`
+	Window   *string                `json:"window"`
+	Apply    *string                `json:"apply"`
+	Signup   *domain.ClassSignup    `json:"signup"`
+	Note     *string                `json:"note"`
+	Sections *[]domain.ClassSection `json:"sections"`
 }
 
 // ClassStore 是 Class 的仓储（core repo.Collection + 可选快照持久化）。
@@ -132,6 +136,24 @@ func (s *ClassStore) UpdateClass(id string, patch ClassPatch) (*domain.Class, er
 	setOptional(&updated.Quota, patch.Quota)
 	setOptional(&updated.Window, patch.Window)
 	setOptional(&updated.Apply, patch.Apply)
+	if patch.Note != nil {
+		updated.Note = *patch.Note
+	}
+	if patch.Signup != nil {
+		if patch.Signup.Label == "" && patch.Signup.Href == "" {
+			updated.Signup = nil
+		} else {
+			signup := *patch.Signup
+			updated.Signup = &signup
+		}
+	}
+	if patch.Sections != nil {
+		if len(*patch.Sections) == 0 {
+			updated.Sections = nil
+		} else {
+			updated.Sections = append([]domain.ClassSection(nil), (*patch.Sections)...)
+		}
+	}
 	updated.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 	if err := s.col.Put(id, &updated); err != nil {
 		return nil, err

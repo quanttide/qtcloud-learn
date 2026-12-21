@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- 班级实体支持展示投影字段 `signup`（label / href）、`note`、`sections`（label / items）：`POST /classes` 与 `GET /classes` 原样读写，`PUT /classes/{id}` 局部更新（`note` 空串清空、`signup` 空对象清空、`sections` 空数组清空）；原 qtclass 侧车 `learn/cohorts.json` 的展示投影归位学习云 Class
+
+
 ## [0.1.0-alpha.13] - 2026-12-21
 
 ### Added

@@ -149,6 +149,51 @@ func TestClassHandler_AdminWriteAndTransitions(t *testing.T) {
 	assertStatus(t, authRequest(t, mux, "DELETE", "/classes/demo-1", "admin-token", ""), 404)
 }
 
+func TestClassHandler_DisplayProjection(t *testing.T) {
+	mux, _ := setupClassEnrollmentMux(t)
+	body := `{"id":"demo-display","course":"demo-code","name":"首期","status":"recruiting","signup":{"label":"发邮件报名","href":"mailto:class@example.com"},"note":"班级备注","sections":[{"label":"安排","items":["第 1 周","第 2 周"]}]}`
+	w := authRequest(t, mux, "POST", "/classes", "admin-token", body)
+	assertStatus(t, w, 201)
+	created := assertJSON(t, w)
+	signup, ok := created["signup"].(map[string]any)
+	if !ok || signup["label"] != "发邮件报名" || signup["href"] != "mailto:class@example.com" {
+		t.Fatalf("created signup = %v", created["signup"])
+	}
+	if created["note"] != "班级备注" {
+		t.Fatalf("created note = %v", created["note"])
+	}
+	sections, ok := created["sections"].([]any)
+	if !ok || len(sections) != 1 || sections[0].(map[string]any)["label"] != "安排" {
+		t.Fatalf("created sections = %v", created["sections"])
+	}
+
+	// 展示投影可局部更新
+	w = authRequest(t, mux, "PUT", "/classes/demo-display", "admin-token", `{"note":"改后备注","signup":{"label":"群内报名","href":"https://example.com/apply"},"sections":[{"label":"安排","items":["第 1 周"]}]}`)
+	assertStatus(t, w, 200)
+	updated := assertJSON(t, w)
+	signup, _ = updated["signup"].(map[string]any)
+	if updated["note"] != "改后备注" || signup["label"] != "群内报名" {
+		t.Fatalf("updated display = %v", updated)
+	}
+	sections, _ = updated["sections"].([]any)
+	if len(sections) != 1 || len(sections[0].(map[string]any)["items"].([]any)) != 1 {
+		t.Fatalf("updated sections = %v", updated["sections"])
+	}
+
+	// 空串 / 空对象 / 空数组清空展示投影
+	w = authRequest(t, mux, "PUT", "/classes/demo-display", "admin-token", `{"note":"","signup":{},"sections":[]}`)
+	assertStatus(t, w, 200)
+	cleared := assertJSON(t, w)
+	for _, key := range []string{"signup", "note", "sections"} {
+		if _, exists := cleared[key]; exists {
+			t.Fatalf("%s 应已清空: %v", key, cleared)
+		}
+	}
+	if cleared["status"] != "recruiting" {
+		t.Fatalf("未被 patch 的字段应保持原值: %v", cleared)
+	}
+}
+
 func TestEnrollmentHandler_EnrollAndList(t *testing.T) {
 	mux, classStore := setupClassEnrollmentMux(t)
 	if _, err := classStore.Create(&domain.Class{ID: "c-recruiting", Course: "demo", Name: "招生班", Status: domain.ClassStatusRecruiting}); err != nil {

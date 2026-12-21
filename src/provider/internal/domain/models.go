@@ -16,5 +16,7 @@ const (
 
 type Learner = toolkit.Learner
 type Class = toolkit.Class
+type ClassSignup = toolkit.ClassSignup
+type ClassSection = toolkit.ClassSection
 type Enrollment = toolkit.Enrollment
 type LearnArtifact = toolkit.LearnArtifact
