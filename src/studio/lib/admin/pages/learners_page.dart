@@ -1,5 +1,5 @@
-// 后台学员管理（对齐原型 qt-students 学员表）：
-// 学员 / 当前课程 / 进度(X/5 模块) / 最近活跃 / 立项(✓ 项目名) / 状态。
+// 后台学员管理（对齐学习云 Learner 字段）：
+// 学员 / 标识 / 计数 / 备注。
 
 import 'package:flutter/material.dart';
 
@@ -67,37 +67,27 @@ class _LearnersPageState extends State<LearnersPage> {
         DataTable(
           columns: const [
             DataColumn(label: Text('学员')),
-            DataColumn(label: Text('当前课程')),
-            DataColumn(label: Text('进度')),
-            DataColumn(label: Text('最近活跃')),
-            DataColumn(label: Text('立项')),
-            DataColumn(label: Text('状态')),
+            DataColumn(label: Text('标识')),
+            DataColumn(label: Text('计数')),
+            DataColumn(label: Text('备注')),
           ],
           rows: [
             for (final l in learners)
-              DataRow(cells: [
-                DataCell(Text(l.name)),
-                DataCell(Text(l.course)),
-                DataCell(Text('${l.progressMax}/${l.progressTotal} 模块')),
-                DataCell(
-                  Text(
-                    l.activeAt == null ? '-' : l.activeAt!.substring(0, 16),
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-                DataCell(
-                  l.projectName == null || l.projectName!.isEmpty
-                      ? const Text('—')
-                      : Text('✓ ${l.projectName!}', style: const TextStyle(color: Colors.green)),
-                ),
-                DataCell(Text(l.status)),
-              ]),
+              DataRow(
+                cells: [
+                  DataCell(Text(l.displayName)),
+                  DataCell(Text(l.id)),
+                  DataCell(Text(l.badge.isEmpty ? '—' : l.badge)),
+                  DataCell(Text(l.note.isEmpty ? '—' : l.note)),
+                ],
+              ),
           ],
         ),
-        if (learners.isEmpty) const Padding(
-          padding: EdgeInsets.all(16),
-          child: Center(child: Text('暂无学员（上报进度或提交立项后自动建档）')),
-        ),
+        if (learners.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: Text('暂无学员')),
+          ),
       ],
     );
   }

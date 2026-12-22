@@ -1,36 +1,29 @@
-/// 学员档案（对齐原型 qt-students）：上报进度/提交立项自动建档。
+/// 学习者（对齐学习云 Learner）。
+///
+/// 展示字段 `name` / `badge` 服务学员侧投影；`note` 为内部备注，仅管理端可见；
+/// 账号资料不在此复制，以 `user_id` 关联身份云。
 class Learner {
   final String id;
+  final String? userId;
   final String name;
-  final String course;
-  final int progressMax;
-  final int progressTotal;
-  final String? activeAt;
-  final String status;
-  final String? projectName;
+  final String badge;
+  final String note;
 
   const Learner({
     required this.id,
-    required this.name,
-    required this.course,
-    required this.progressMax,
-    required this.progressTotal,
-    this.activeAt,
-    required this.status,
-    this.projectName,
+    this.userId,
+    this.name = '',
+    this.badge = '',
+    this.note = '',
   });
 
   factory Learner.fromJson(Map<String, dynamic> json) => Learner(
     id: json['id'] as String? ?? '',
+    userId: json['user_id'] as String?,
     name: json['name'] as String? ?? '',
-    course: json['course'] as String? ?? '',
-    progressMax: json['progressMax'] as int? ?? 0,
-    progressTotal: json['progressTotal'] as int? ?? 0,
-    activeAt: json['activeAt'] as String? ?? null,
-    status: json['status'] as String? ?? '',
-    projectName: json['projectName'] as String? ?? null,
+    badge: json['badge'] as String? ?? '',
+    note: json['note'] as String? ?? '',
   );
 
-  /// 进度文案（X/5 模块）。
-  String get progressLabel => '$progressMax/$progressTotal';
+  String get displayName => name.isEmpty ? id : name;
 }
