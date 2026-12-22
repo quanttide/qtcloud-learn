@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-beta.1] - 2026-12-22
+
+### Changed
+
+- 从 `0.1.0-alpha.14` 晋级 beta：`Class.signup` / `note` / `sections` 对外契约冻结；无代码变更
+
 ## [0.1.0-alpha.14] - 2026-12-21
 
 ### Added
