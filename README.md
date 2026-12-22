@@ -19,7 +19,7 @@ src/
 ├── provider/  # 服务端（Go）
 ├── studio/    # 客户端（Flutter）
 ├── cli/       # 命令行工具（Rust）
-└── lite/      # 学员作品合集站（React + Vite 静态站）
+└── lite/      # 学习者公开档案站（React + Vite 静态站）
 ```
 
 ## 开发

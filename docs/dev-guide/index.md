@@ -9,7 +9,7 @@ src/
 ├── provider/  # 服务端（Go）
 ├── studio/    # 客户端（Flutter）
 ├── cli/       # 命令行工具（Rust）
-└── lite/      # 学员作品合集站（React + Vite 静态站）
+└── lite/      # 学习者公开档案站（React + Vite 静态站）
 ```
 
 ## 入门
@@ -26,4 +26,5 @@ src/
 - [ROADMAP.md](roadmap.md) — 产品路线图
 - [learning-profile.md](learning-profile.md) — 学习管理档案设计
 - [class-management.md](class-management.md) — 学习云承接班级与学习管理规划
+- [lite-studio-split.md](lite-studio-split.md) — Lite 与 Studio 职责划分
 - `src/*/ROADMAP.md` — 各 scope 详细路线图
