@@ -17,21 +17,9 @@ import (
 //   - 否则 DATA_DIR 非空 → 本地 JSON 文件（dev/测试）
 //   - 都为空 → 纯内存（测试默认）
 func newRouter() *http.ServeMux {
-	var persister store.Persister
-	if bucket := os.Getenv("OSS_BUCKET"); bucket != "" {
-		var err error
-		persister, err = store.NewOSSPersister(
-			bucket,
-			os.Getenv("OSS_ENDPOINT"),
-			os.Getenv("OSS_KEY_PREFIX"),
-			os.Getenv("ALIYUN_ACCESS_KEY_ID"),
-			os.Getenv("ALIYUN_ACCESS_KEY_SECRET"),
-		)
-		if err != nil {
-			panic(err)
-		}
-	} else if dataDir := os.Getenv("DATA_DIR"); dataDir != "" {
-		persister = store.NewFilePersister(dataDir)
+	persister, err := store.NewPersisterFromEnv()
+	if err != nil {
+		panic(err)
 	}
 
 	snap := store.NewSnapshotStorage(persister)

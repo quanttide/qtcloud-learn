@@ -55,6 +55,21 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 - Enrollment：一条记录一个对象（`enr/{class_id}/{learner_id}.json`），同一班级同一学员唯一，避免整份快照并发覆盖。
 - Progress：课时完成度整份快照（`progress.json`），键含报名标识 + 课时 slug，撤销完成即删除该条记录。
 
+持久化按单实例部署设计：快照表是进程内缓存、整表覆盖写，报名仅在启动时加载一次，多实例之间不共享实时状态，不要以多实例同时读写同一批数据。
+
+### 数据迁移
+
+存量快照的模型迁移与体检由 `cmd/migrate` 完成，读写后端与 provider 同源（`OSS_BUCKET` 或 `DATA_DIR`）：
+
+```bash
+# 把单值 artifact_ref 迁移为 artifact_refs 列表（缺省演练，-apply 写回）
+go run ./cmd/migrate artifact-refs
+go run ./cmd/migrate -apply artifact-refs
+
+# 体检学习者 user_id 重复映射，存在重复时退出码 1
+go run ./cmd/migrate user-ids
+```
+
 报名标识 `enrollmentId` 为 `{class_id}:{learner_id}`，由报名接口（`POST /classes/{id}/enrollments`、`GET /enrollments`）在报名对象的 `id` 字段返回。
 
 ## 相关文档

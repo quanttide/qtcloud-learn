@@ -29,9 +29,9 @@ qtcloud-learn provider 仍是旧模型：`Learner × Completion`、`Schedule`、
 ## 领域模型
 
 - `Class`：学习班级，字段 `id`、`course`、`name`、`status`、`start`、`quota`、`window`、`apply` 与时间戳；三态逐级迁移由服务端守卫。
-- `Learner`：学习者，`id`、`user_id`（qtcloud-auth `sub`）；不复制账号资料，报名时按 `user_id` 解析或建立。
+- `Learner`：学习者，`id`、`user_id`（qtcloud-auth `sub`）、公开展示字段 `name`、`badge`、`bio` 与内部备注 `note`；不复制账号资料，`user_id` 非空时与学习者一一对应。
 - `Enrollment`：班级学员归属，字段 `class_id`、`learner_id`、`username`（报名时的展示快照）、`created_at`；同一班级同一学员幂等，只有 `recruiting` 班级允许新增报名。
-- `LearnArtifact`：学生作品，含 `id`、`learner_id`、`class_id`、`title`、`note`、`state`、`url` 与可选 `artifact_ref`；只引用办公产物。
+- `LearnArtifact`：学生作品，含 `id`、`learner_id`、`class_id`、`title`、`note`、`state`、`url` 与可选 `artifact_refs`（可关联多个办公产物）；只引用办公产物。
 - 旧的 `Completion`、`Schedule`、`Task` 不属于本次班级承接范围。先审计客户端依赖并冻结旧接口；确认无调用后下线，`Learner` 保留并按新模型调整，避免两套模型并行。
 
 ## 学习云 API 与鉴权

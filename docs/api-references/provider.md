@@ -213,7 +213,8 @@
 | `user_id` | string | 否 | 身份云 `sub`，用于把账号解析到学习者 |
 | `name` | string | 视情况 | 展示名称，提供 `id` 时必填 |
 | `badge` | string | 否 | 称号或徽章，展示用 |
-| `note` | string | 否 | 备注，展示用 |
+| `bio` | string | 否 | 学员卡导语，展示用 |
+| `note` | string | 否 | 内部管理备注 |
 
 ### GET /learners
 
@@ -256,7 +257,7 @@
 | `state` | string | 是 | 作品状态 |
 | `url` | string | 是 | 作品地址 |
 | `action` | string | 否 | 入口动作文案 |
-| `artifact_ref` | string | 否 | 办公云作品实体引用 |
+| `artifact_refs` | array | 否 | 办公云作品实体 id 列表，可关联多个 |
 
 ### GET /artifacts
 

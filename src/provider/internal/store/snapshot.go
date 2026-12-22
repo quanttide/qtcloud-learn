@@ -54,43 +54,52 @@ func (s *SnapshotStorage) table(collection string) (*snapshotTable, error) {
 	if len(raw) == 0 {
 		return t, nil
 	}
-	if err := decodeSnapshot(raw, &t.data); err != nil {
+	data, err := DecodeSnapshot(raw)
+	if err != nil {
 		delete(s.tables, collection)
 		return nil, fmt.Errorf("store: parse %s.json: %w", collection, err)
 	}
+	t.data = data
 	return t, nil
 }
 
-// decodeSnapshot 兼容旧包装格式 {"data":{...},"seq":N} 与数组格式。
-func decodeSnapshot(raw []byte, out *map[string]json.RawMessage) error {
+// DecodeSnapshot 解析快照对象（兼容 {"data":{...},"seq":N} 包装与数组格式）。
+func DecodeSnapshot(raw []byte) (map[string]json.RawMessage, error) {
 	trimmed := bytesTrimSpace(raw)
 	if len(trimmed) > 0 && trimmed[0] == '[' {
 		var items []json.RawMessage
 		if err := json.Unmarshal(trimmed, &items); err != nil {
-			return err
+			return nil, err
 		}
 		data := make(map[string]json.RawMessage, len(items))
 		for _, item := range items {
 			id := rawID(item)
 			if id == "" {
-				return errors.New("entity missing id")
+				return nil, errors.New("entity missing id")
 			}
 			data[id] = item
 		}
-		*out = data
-		return nil
+		return data, nil
 	}
 	var wrap struct {
 		Data map[string]json.RawMessage `json:"data"`
 	}
 	if err := json.Unmarshal(trimmed, &wrap); err != nil {
-		return err
+		return nil, err
 	}
 	if wrap.Data == nil {
 		wrap.Data = make(map[string]json.RawMessage)
 	}
-	*out = wrap.Data
-	return nil
+	return wrap.Data, nil
+}
+
+// EncodeSnapshot 编码快照对象，`seq` 按现有记录的数字后缀推导，保持旧快照语义。
+func EncodeSnapshot(data map[string]json.RawMessage) ([]byte, error) {
+	wrap := struct {
+		Data map[string]json.RawMessage `json:"data"`
+		Seq  int                        `json:"seq"`
+	}{Data: data, Seq: snapshotSeq(data)}
+	return json.Marshal(wrap)
 }
 
 func bytesTrimSpace(b []byte) []byte {
@@ -185,15 +194,11 @@ func (s *SnapshotStorage) persist(collection string, t *snapshotTable) error {
 	if s.persister == nil {
 		return nil
 	}
-	wrap := struct {
-		Data map[string]json.RawMessage `json:"data"`
-		Seq  int                        `json:"seq"`
-	}{Data: t.data, Seq: snapshotSeq(t.data)}
-	raw, err := json.Marshal(wrap)
+	wrap, err := EncodeSnapshot(t.data)
 	if err != nil {
 		return fmt.Errorf("store: marshal %s: %w", collection, err)
 	}
-	if err := s.persister.Store(collection+".json", raw); err != nil {
+	if err := s.persister.Store(collection+".json", wrap); err != nil {
 		return fmt.Errorf("store: persist %s.json: %w", collection, err)
 	}
 	return nil

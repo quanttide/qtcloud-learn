@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- `cmd/migrate` 存量工具：`artifact-refs` 把单值 `artifact_ref` 迁移为 `artifact_refs` 列表（缺省演练，`-apply` 写回）；`user-ids` 体检 `user_id` 重复映射，存在重复时退出码 1
+- 存储层抽出 `store.NewPersisterFromEnv`、`store.DecodeSnapshot`、`store.EncodeSnapshot`，provider 与迁移命令共用后端选择与快照编解码
+
+### Changed
+
+- 模型随 toolkit 升级：Learner 新增公开展示字段 `bio`，`note` 收为内部备注；LearnArtifact 的 `artifact_ref` 改为 `artifact_refs` 列表
+- 存量 `artifact.json` 需先运行 `migrate -apply artifact-refs`，否则旧的单值引用会在下次改写时丢失
+
 ## [0.1.0-beta.1] - 2026-12-22
 
 ### Changed
