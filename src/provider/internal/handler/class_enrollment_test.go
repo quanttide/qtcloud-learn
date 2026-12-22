@@ -52,33 +52,15 @@ func authRequest(t *testing.T, mux *http.ServeMux, method, path, token, body str
 
 func setupClassEnrollmentMux(t *testing.T) (*http.ServeMux, *store.ClassStore) {
 	t.Helper()
-	mux, classStore, _ := setupEnrollmentStores(t)
-	return mux, classStore
+	env := newTestEnv(t)
+	return env.mux, env.classes
 }
 
 // setupEnrollmentStores 同 setupClassEnrollmentMux，另把仓储暴露给需要直接造数据的用例。
 func setupEnrollmentStores(t *testing.T) (*http.ServeMux, *store.ClassStore, *store.EnrollmentStore) {
 	t.Helper()
-	auth := newTestAuth(t)
-	classStore := store.NewClassStore()
-	learnerStore := store.NewLearnerStore()
-	enrollmentStore := store.NewEnrollmentStore()
-	progressStore := store.NewProgressStore()
-	classh := NewClassHandler(classStore, auth)
-	enrollh := NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, progressStore, auth)
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /classes", classh.List)
-	mux.HandleFunc("POST /classes", classh.Create)
-	mux.HandleFunc("GET /classes/{id}", classh.Get)
-	mux.HandleFunc("PUT /classes/{id}", classh.Update)
-	mux.HandleFunc("DELETE /classes/{id}", classh.Delete)
-	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)
-	mux.HandleFunc("GET /enrollments", enrollh.List)
-	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
-	mux.HandleFunc("POST /enrollments/{enrollmentId}/progress", enrollh.RecordProgress)
-	mux.HandleFunc("GET /enrollments/{enrollmentId}/progress", enrollh.LessonProgress)
-	return mux, classStore, enrollmentStore
+	env := newTestEnv(t)
+	return env.mux, env.classes, env.enrollments
 }
 
 func TestClassHandler_PublicRead(t *testing.T) {
@@ -89,15 +71,15 @@ func TestClassHandler_PublicRead(t *testing.T) {
 		t.Fatalf("GET /classes = %v, want []", rows)
 	}
 	w = authRequest(t, mux, "GET", "/classes/missing", "", "")
-	assertStatus(t, w, 404)
+	assertError(t, w, 404, "class_not_found")
 }
 
 func TestClassHandler_AdminWriteAndTransitions(t *testing.T) {
 	mux, _ := setupClassEnrollmentMux(t)
 	body := `{"id":"demo-1","course":"demo","name":"首期","status":"recruiting","quota":"免费 3~5 名"}`
 
-	assertStatus(t, authRequest(t, mux, "POST", "/classes", "", body), 401)
-	assertStatus(t, authRequest(t, mux, "POST", "/classes", "user-token", body), 403)
+	assertError(t, authRequest(t, mux, "POST", "/classes", "", body), 401, "authorization_required")
+	assertError(t, authRequest(t, mux, "POST", "/classes", "user-token", body), 403, "admin_required")
 
 	w := authRequest(t, mux, "POST", "/classes", "admin-token", body)
 	assertStatus(t, w, 201)
@@ -105,7 +87,7 @@ func TestClassHandler_AdminWriteAndTransitions(t *testing.T) {
 	if created["id"] != "demo-1" || created["status"] != "recruiting" || created["created_at"] == "" {
 		t.Fatalf("created = %v", created)
 	}
-	assertStatus(t, authRequest(t, mux, "POST", "/classes", "admin-token", body), 409)
+	assertError(t, authRequest(t, mux, "POST", "/classes", "admin-token", body), 409, "class_already_exists")
 
 	w = authRequest(t, mux, "GET", "/classes", "", "")
 	assertStatus(t, w, 200)
@@ -120,11 +102,16 @@ func TestClassHandler_AdminWriteAndTransitions(t *testing.T) {
 		t.Fatalf("partial update = %v", updated)
 	}
 
-	w = authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"status":"closed"}`)
-	assertStatus(t, w, 409)
-	conflict := assertJSON(t, w)
-	if conflict["status"] != "recruiting" {
-		t.Fatalf("skip conflict = %v", conflict)
+	// PATCH 别名与 PUT 同义
+	w = authRequest(t, mux, "PATCH", "/classes/demo-1", "admin-token", `{"name":"首期（补丁）"}`)
+	assertStatus(t, w, 200)
+	if got := assertJSON(t, w)["name"]; got != "首期（补丁）" {
+		t.Fatalf("PATCH name = %v", got)
+	}
+
+	msg := assertError(t, authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"status":"closed"}`), 409, "invalid_status_transition")
+	if !strings.Contains(msg, "recruiting") || !strings.Contains(msg, "closed") {
+		t.Fatalf("skip conflict message = %q", msg)
 	}
 
 	w = authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"status":"running"}`)
@@ -133,20 +120,19 @@ func TestClassHandler_AdminWriteAndTransitions(t *testing.T) {
 		t.Fatalf("status = %v, want running", got)
 	}
 
-	w = authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"status":"recruiting"}`)
-	assertStatus(t, w, 409)
-	if got := assertJSON(t, w)["status"]; got != "running" {
-		t.Fatalf("regression conflict = %v", assertJSON(t, w))
+	msg = assertError(t, authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"status":"recruiting"}`), 409, "invalid_status_transition")
+	if !strings.Contains(msg, "running") || !strings.Contains(msg, "recruiting") {
+		t.Fatalf("regression conflict message = %q", msg)
 	}
 
-	assertStatus(t, authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"status":"paused"}`), 400)
-	assertStatus(t, authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"course":""}`), 400)
-	assertStatus(t, authRequest(t, mux, "PUT", "/classes/missing", "admin-token", `{"name":"x"}`), 404)
-	assertStatus(t, authRequest(t, mux, "PUT", "/classes/demo-1", "user-token", `{"name":"x"}`), 403)
+	assertError(t, authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"status":"paused"}`), 400, "invalid_status")
+	assertError(t, authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"course":""}`), 400, "invalid_body")
+	assertError(t, authRequest(t, mux, "PUT", "/classes/missing", "admin-token", `{"name":"x"}`), 404, "class_not_found")
+	assertError(t, authRequest(t, mux, "PUT", "/classes/demo-1", "user-token", `{"name":"x"}`), 403, "admin_required")
 
-	assertStatus(t, authRequest(t, mux, "DELETE", "/classes/demo-1", "user-token", ""), 403)
+	assertError(t, authRequest(t, mux, "DELETE", "/classes/demo-1", "user-token", ""), 403, "admin_required")
 	assertStatus(t, authRequest(t, mux, "DELETE", "/classes/demo-1", "admin-token", ""), 204)
-	assertStatus(t, authRequest(t, mux, "DELETE", "/classes/demo-1", "admin-token", ""), 404)
+	assertError(t, authRequest(t, mux, "DELETE", "/classes/demo-1", "admin-token", ""), 404, "class_not_found")
 }
 
 func TestClassHandler_DisplayProjection(t *testing.T) {
@@ -203,7 +189,7 @@ func TestEnrollmentHandler_EnrollAndList(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertStatus(t, authRequest(t, mux, "POST", "/classes/c-recruiting/enrollments", "", ""), 401)
+	assertError(t, authRequest(t, mux, "POST", "/classes/c-recruiting/enrollments", "", ""), 401, "authorization_required")
 	w := authRequest(t, mux, "POST", "/classes/c-recruiting/enrollments", "user-token", "")
 	assertStatus(t, w, 201)
 	first := assertJSON(t, w)
@@ -225,12 +211,11 @@ func TestEnrollmentHandler_EnrollAndList(t *testing.T) {
 
 	assertStatus(t, authRequest(t, mux, "POST", "/classes/c-recruiting/enrollments", "user2-token", ""), 201)
 
-	w = authRequest(t, mux, "POST", "/classes/c-running/enrollments", "user-token", "")
-	assertStatus(t, w, 409)
-	if got := assertJSON(t, w)["status"]; got != "running" {
-		t.Fatalf("closed class conflict = %v", assertJSON(t, w))
+	msg := assertError(t, authRequest(t, mux, "POST", "/classes/c-running/enrollments", "user-token", ""), 409, "class_not_open_for_enrollment")
+	if !strings.Contains(msg, "running") {
+		t.Fatalf("closed class conflict message = %q", msg)
 	}
-	assertStatus(t, authRequest(t, mux, "POST", "/classes/missing/enrollments", "user-token", ""), 404)
+	assertError(t, authRequest(t, mux, "POST", "/classes/missing/enrollments", "user-token", ""), 404, "class_not_found")
 
 	w = authRequest(t, mux, "GET", "/enrollments", "user-token", "")
 	assertStatus(t, w, 200)
@@ -271,10 +256,10 @@ func TestEnrollmentHandler_AdminImport(t *testing.T) {
 	}
 	body := `{"class_id":"c-running","user_id":"legacy-sub","username":"legacy"}`
 
-	assertStatus(t, authRequest(t, mux, "POST", "/admin/enrollments", "", body), 401)
-	assertStatus(t, authRequest(t, mux, "POST", "/admin/enrollments", "user-token", body), 403)
-	assertStatus(t, authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", `{"class_id":"missing","user_id":"legacy-sub"}`), 404)
-	assertStatus(t, authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", `{"class_id":"c-running"}`), 400)
+	assertError(t, authRequest(t, mux, "POST", "/admin/enrollments", "", body), 401, "authorization_required")
+	assertError(t, authRequest(t, mux, "POST", "/admin/enrollments", "user-token", body), 403, "admin_required")
+	assertError(t, authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", `{"class_id":"missing","user_id":"legacy-sub"}`), 404, "class_not_found")
+	assertError(t, authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", `{"class_id":"c-running"}`), 400, "learner_or_user_id_required")
 
 	w := authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", body)
 	assertStatus(t, w, 201)
@@ -290,7 +275,7 @@ func TestEnrollmentHandler_AdminImport(t *testing.T) {
 	}
 
 	// 按既有 learner_id 导入（无身份账号的学习者）：不新建学习者，未知 learner 404
-	assertStatus(t, authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", `{"class_id":"c-running","learner_id":"missing-learner"}`), 404)
+	assertError(t, authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", `{"class_id":"c-running","learner_id":"missing-learner"}`), 404, "learner_not_found")
 	byLearner := `{"class_id":"c-running","learner_id":"` + first["enrollment"].(map[string]any)["learner_id"].(string) + `","username":"legacy"}`
 	w = authRequest(t, mux, "POST", "/admin/enrollments", "admin-token", byLearner)
 	assertStatus(t, w, 200)

@@ -30,12 +30,18 @@ func TestLearnerStore_CRUD(t *testing.T) {
 		t.Fatalf("duplicate Create err = %v, want ErrLearnerExists", err)
 	}
 
-	updated, ok := s.Update(&domain.Learner{ID: l.ID, UserID: "user-456", Name: "张三丰", Badge: "b", Note: "n"})
-	if !ok || updated.UserID != "user-456" || updated.Name != "张三丰" || updated.Badge != "b" || updated.Note != "n" {
-		t.Fatalf("Update() = %+v", updated)
+	updated, err := s.Update(&domain.Learner{ID: l.ID, UserID: "user-456", Name: "张三丰", Badge: "b", Bio: "bio", Note: "n"})
+	if err != nil || updated.UserID != "user-456" || updated.Name != "张三丰" || updated.Badge != "b" || updated.Bio != "bio" || updated.Note != "n" {
+		t.Fatalf("Update() = %+v, err=%v", updated, err)
 	}
-	if _, ok := s.Update(&domain.Learner{ID: "x"}); ok {
-		t.Fatal("Update() nonexistent ok = true")
+	if _, err := s.Update(&domain.Learner{ID: "x"}); err == nil {
+		t.Fatal("Update() nonexistent err = nil")
+	}
+	if _, err := s.Create(&domain.Learner{UserID: "user-456", Name: "冲突账号"}); !errors.Is(err, ErrLearnerUserIDExists) {
+		t.Fatalf("Create duplicate user_id err = %v, want ErrLearnerUserIDExists", err)
+	}
+	if _, err := s.Update(&domain.Learner{ID: explicit.ID, UserID: "user-456", Name: "李四"}); !errors.Is(err, ErrLearnerUserIDExists) {
+		t.Fatalf("Update duplicate user_id err = %v, want ErrLearnerUserIDExists", err)
 	}
 	if rows := s.ListSorted(); len(rows) != 2 || rows[0].ID > rows[1].ID {
 		t.Fatalf("ListSorted() = %+v", rows)

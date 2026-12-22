@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -86,6 +88,17 @@ func TestRouter_WriteAuth(t *testing.T) {
 	}
 
 	artifactBody := `{"id":"artifact-1","learner_id":"learner-1","class_id":"class-1","class_name":"AI编程班","title":"作品一","note":"说明","state":"已完成","url":"https://example.com/1"}`
+	// 作品创建会校验引用对象存在，先建班级
+	classBody := `{"id":"class-1","course":"demo","name":"首期","status":"recruiting"}`
+	req = httptest.NewRequest(http.MethodPost, "/classes", strings.NewReader(classBody))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer admin-token")
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST /classes with admin = %d, want 201; body=%s", rec.Code, rec.Body.String())
+	}
+
 	req = httptest.NewRequest(http.MethodPost, "/artifacts", strings.NewReader(artifactBody))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer admin-token")
@@ -128,6 +141,53 @@ func TestRouter_NoVersionPrefix(t *testing.T) {
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("GET %s = %d, want 404（带版本前缀的路径不得注册）", path, rec.Code)
 		}
+	}
+}
+
+// TestRouter_PatchAlias PATCH 与 PUT 同样注册为局部更新入口。
+func TestRouter_PatchAlias(t *testing.T) {
+	mux := newRouter()
+	for _, path := range []string{"/classes/x", "/learners/x", "/artifacts/x"} {
+		req := httptest.NewRequest(http.MethodPatch, path, strings.NewReader(`{}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("PATCH %s = %d, want 401; body=%s", path, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// TestRouter_Readyz 就绪检查：无持久化时恒就绪；快照后端不可读时回 503。
+func TestRouter_Readyz(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/readyz", nil)
+	rec := httptest.NewRecorder()
+	newRouter().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /readyz = %d, want 200; body=%s", rec.Code, rec.Body.String())
+	}
+	if got := rec.Body.String(); got != "ok\n" {
+		t.Fatalf("readyz body = %q", got)
+	}
+
+	file := filepath.Join(t.TempDir(), "not-a-dir")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("DATA_DIR", file)
+	req = httptest.NewRequest(http.MethodGet, "/readyz", nil)
+	rec = httptest.NewRecorder()
+	newRouter().ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("GET /readyz with broken storage = %d, want 503; body=%s", rec.Code, rec.Body.String())
+	}
+	var body map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("readyz error body: %v", err)
+	}
+	errObj, ok := body["error"].(map[string]any)
+	if !ok || errObj["code"] != "not_ready" {
+		t.Fatalf("readyz error body = %s", rec.Body.String())
 	}
 }
 

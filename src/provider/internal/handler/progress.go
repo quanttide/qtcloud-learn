@@ -15,26 +15,26 @@ const (
 )
 
 type progressRequest struct {
-	LessonSlug string `json:"lessonSlug"`
+	LessonSlug string `json:"lesson_slug"`
 	Status     string `json:"status"`
 }
 
 type progressDoneResponse struct {
-	EnrollmentID string `json:"enrollmentId"`
-	LessonSlug   string `json:"lessonSlug"`
+	EnrollmentID string `json:"enrollment_id"`
+	LessonSlug   string `json:"lesson_slug"`
 	Status       string `json:"status"`
 	Created      bool   `json:"created"`
 }
 
 type progressUndoResponse struct {
-	EnrollmentID string `json:"enrollmentId"`
-	LessonSlug   string `json:"lessonSlug"`
+	EnrollmentID string `json:"enrollment_id"`
+	LessonSlug   string `json:"lesson_slug"`
 	Status       string `json:"status"`
 	Removed      bool   `json:"removed"`
 }
 
 type lessonProgressResponse struct {
-	EnrollmentID string   `json:"enrollmentId"`
+	EnrollmentID string   `json:"enrollment_id"`
 	Lessons      []string `json:"lessons"`
 }
 
@@ -47,12 +47,12 @@ func (h *EnrollmentHandler) ownEnrollment(w http.ResponseWriter, r *http.Request
 	}
 	row, found := h.Enrollments.FindByID(strings.TrimSpace(r.PathValue("enrollmentId")))
 	if !found {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "enrollment not found"})
+		writeError(w, http.StatusNotFound, codeEnrollmentNotFound, "enrollment not found")
 		return "", false
 	}
 	learner, ok := h.Learners.FindByUserID(user.Sub)
 	if !ok || learner.ID != row.LearnerID {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "enrollment belongs to another learner"})
+		writeError(w, http.StatusForbidden, codeNotEnrollmentOwner, "enrollment belongs to another learner")
 		return "", false
 	}
 	return store.EnrollmentID(row.ClassID, row.LearnerID), true
@@ -69,12 +69,12 @@ func (h *EnrollmentHandler) RecordProgress(w http.ResponseWriter, r *http.Reques
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
 		return
 	}
 	lessonSlug := strings.TrimSpace(req.LessonSlug)
 	if lessonSlug == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "lessonSlug is required"})
+		writeError(w, http.StatusBadRequest, codeLessonSlugRequired, "lesson_slug is required")
 		return
 	}
 	status := strings.TrimSpace(req.Status)
@@ -85,7 +85,7 @@ func (h *EnrollmentHandler) RecordProgress(w http.ResponseWriter, r *http.Reques
 	case progressStatusDone:
 		_, created, err := h.Progress.Mark(enrollmentID, lessonSlug)
 		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "progress not saved"})
+			writeError(w, http.StatusInternalServerError, codeProgressNotSaved, "progress not saved")
 			return
 		}
 		code := http.StatusOK
@@ -102,7 +102,7 @@ func (h *EnrollmentHandler) RecordProgress(w http.ResponseWriter, r *http.Reques
 		// 撤销不新增记录：原本没有该课时完成时按幂等返回 removed=false。
 		removed, err := h.Progress.Unmark(enrollmentID, lessonSlug)
 		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "progress not saved"})
+			writeError(w, http.StatusInternalServerError, codeProgressNotSaved, "progress not saved")
 			return
 		}
 		writeJSON(w, http.StatusOK, progressUndoResponse{
@@ -112,7 +112,7 @@ func (h *EnrollmentHandler) RecordProgress(w http.ResponseWriter, r *http.Reques
 			Removed:      removed,
 		})
 	default:
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "status must be done or undo"})
+		writeError(w, http.StatusBadRequest, codeInvalidProgressStatus, "status must be done or undo")
 	}
 }
 

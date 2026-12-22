@@ -13,22 +13,39 @@ import (
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 )
 
-// ArtifactHandler 提供学生作品：读公开（可按 learner_id / class_id / class_name 筛选），
+// ArtifactHandler 提供学生作品：读公开（匿名按公开投影裁剪，可按 learner_id / class_id / class_name 筛选），
 // 写需身份云 role=admin。
 type ArtifactHandler struct {
-	Store *store.LearnArtifactStore
-	Auth  *identity.Client
-	crud  *crud.Handler[domain.LearnArtifact]
+	Store    *store.LearnArtifactStore
+	Learners *store.LearnerStore
+	Classes  *store.ClassStore
+	Auth     *identity.Client
+	crud     *crud.Handler[domain.LearnArtifact]
 }
 
-func NewArtifactHandler(s *store.LearnArtifactStore, auth *identity.Client) *ArtifactHandler {
-	h := &ArtifactHandler{Store: s, Auth: auth}
+func NewArtifactHandler(s *store.LearnArtifactStore, learners *store.LearnerStore, classes *store.ClassStore, auth *identity.Client) *ArtifactHandler {
+	h := &ArtifactHandler{Store: s, Learners: learners, Classes: classes, Auth: auth}
 	h.crud = crud.NewHandler[domain.LearnArtifact](artifactRepo{s: s}, crud.Options[domain.LearnArtifact]{
-		Envelope:   httpx.Flat,
+		Envelope:   httpx.Nested,
 		MergePatch: true,
 		Validate: func(a *domain.LearnArtifact) error {
 			if msg := validateArtifact(a); msg != "" {
 				return errors.New(msg)
+			}
+			refs, msg := normalizeArtifactRefs(a.ArtifactRefs)
+			if msg != "" {
+				return errors.New(msg)
+			}
+			a.ArtifactRefs = refs
+			if learners != nil {
+				if _, ok := learners.Get(a.LearnerID); !ok {
+					return errors.New("artifact learner not found")
+				}
+			}
+			if classes != nil {
+				if _, ok := classes.Get(a.ClassID); !ok {
+					return errors.New("artifact class not found")
+				}
 			}
 			return nil
 		},
@@ -41,15 +58,15 @@ func artifactHTTPError(err error) (int, string, string) {
 	var ve *crud.ValidationError
 	switch {
 	case errors.Is(err, store.ErrArtifactExists):
-		return http.StatusConflict, "artifact already exists", "artifact already exists"
+		return http.StatusConflict, codeArtifactAlreadyExists, "artifact already exists"
 	case errors.Is(err, corestorage.ErrNotFound):
-		return http.StatusNotFound, "artifact not found", "artifact not found"
+		return http.StatusNotFound, codeArtifactNotFound, "artifact not found"
 	case errors.Is(err, crud.ErrInvalidBody):
-		return http.StatusBadRequest, "invalid body", "invalid body"
+		return http.StatusBadRequest, codeInvalidBody, "invalid body"
 	case errors.As(err, &ve):
-		return http.StatusBadRequest, ve.Msg, ve.Msg
+		return http.StatusBadRequest, validationCode(ve.Msg), ve.Msg
 	default:
-		return http.StatusInternalServerError, "artifact not saved", "artifact not saved"
+		return http.StatusInternalServerError, codeArtifactNotSaved, "artifact not saved"
 	}
 }
 
@@ -89,19 +106,64 @@ func (r artifactRepo) Delete(id string) error {
 	return nil
 }
 
-// List GET /artifacts：公开只读，支持 learner_id / class_id / class_name 筛选。
+// artifactPublic 是匿名公开读的作品投影：不含办公云实体引用 artifact_refs。
+type artifactPublic struct {
+	ID        string `json:"id"`
+	LearnerID string `json:"learner_id"`
+	ClassID   string `json:"class_id"`
+	ClassName string `json:"class_name,omitempty"`
+	Title     string `json:"title"`
+	Note      string `json:"note"`
+	State     string `json:"state"`
+	URL       string `json:"url"`
+	Action    string `json:"action,omitempty"`
+}
+
+func artifactView(a *domain.LearnArtifact, admin bool) any {
+	if admin {
+		return a
+	}
+	return artifactPublic{
+		ID:        a.ID,
+		LearnerID: a.LearnerID,
+		ClassID:   a.ClassID,
+		ClassName: a.ClassName,
+		Title:     a.Title,
+		Note:      a.Note,
+		State:     a.State,
+		URL:       a.URL,
+		Action:    a.Action,
+	}
+}
+
+// List GET /artifacts：公开只读，支持 learner_id / class_id / class_name 筛选；匿名按公开投影裁剪。
 func (h *ArtifactHandler) List(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	admin := requestIsAdmin(r, h.Auth)
 	rows := h.Store.ListFiltered(
 		strings.TrimSpace(q.Get("learner_id")),
 		strings.TrimSpace(q.Get("class_id")),
 		strings.TrimSpace(q.Get("class_name")),
 	)
-	writeJSON(w, http.StatusOK, rows)
+	views := make([]any, 0, len(rows))
+	for _, a := range rows {
+		views = append(views, artifactView(a, admin))
+	}
+	w.Header().Set("Vary", "Authorization")
+	writeJSON(w, http.StatusOK, views)
 }
 
-// Get GET /artifacts/{id}：公开只读。
-func (h *ArtifactHandler) Get(w http.ResponseWriter, r *http.Request) { h.crud.Get(w, r) }
+// Get GET /artifacts/{id}：公开只读；匿名按公开投影裁剪。
+func (h *ArtifactHandler) Get(w http.ResponseWriter, r *http.Request) {
+	admin := requestIsAdmin(r, h.Auth)
+	a, ok := h.Store.Get(r.PathValue("id"))
+	if !ok {
+		writeError(w, http.StatusNotFound, codeArtifactNotFound, "artifact not found")
+		return
+	}
+	w.Header().Set("Vary", "Authorization")
+	writeJSON(w, http.StatusOK, artifactView(a, admin))
+}
 
 // Create POST /artifacts：管理员新建作品（id 由调用方提供）。
 func (h *ArtifactHandler) Create(w http.ResponseWriter, r *http.Request) {
@@ -111,7 +173,7 @@ func (h *ArtifactHandler) Create(w http.ResponseWriter, r *http.Request) {
 	h.crud.Create(w, r)
 }
 
-// Update PUT /artifacts/{id}：管理员局部更新作品（合并语义）。
+// Update PUT / PATCH /artifacts/{id}：管理员局部更新作品（合并语义）。
 func (h *ArtifactHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if !h.requireAdmin(w, r) {
 		return
@@ -133,10 +195,31 @@ func (h *ArtifactHandler) requireAdmin(w http.ResponseWriter, r *http.Request) b
 		return false
 	}
 	if !isAdmin(user) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		writeError(w, http.StatusForbidden, codeAdminRequired, "admin required")
 		return false
 	}
 	return true
+}
+
+// normalizeArtifactRefs 去空白、去重并保留给定顺序；空元素视为非法。
+func normalizeArtifactRefs(refs []string) ([]string, string) {
+	if len(refs) == 0 {
+		return nil, ""
+	}
+	seen := make(map[string]struct{}, len(refs))
+	out := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		ref = strings.TrimSpace(ref)
+		if ref == "" {
+			return nil, "artifact_refs must not contain empty values"
+		}
+		if _, dup := seen[ref]; dup {
+			continue
+		}
+		seen[ref] = struct{}{}
+		out = append(out, ref)
+	}
+	return out, ""
 }
 
 func validateArtifact(a *domain.LearnArtifact) string {

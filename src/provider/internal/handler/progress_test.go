@@ -47,19 +47,19 @@ func TestEnrollmentProgress_OwnWriteAndRead(t *testing.T) {
 	path := "/enrollments/" + id + "/progress"
 
 	// 未带 token 一律 401
-	assertStatus(t, authRequest(t, mux, "POST", path, "", `{"lessonSlug":"lesson-1"}`), 401)
-	assertStatus(t, authRequest(t, mux, "GET", path, "", ""), 401)
+	assertError(t, authRequest(t, mux, "POST", path, "", `{"lesson_slug":"lesson-1"}`), 401, "authorization_required")
+	assertError(t, authRequest(t, mux, "GET", path, "", ""), 401, "authorization_required")
 
 	// 第一条：显式 done → 201
-	w := authRequest(t, mux, "POST", path, "user-token", `{"lessonSlug":"lesson-2","status":"done"}`)
+	w := authRequest(t, mux, "POST", path, "user-token", `{"lesson_slug":"lesson-2","status":"done"}`)
 	assertStatus(t, w, http.StatusCreated)
 	created := assertJSON(t, w)
-	if created["created"] != true || created["status"] != "done" || created["lessonSlug"] != "lesson-2" || created["enrollmentId"] != id {
+	if created["created"] != true || created["status"] != "done" || created["lesson_slug"] != "lesson-2" || created["enrollment_id"] != id {
 		t.Fatalf("done response = %v", created)
 	}
 
 	// 第二条：status 缺省按 done → 201
-	w = authRequest(t, mux, "POST", path, "user-token", `{"lessonSlug":"lesson-1"}`)
+	w = authRequest(t, mux, "POST", path, "user-token", `{"lesson_slug":"lesson-1"}`)
 	assertStatus(t, w, http.StatusCreated)
 	if got := assertJSON(t, w)["status"]; got != "done" {
 		t.Fatalf("default status = %v, want done", got)
@@ -69,7 +69,7 @@ func TestEnrollmentProgress_OwnWriteAndRead(t *testing.T) {
 	w = authRequest(t, mux, "GET", path, "user-token", "")
 	assertStatus(t, w, http.StatusOK)
 	body := assertJSON(t, w)
-	if body["enrollmentId"] != id {
+	if body["enrollment_id"] != id {
 		t.Fatalf("GET progress = %v", body)
 	}
 	slugs := progressLessons(t, w)
@@ -78,7 +78,7 @@ func TestEnrollmentProgress_OwnWriteAndRead(t *testing.T) {
 	}
 
 	// 重复写入幂等：200 + created=false，列表不变
-	w = authRequest(t, mux, "POST", path, "user-token", `{"lessonSlug":"lesson-2","status":"done"}`)
+	w = authRequest(t, mux, "POST", path, "user-token", `{"lesson_slug":"lesson-2","status":"done"}`)
 	assertStatus(t, w, http.StatusOK)
 	repeat := assertJSON(t, w)
 	if repeat["created"] != false {
@@ -90,24 +90,24 @@ func TestEnrollmentProgress_OwnWriteAndRead(t *testing.T) {
 	}
 
 	// undo：撤销后不再出现在列表，重复撤销也幂等
-	w = authRequest(t, mux, "POST", path, "user-token", `{"lessonSlug":"lesson-2","status":"undo"}`)
+	w = authRequest(t, mux, "POST", path, "user-token", `{"lesson_slug":"lesson-2","status":"undo"}`)
 	assertStatus(t, w, http.StatusOK)
 	undo := assertJSON(t, w)
-	if undo["removed"] != true || undo["status"] != "undo" {
+	if undo["removed"] != true || undo["status"] != "undo" || undo["lesson_slug"] != "lesson-2" || undo["enrollment_id"] != id {
 		t.Fatalf("undo response = %v", undo)
 	}
 	w = authRequest(t, mux, "GET", path, "user-token", "")
 	if slugs := progressLessons(t, w); len(slugs) != 1 || slugs[0] != "lesson-1" {
 		t.Fatalf("after undo lessons = %v, want [lesson-1]", slugs)
 	}
-	w = authRequest(t, mux, "POST", path, "user-token", `{"lessonSlug":"lesson-2","status":"undo"}`)
+	w = authRequest(t, mux, "POST", path, "user-token", `{"lesson_slug":"lesson-2","status":"undo"}`)
 	assertStatus(t, w, http.StatusOK)
 	if got := assertJSON(t, w)["removed"]; got != false {
 		t.Fatalf("repeat undo removed = %v, want false", got)
 	}
 
 	// 撤销的课时可以再次标记完成，重新出现的序号排在最后
-	w = authRequest(t, mux, "POST", path, "user-token", `{"lessonSlug":"lesson-2"}`)
+	w = authRequest(t, mux, "POST", path, "user-token", `{"lesson_slug":"lesson-2"}`)
 	assertStatus(t, w, http.StatusCreated)
 	w = authRequest(t, mux, "GET", path, "user-token", "")
 	if slugs := progressLessons(t, w); len(slugs) != 2 || slugs[1] != "lesson-2" {
@@ -124,13 +124,13 @@ func TestEnrollmentProgress_OtherLearnerForbidden(t *testing.T) {
 	path := "/enrollments/" + id + "/progress"
 
 	// alice 可以先写自己的
-	assertStatus(t, authRequest(t, mux, "POST", path, "user-token", `{"lessonSlug":"lesson-1"}`), http.StatusCreated)
+	assertStatus(t, authRequest(t, mux, "POST", path, "user-token", `{"lesson_slug":"lesson-1"}`), http.StatusCreated)
 
 	// bob 读写 alice 的报名都 403；管理员同样不是报名本人
-	assertStatus(t, authRequest(t, mux, "POST", path, "user2-token", `{"lessonSlug":"lesson-9"}`), 403)
-	assertStatus(t, authRequest(t, mux, "GET", path, "user2-token", ""), 403)
-	assertStatus(t, authRequest(t, mux, "POST", path, "admin-token", `{"lessonSlug":"lesson-9"}`), 403)
-	assertStatus(t, authRequest(t, mux, "GET", path, "admin-token", ""), 403)
+	assertError(t, authRequest(t, mux, "POST", path, "user2-token", `{"lesson_slug":"lesson-9"}`), 403, "not_enrollment_owner")
+	assertError(t, authRequest(t, mux, "GET", path, "user2-token", ""), 403, "not_enrollment_owner")
+	assertError(t, authRequest(t, mux, "POST", path, "admin-token", `{"lesson_slug":"lesson-9"}`), 403, "not_enrollment_owner")
+	assertError(t, authRequest(t, mux, "GET", path, "admin-token", ""), 403, "not_enrollment_owner")
 
 	// 越权写入不落库：alice 回读仍只有自己的课时
 	w := authRequest(t, mux, "GET", path, "user-token", "")
@@ -152,8 +152,8 @@ func TestEnrollmentProgress_NotFound(t *testing.T) {
 		"/enrollments/" + id + "-x/progress",       // 标识不带分隔符，无法解析
 		"/enrollments/%3A/progress",                // 标识为空
 	} {
-		assertStatus(t, authRequest(t, mux, "POST", missing, "user-token", `{"lessonSlug":"lesson-1"}`), 404)
-		assertStatus(t, authRequest(t, mux, "GET", missing, "user-token", ""), 404)
+		assertError(t, authRequest(t, mux, "POST", missing, "user-token", `{"lesson_slug":"lesson-1"}`), 404, "enrollment_not_found")
+		assertError(t, authRequest(t, mux, "GET", missing, "user-token", ""), 404, "enrollment_not_found")
 	}
 }
 
@@ -165,15 +165,19 @@ func TestEnrollmentProgress_InvalidBody(t *testing.T) {
 	id := enrollAlice(t, mux)
 	path := "/enrollments/" + id + "/progress"
 
-	for _, body := range []string{
-		`{invalid`,
-		``,
-		`{}`,                                     // 缺 lessonSlug
-		`{"lessonSlug":"  "}`,                    // 空白 slug
-		`{"lessonSlug":"lesson-1","status":"x"}`, // 未知状态
-		`{"lessonSlug":"lesson-1","extra":1}`,    // 未知字段
+	for _, tc := range []struct {
+		body string
+		code string
+	}{
+		{`{invalid`, "invalid_body"},
+		{``, "invalid_body"},
+		{`{}`, "lesson_slug_required"},                                         // 缺 lesson_slug
+		{`{"lesson_slug":"  "}`, "lesson_slug_required"},                       // 空白 slug
+		{`{"lesson_slug":"lesson-1","status":"x"}`, "invalid_progress_status"}, // 未知状态
+		{`{"lesson_slug":"lesson-1","extra":1}`, "invalid_body"},               // 未知字段
+		{`{"lessonSlug":"lesson-1"}`, "invalid_body"},                          // 旧字段名不再接受
 	} {
-		assertStatus(t, authRequest(t, mux, "POST", path, "user-token", body), 400)
+		assertError(t, authRequest(t, mux, "POST", path, "user-token", tc.body), 400, tc.code)
 	}
 
 	// 非法请求不落库

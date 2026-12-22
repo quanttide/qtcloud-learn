@@ -7,6 +7,7 @@ import (
 	"github.com/quanttide/qtcloud-learn-provider/internal/handler"
 	"github.com/quanttide/qtcloud-learn-provider/internal/store"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 )
 
 // newRouter 创建并配置所有路由，可单独测试。
@@ -36,10 +37,10 @@ func newRouter() *http.ServeMux {
 
 	auth := identity.New(authBaseURL())
 
-	learnerh := handler.NewLearnerHandler(learnerStore, auth)
-	classh := handler.NewClassHandler(classStore, auth)
+	learnerh := handler.NewLearnerHandler(learnerStore, enrollmentStore, artifactStore, auth)
+	classh := handler.NewClassHandler(classStore, enrollmentStore, artifactStore, auth)
 	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, progressStore, auth)
-	artifacth := handler.NewArtifactHandler(artifactStore, auth)
+	artifacth := handler.NewArtifactHandler(artifactStore, learnerStore, classStore, auth)
 
 	mux := http.NewServeMux()
 
@@ -48,6 +49,7 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /classes", classh.Create)
 	mux.HandleFunc("GET /classes/{id}", classh.Get)
 	mux.HandleFunc("PUT /classes/{id}", classh.Update)
+	mux.HandleFunc("PATCH /classes/{id}", classh.Update)
 	mux.HandleFunc("DELETE /classes/{id}", classh.Delete)
 
 	// Enrollment（报名）：学员报名自己；管理员查看名单与计数、导入既有报名
@@ -64,6 +66,7 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /learners", learnerh.Create)
 	mux.HandleFunc("GET /learners/{id}", learnerh.Get)
 	mux.HandleFunc("PUT /learners/{id}", learnerh.Update)
+	mux.HandleFunc("PATCH /learners/{id}", learnerh.Update)
 	mux.HandleFunc("DELETE /learners/{id}", learnerh.Delete)
 
 	// Artifact（学生作品）：读公开，写需管理员
@@ -71,10 +74,21 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /artifacts", artifacth.Create)
 	mux.HandleFunc("GET /artifacts/{id}", artifacth.Get)
 	mux.HandleFunc("PUT /artifacts/{id}", artifacth.Update)
+	mux.HandleFunc("PATCH /artifacts/{id}", artifacth.Update)
 	mux.HandleFunc("DELETE /artifacts/{id}", artifacth.Delete)
 
-	// Health
+	// Health 与 Readiness
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok\n"))
+	})
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, _ *http.Request) {
+		if persister != nil {
+			if _, err := persister.Load("class.json"); err != nil {
+				httpx.WriteError(w, httpx.Nested, http.StatusServiceUnavailable, "not_ready", "storage unavailable")
+				return
+			}
+		}
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok\n"))
 	})

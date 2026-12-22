@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -56,19 +57,17 @@ func (h *EnrollmentHandler) Enroll(w http.ResponseWriter, r *http.Request) {
 	}
 	classID := strings.TrimSpace(r.PathValue("id"))
 	if classID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "class id required"})
+		writeError(w, http.StatusBadRequest, codeClassIDRequired, "class id required")
 		return
 	}
 	class, ok := h.Classes.Get(classID)
 	if !ok {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "class not found"})
+		writeError(w, http.StatusNotFound, codeClassNotFound, "class not found")
 		return
 	}
 	if class.Status != domain.ClassStatusRecruiting {
-		writeJSON(w, http.StatusConflict, map[string]string{
-			"error":  "class not open for enrollment",
-			"status": string(class.Status),
-		})
+		writeError(w, http.StatusConflict, codeClassNotOpen,
+			fmt.Sprintf("class is %s, not open for enrollment", class.Status))
 		return
 	}
 
@@ -79,7 +78,7 @@ func (h *EnrollmentHandler) Enroll(w http.ResponseWriter, r *http.Request) {
 		Username:  user.Username,
 	})
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "enrollment not saved"})
+		writeError(w, http.StatusInternalServerError, codeEnrollmentNotSaved, "enrollment not saved")
 		return
 	}
 	status := http.StatusOK
@@ -134,33 +133,33 @@ func (h *EnrollmentHandler) AdminImport(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if !isAdmin(user) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		writeError(w, http.StatusForbidden, codeAdminRequired, "admin required")
 		return
 	}
 	var req adminEnrollRequest
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
 		return
 	}
 	if strings.TrimSpace(req.ClassID) == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "class_id is required"})
+		writeError(w, http.StatusBadRequest, codeClassIDRequired, "class_id is required")
 		return
 	}
 	if strings.TrimSpace(req.UserID) == "" && strings.TrimSpace(req.LearnerID) == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "learner_id or user_id is required"})
+		writeError(w, http.StatusBadRequest, codeLearnerOrUserNeeded, "learner_id or user_id is required")
 		return
 	}
 	if _, ok := h.Classes.Get(req.ClassID); !ok {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "class not found"})
+		writeError(w, http.StatusNotFound, codeClassNotFound, "class not found")
 		return
 	}
 	var learner *domain.Learner
 	if id := strings.TrimSpace(req.LearnerID); id != "" {
 		found, ok := h.Learners.Get(id)
 		if !ok {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "learner not found"})
+			writeError(w, http.StatusNotFound, codeLearnerNotFound, "learner not found")
 			return
 		}
 		learner = found
@@ -173,7 +172,7 @@ func (h *EnrollmentHandler) AdminImport(w http.ResponseWriter, r *http.Request) 
 		Username:  req.Username,
 	})
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "enrollment not saved"})
+		writeError(w, http.StatusInternalServerError, codeEnrollmentNotSaved, "enrollment not saved")
 		return
 	}
 	status := http.StatusOK

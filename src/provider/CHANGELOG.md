@@ -6,9 +6,16 @@
 
 - `cmd/migrate` 存量工具：`artifact-refs` 把单值 `artifact_ref` 迁移为 `artifact_refs` 列表（缺省演练，`-apply` 写回）；`user-ids` 体检 `user_id` 重复映射，存在重复时退出码 1
 - 存储层抽出 `store.NewPersisterFromEnv`、`store.DecodeSnapshot`、`store.EncodeSnapshot`，provider 与迁移命令共用后端选择与快照编解码
+- `PATCH` 别名（`/classes/{id}`、`/learners/{id}`、`/artifacts/{id}`）与 `GET /readyz` 就绪检查（校验快照后端可读）
+- 学习者 `user_id` 唯一性校验：非空时一一对应，冲突返回 409 `learner_user_id_conflict`
+- 班级与学习者删除保护：存在报名或学生作品引用时拒绝物理删除，返回 409 `resource_in_use`
+- 学生作品创建与更新校验学习者、班级存在（400 `artifact_learner_not_found` / `artifact_class_not_found`）；`artifact_refs` 去重并拒绝空元素
 
 ### Changed
 
+- 错误响应统一为 `{"error":{"code","message"}}`，错误码改用稳定 snake_case；移除状态冲突响应的顶层 `status`，当前状态写入 `message`
+- 匿名公开读按投影裁剪：学习者隐藏 `user_id` 与 `note`，作品隐藏 `artifact_refs`；管理员读全量；响应带 `Vary: Authorization`
+- 课时完成度请求与响应字段改为 snake_case：`lesson_slug`、`enrollment_id`
 - 模型随 toolkit 升级：Learner 新增公开展示字段 `bio`，`note` 收为内部备注；LearnArtifact 的 `artifact_ref` 改为 `artifact_refs` 列表
 - 存量 `artifact.json` 需先运行 `migrate -apply artifact-refs`，否则旧的单值引用会在下次改写时丢失
 

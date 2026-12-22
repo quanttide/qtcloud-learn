@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -13,18 +14,20 @@ import (
 	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 )
 
-// LearnerHandler 提供 Learner 的读写：读公开，写需身份云 role=admin。
-// 展示字段（name / badge / note）随学习者保存，服务作品合集等学员侧投影。
+// LearnerHandler 提供 Learner 的读写：读公开并按身份裁剪，写需身份云 role=admin。
+// 展示字段（name / badge / bio）随学习者保存，服务作品合集等学员侧投影；note 仅管理员可见。
 type LearnerHandler struct {
-	Store *store.LearnerStore
-	Auth  *identity.Client
-	crud  *crud.Handler[domain.Learner]
+	Store       *store.LearnerStore
+	Enrollments *store.EnrollmentStore
+	Artifacts   *store.LearnArtifactStore
+	Auth        *identity.Client
+	crud        *crud.Handler[domain.Learner]
 }
 
-func NewLearnerHandler(s *store.LearnerStore, auth *identity.Client) *LearnerHandler {
-	h := &LearnerHandler{Store: s, Auth: auth}
+func NewLearnerHandler(s *store.LearnerStore, enrollments *store.EnrollmentStore, artifacts *store.LearnArtifactStore, auth *identity.Client) *LearnerHandler {
+	h := &LearnerHandler{Store: s, Enrollments: enrollments, Artifacts: artifacts, Auth: auth}
 	h.crud = crud.NewHandler[domain.Learner](learnerRepo{s: s}, crud.Options[domain.Learner]{
-		Envelope:   httpx.Flat,
+		Envelope:   httpx.Nested,
 		MergePatch: true,
 		Validate: func(l *domain.Learner) error {
 			if strings.TrimSpace(l.ID) != "" && strings.TrimSpace(l.Name) == "" {
@@ -41,15 +44,17 @@ func learnerHTTPError(err error) (int, string, string) {
 	var ve *crud.ValidationError
 	switch {
 	case errors.Is(err, store.ErrLearnerExists):
-		return http.StatusConflict, "learner already exists", "learner already exists"
+		return http.StatusConflict, codeLearnerAlreadyExists, "learner already exists"
+	case errors.Is(err, store.ErrLearnerUserIDExists):
+		return http.StatusConflict, codeLearnerUserIDConflict, "user_id already bound to another learner"
 	case errors.Is(err, corestorage.ErrNotFound):
-		return http.StatusNotFound, "not found", "not found"
+		return http.StatusNotFound, codeLearnerNotFound, "learner not found"
 	case errors.Is(err, crud.ErrInvalidBody):
-		return http.StatusBadRequest, "invalid body", "invalid body"
+		return http.StatusBadRequest, codeInvalidBody, "invalid body"
 	case errors.As(err, &ve):
-		return http.StatusBadRequest, ve.Msg, ve.Msg
+		return http.StatusBadRequest, validationCode(ve.Msg), ve.Msg
 	default:
-		return http.StatusInternalServerError, "learner not saved", "learner not saved"
+		return http.StatusInternalServerError, codeLearnerNotSaved, "learner not saved"
 	}
 }
 
@@ -73,11 +78,7 @@ func (r learnerRepo) Create(l *domain.Learner) (*domain.Learner, error) {
 
 func (r learnerRepo) Update(id string, l *domain.Learner) (*domain.Learner, error) {
 	l.ID = id
-	updated, ok := r.s.Update(l)
-	if !ok {
-		return nil, corestorage.ErrNotFound
-	}
-	return updated, nil
+	return r.s.Update(l)
 }
 
 func (r learnerRepo) Delete(id string) error {
@@ -87,11 +88,44 @@ func (r learnerRepo) Delete(id string) error {
 	return nil
 }
 
-// List GET /learners：公开只读，按 id 排序。
-func (h *LearnerHandler) List(w http.ResponseWriter, r *http.Request) { h.crud.List(w, r) }
+// learnerPublic 是匿名公开读的学员卡投影：不含 user_id 与内部备注 note。
+type learnerPublic struct {
+	ID    string `json:"id"`
+	Name  string `json:"name,omitempty"`
+	Badge string `json:"badge,omitempty"`
+	Bio   string `json:"bio,omitempty"`
+}
 
-// Get GET /learners/{id}：公开只读。
-func (h *LearnerHandler) Get(w http.ResponseWriter, r *http.Request) { h.crud.Get(w, r) }
+func learnerView(l *domain.Learner, admin bool) any {
+	if admin {
+		return l
+	}
+	return learnerPublic{ID: l.ID, Name: l.Name, Badge: l.Badge, Bio: l.Bio}
+}
+
+// List GET /learners：公开只读，按 id 排序；匿名按公开投影裁剪，管理员返回全量。
+func (h *LearnerHandler) List(w http.ResponseWriter, r *http.Request) {
+	admin := requestIsAdmin(r, h.Auth)
+	rows := h.Store.ListSorted()
+	views := make([]any, 0, len(rows))
+	for _, l := range rows {
+		views = append(views, learnerView(l, admin))
+	}
+	w.Header().Set("Vary", "Authorization")
+	writeJSON(w, http.StatusOK, views)
+}
+
+// Get GET /learners/{id}：公开只读；匿名按公开投影裁剪，管理员返回全量。
+func (h *LearnerHandler) Get(w http.ResponseWriter, r *http.Request) {
+	admin := requestIsAdmin(r, h.Auth)
+	l, ok := h.Store.Get(r.PathValue("id"))
+	if !ok {
+		writeError(w, http.StatusNotFound, codeLearnerNotFound, "learner not found")
+		return
+	}
+	w.Header().Set("Vary", "Authorization")
+	writeJSON(w, http.StatusOK, learnerView(l, admin))
+}
 
 // Create POST /learners：管理员新建学习者；id 可省略（自动生成）或显式提供。
 func (h *LearnerHandler) Create(w http.ResponseWriter, r *http.Request) {
@@ -101,7 +135,7 @@ func (h *LearnerHandler) Create(w http.ResponseWriter, r *http.Request) {
 	h.crud.Create(w, r)
 }
 
-// Update PUT /learners/{id}：管理员局部更新（合并语义），未出现字段保持不变。
+// Update PUT / PATCH /learners/{id}：管理员局部更新（合并语义），未出现字段保持不变。
 func (h *LearnerHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if !h.requireAdmin(w, r) {
 		return
@@ -109,12 +143,34 @@ func (h *LearnerHandler) Update(w http.ResponseWriter, r *http.Request) {
 	h.crud.Update(w, r)
 }
 
-// Delete DELETE /learners/{id}：管理员删除学习者。
+// Delete DELETE /learners/{id}：管理员删除学习者；存在报名或学生作品引用时拒绝。
 func (h *LearnerHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	if !h.requireAdmin(w, r) {
 		return
 	}
+	id := r.PathValue("id")
+	if _, ok := h.Store.Get(id); !ok {
+		writeError(w, http.StatusNotFound, codeLearnerNotFound, "learner not found")
+		return
+	}
+	enrollments, artifacts := h.dependencies(id)
+	if enrollments > 0 || artifacts > 0 {
+		writeError(w, http.StatusConflict, codeResourceInUse,
+			fmt.Sprintf("learner is referenced by %d enrollments and %d artifacts", enrollments, artifacts))
+		return
+	}
 	h.crud.Delete(w, r)
+}
+
+// dependencies 统计引用该学习者的报名与学生作品数。
+func (h *LearnerHandler) dependencies(id string) (enrollments, artifacts int) {
+	if h.Enrollments != nil {
+		enrollments = len(h.Enrollments.ByLearner(id))
+	}
+	if h.Artifacts != nil {
+		artifacts = len(h.Artifacts.ListFiltered(id, "", ""))
+	}
+	return enrollments, artifacts
 }
 
 func (h *LearnerHandler) requireAdmin(w http.ResponseWriter, r *http.Request) bool {
@@ -123,7 +179,7 @@ func (h *LearnerHandler) requireAdmin(w http.ResponseWriter, r *http.Request) bo
 		return false
 	}
 	if !isAdmin(user) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		writeError(w, http.StatusForbidden, codeAdminRequired, "admin required")
 		return false
 	}
 	return true
