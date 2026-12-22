@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
-import { classNames, fetchLearners, type ClassName, type Learner, type Work, type WorkState } from './learners'
+import { useEffect, useState, type ReactNode } from 'react'
+import { fetchProfile, type PublicProfile, type Work } from './profile'
 import './App.css'
 
-/** 状态配色：配套材料是灰蓝、进行中是琥珀，其余（完成/同步/收录/封版）是绿 */
-function stateClass(state: WorkState): string {
+/** 状态配色：配套材料是灰蓝、进行中是琥珀，其余为绿。state 是状态文案，不是枚举。 */
+function stateClass(state: string): string {
   if (state === '配套材料') return 'state info'
   if (state === '进行中') return 'state doing'
   return 'state'
@@ -25,101 +25,41 @@ function WorkCard({ work }: { work: Work }) {
   )
 }
 
-function LearnerCard({ learner }: { learner: Learner }) {
+/** 学习档案的一个区：标题 + 内容，未接入时给空态 */
+function Zone({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section className="person" id={learner.id} aria-labelledby={`${learner.id}-name`}>
-      <div className="personHead">
-        <h2 id={`${learner.id}-name`}>{learner.name}</h2>
-        <span className="badge">{learner.badge}</span>
-      </div>
-      <p className="personNote">{learner.note}</p>
-      <div className="works">
-        {learner.works.map((work) => (
-          <WorkCard key={work.title} work={work} />
-        ))}
-      </div>
+    <section className="zone" aria-labelledby={`${id}-title`} data-zone={id}>
+      <h2 id={`${id}-title`}>{title}</h2>
+      {children}
     </section>
   )
 }
 
-/** 标签栏一行：同一维度的一组互斥标签 */
-function TabRow<T extends string>({
-  label,
-  options,
-  active,
-  onChange,
-}: {
-  label: string
-  options: T[]
-  active: T
-  onChange: (value: T) => void
-}) {
-  return (
-    <div className="tabRow" role="group" aria-label={`按${label}切换`}>
-      <span className="tabLabel">{label}</span>
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          className={option === active ? 'tab on' : 'tab'}
-          aria-pressed={option === active}
-          onClick={() => onChange(option)}
-        >
-          {option}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-const ALL = '全部'
-
-export default function App() {
-  const [learners, setLearners] = useState<Learner[] | null>(null)
+export default function App({ learnerId }: { learnerId?: string }) {
+  const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
-  const [activeClass, setActiveClass] = useState<ClassName | typeof ALL>(ALL)
-  const [activeLearner, setActiveLearner] = useState<string>(ALL)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchLearners(controller.signal)
-      .then((rows) => setLearners(rows))
+    const requested = learnerId ?? new URLSearchParams(window.location.search).get('learner') ?? undefined
+    fetchProfile(requested, controller.signal)
+      .then((row) => setProfile(row))
       .catch((err: unknown) => {
         if (controller.signal.aborted) return
         setError(err instanceof Error ? err.message : '加载失败')
       })
     return () => controller.abort()
-  }, [reloadKey])
-
-  const shown = useMemo(
-    () =>
-      (learners ?? [])
-        .filter((learner) => activeLearner === ALL || learner.name === activeLearner)
-        .map((learner) => ({
-          ...learner,
-          works: learner.works.filter((work) => activeClass === ALL || work.className === activeClass),
-        }))
-        .filter((learner) => learner.works.length > 0),
-    [learners, activeClass, activeLearner],
-  )
-
-  const total = (learners ?? []).reduce((n, learner) => n + learner.works.length, 0)
-  const shownWorks = shown.reduce((n, learner) => n + learner.works.length, 0)
+  }, [learnerId, reloadKey])
 
   return (
     <main className="wrap">
       <header>
-        <h1>学员作品合集</h1>
-        <p className="sub">
-          量潮学习云 · 2026-12-04 作品研讨会，外加 12-07 前的创意课作品——每位作者一个入口，点开即可看到他的全部作品并直接跳转试玩。
-        </p>
-        <div className="tip">
-          使用说明：标签栏按班级和学员两个维度切换，两个维度叠加生效；卡片里每个作品都有入口，「看视频 →」「看漫画 →」是作品本身，「读学习记录 →」是配套材料。
-        </div>
+        <h1>学习者公开档案</h1>
+        <p className="sub">量潮学习云 · 只读展示，无需登录。管理操作在 Studio 进行。</p>
       </header>
 
-      {learners === null && error === '' && <p className="empty">加载中…</p>}
+      {profile === null && error === '' && <p className="empty">加载中…</p>}
       {error !== '' && (
         <p className="empty">
           {error}{' '}
@@ -127,7 +67,7 @@ export default function App() {
             type="button"
             className="tab"
             onClick={() => {
-              setLearners(null)
+              setProfile(null)
               setError('')
               setReloadKey((k) => k + 1)
             }}
@@ -137,31 +77,42 @@ export default function App() {
         </p>
       )}
 
-      {learners !== null && (
+      {profile !== null && (
         <>
-          <nav className="tabs" aria-label="作品筛选">
-            <TabRow<ClassName | typeof ALL>
-              label="班级"
-              options={[ALL, ...classNames]}
-              active={activeClass}
-              onChange={setActiveClass}
-            />
-            <TabRow<string>
-              label="学员"
-              options={[ALL, ...learners.map((learner) => learner.name)]}
-              active={activeLearner}
-              onChange={setActiveLearner}
-            />
-          </nav>
+          <section className="person" aria-labelledby="profile-name">
+            <div className="personHead">
+              <h2 id="profile-name">{profile.learner.name}</h2>
+              {profile.learner.badge !== '' && <span className="badge">{profile.learner.badge}</span>}
+            </div>
+            {profile.learner.bio !== '' && <p className="personBio">{profile.learner.bio}</p>}
+          </section>
 
-          {shown.map((learner) => (
-            <LearnerCard key={learner.id} learner={learner} />
-          ))}
+          <Zone id="output" title="产出">
+            {profile.works.length === 0 ? (
+              <p className="empty">暂无公开展示的作品。</p>
+            ) : (
+              <div className="works">
+                {profile.works.map((work) => (
+                  <WorkCard key={work.id} work={work} />
+                ))}
+              </div>
+            )}
+          </Zone>
 
-          {shown.length === 0 && <p className="empty">这个组合下还没有作品。</p>}
+          <Zone id="assessment" title="考核记录">
+            <p className="empty">尚未接入：待考核记录数据来源确定。</p>
+          </Zone>
+
+          <Zone id="trail" title="学习轨迹">
+            <p className="empty">尚未接入：待课时完成度与课程结构就绪。</p>
+          </Zone>
+
+          <Zone id="portrait" title="能力画像">
+            <p className="empty">尚未接入：待能力画像模型确定。</p>
+          </Zone>
 
           <footer>
-            当前显示 {shown.length} 位作者、{shownWorks} 件作品；全站共 {learners.length} 位作者、{total} 件作品。作品信息来自作品试玩页与班级学习记录。
+            本页展示 {profile.works.length} 件作品 · 学习者 {profile.learner.id}
           </footer>
         </>
       )}

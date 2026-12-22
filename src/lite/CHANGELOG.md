@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.1.0-alpha.6] - 2026-12-22
+
+### Changed
+
+- 从学员作品合集改为学习者公开档案：单页只对应一位学习者，移除班级与学员的二维标签和全站汇总
+- 公开学员卡只展示 `id` / `name` / `badge` / `bio`，不再展示内部备注 `note`
+- 页面改为学习档案四区骨架：产出接入真实作品，考核记录 / 学习轨迹 / 能力画像为未接入空态，不填假数据
+- 数据源改为 `GET /learners/{id}` + `GET /artifacts?learner_id={id}`，地址参数 `?learner=<id>` 指定学习者，缺省取列表第一位
+- `src/learners.ts` 重命名为 `src/profile.ts`
+
 ## [0.1.0-alpha.5] - 2026-12-18
 
 ### Changed
