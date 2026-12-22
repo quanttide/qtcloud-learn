@@ -1,6 +1,10 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.1.0] - 2026-12-22
+
+### Changed
+
+- 从 `0.1.0-rc.1` 转正式版：接口契约冻结
 
 ### Removed
 
