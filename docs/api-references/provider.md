@@ -39,7 +39,7 @@
 - 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限报名本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
 - 学生作品：`GET /artifacts`、`GET /artifacts/{id}` 公开只读，列表支持按学员或班级筛选；写接口需管理员。
-- 健康检查：`GET /healthz`、`GET /readyz`。
+- 健康检查：`GET /healthz`。
 
 ## 班级
 
@@ -315,16 +315,6 @@
 ### GET /healthz
 
 无需鉴权。返回 200 与纯文本 `ok`，响应不是 JSON。
-
-### GET /readyz
-
-无需鉴权。快照后端可读时返回 200 与纯文本 `ok`；快照后端不可读时返回 503 与统一错误体：
-
-```json
-{"error": {"code": "not_ready", "message": "storage unavailable"}}
-```
-
-纯内存模式恒就绪。
 
 ## 运行与配置
 

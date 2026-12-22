@@ -7,7 +7,6 @@ import (
 	"github.com/quanttide/qtcloud-learn-provider/internal/handler"
 	"github.com/quanttide/qtcloud-learn-provider/internal/store"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
-	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 )
 
 // newRouter 创建并配置所有路由，可单独测试。
@@ -77,18 +76,8 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("PATCH /artifacts/{id}", artifacth.Update)
 	mux.HandleFunc("DELETE /artifacts/{id}", artifacth.Delete)
 
-	// Health 与 Readiness
+	// 健康检查
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok\n"))
-	})
-	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, _ *http.Request) {
-		if persister != nil {
-			if _, err := persister.Load("class.json"); err != nil {
-				httpx.WriteError(w, httpx.Nested, http.StatusServiceUnavailable, "not_ready", "storage unavailable")
-				return
-			}
-		}
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok\n"))
 	})

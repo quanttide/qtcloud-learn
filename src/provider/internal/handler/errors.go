@@ -14,7 +14,6 @@ const (
 	codeInvalidRequest  = "invalid_request"
 	codeAdminRequired   = "admin_required"
 	codeAuthUnavailable = "auth_unavailable"
-	codeNotReady        = "not_ready"
 	codeResourceInUse   = "resource_in_use"
 
 	codeIDRequired            = "id_required"

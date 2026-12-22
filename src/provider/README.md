@@ -42,7 +42,7 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 | 学生作品 | `GET /artifacts`、`GET /artifacts/{id}` | 公开只读；支持 `learner_id` / `class_id` / `class_name` 筛选；匿名不含 `artifact_refs` |
 | 学生作品 | `POST /artifacts`、`PUT /artifacts/{id}`、`PATCH /artifacts/{id}`、`DELETE /artifacts/{id}` | 管理员；校验学习者与班级存在；`artifact_refs` 去重并拒绝空元素 |
 
-健康检查：`GET /healthz` 存活；`GET /readyz` 就绪（检查快照后端可读，纯内存模式恒就绪）。
+健康检查：`GET /healthz` 存活。
 
 错误响应统一为 `{"error":{"code","message"}}`：`code` 是稳定机器标识，`message` 供人阅读；状态冲突信息在 `message` 中给出。
 

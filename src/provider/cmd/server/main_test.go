@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -155,39 +153,6 @@ func TestRouter_PatchAlias(t *testing.T) {
 		if rec.Code != http.StatusUnauthorized {
 			t.Fatalf("PATCH %s = %d, want 401; body=%s", path, rec.Code, rec.Body.String())
 		}
-	}
-}
-
-// TestRouter_Readyz 就绪检查：无持久化时恒就绪；快照后端不可读时回 503。
-func TestRouter_Readyz(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/readyz", nil)
-	rec := httptest.NewRecorder()
-	newRouter().ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("GET /readyz = %d, want 200; body=%s", rec.Code, rec.Body.String())
-	}
-	if got := rec.Body.String(); got != "ok\n" {
-		t.Fatalf("readyz body = %q", got)
-	}
-
-	file := filepath.Join(t.TempDir(), "not-a-dir")
-	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("DATA_DIR", file)
-	req = httptest.NewRequest(http.MethodGet, "/readyz", nil)
-	rec = httptest.NewRecorder()
-	newRouter().ServeHTTP(rec, req)
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("GET /readyz with broken storage = %d, want 503; body=%s", rec.Code, rec.Body.String())
-	}
-	var body map[string]any
-	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
-		t.Fatalf("readyz error body: %v", err)
-	}
-	errObj, ok := body["error"].(map[string]any)
-	if !ok || errObj["code"] != "not_ready" {
-		t.Fatalf("readyz error body = %s", rec.Body.String())
 	}
 }
 

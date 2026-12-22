@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Removed
+
+- 移除 `GET /readyz` 就绪检查，健康检查仅保留 `GET /healthz`（与其他 `qtcloud-*` provider 对齐）
+
 ## [0.1.0-rc.1] - 2026-12-22
 
 ### Added
