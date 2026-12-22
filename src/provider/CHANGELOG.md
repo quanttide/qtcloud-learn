@@ -3,19 +3,6 @@
 ## [0.1.0-rc.1] - 2026-12-22
 
 ### Added
-- 新增存量数据迁移命令，支持历史数据迁移
-- 新增 PATCH 部分更新接口
-- 新增资源删除保护机制
-- 新增公开投影能力，按需暴露对外字段
-- 数据模型同步支持 `bio` 与 `artifact_refs` 字段
-
-### Changed
-- 统一错误响应体格式（破坏性变更，调用方需适配新的错误结构）
-- 升级 toolkit 依赖至 packages/go/v0.2.0
-
-## [Unreleased]
-
-### Added
 
 - `cmd/migrate` 存量工具：`artifact-refs` 把单值 `artifact_ref` 迁移为 `artifact_refs` 列表（缺省演练，`-apply` 写回）；`user-ids` 体检 `user_id` 重复映射，存在重复时退出码 1
 - 存储层抽出 `store.NewPersisterFromEnv`、`store.DecodeSnapshot`、`store.EncodeSnapshot`，provider 与迁移命令共用后端选择与快照编解码
@@ -29,8 +16,8 @@
 - 错误响应统一为 `{"error":{"code","message"}}`，错误码改用稳定 snake_case；移除状态冲突响应的顶层 `status`，当前状态写入 `message`
 - 匿名公开读按投影裁剪：学习者隐藏 `user_id` 与 `note`，作品隐藏 `artifact_refs`；管理员读全量；响应带 `Vary: Authorization`
 - 课时完成度请求与响应字段改为 snake_case：`lesson_slug`、`enrollment_id`
-- 模型随 toolkit 升级：Learner 新增公开展示字段 `bio`，`note` 收为内部备注；LearnArtifact 的 `artifact_ref` 改为 `artifact_refs` 列表
-- 存量 `artifact.json` 需先运行 `migrate -apply artifact-refs`，否则旧的单值引用会在下次改写时丢失
+- 模型随 toolkit 升级：Learner 新增公开展示字段 `bio`，`note` 收为内部备注；LearnArtifact 的 `artifact_ref` 改为 `artifact_refs` 列表；provider 依赖升至 `packages/go/v0.2.0`
+- 存量 `artifact.json` 需先运行 `migrate -apply artifact-refs`，否则旧的单值引用会在下次改写时丢失；存量 `lea.json` 的 `note` 需复制到 `bio` 后再切换公开投影
 
 ## [0.1.0-beta.1] - 2026-12-22
 
