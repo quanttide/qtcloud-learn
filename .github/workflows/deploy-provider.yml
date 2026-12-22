@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: quanttide/quanttide-learn-toolkit
-          ref: packages/go/v0.1.0
+          ref: packages/go/v0.2.0
           path: packages/quanttide-learn-toolkit
 
       - name: Resolve Image Tag
