@@ -1,6 +1,6 @@
 # 学习云 Provider API
 
-本文描述学习云服务端（`qtcloud-learn-provider`）当前实现对外提供的 HTTP 接口，对应版本 `0.1.0-beta.1`。接口无版本前缀，资源直挂根路径，核心模型为班级、报名、学习者与学生作品。
+本文描述学习云服务端（`qtcloud-learn-provider`）当前实现对外提供的 HTTP 接口。接口无版本前缀，资源直挂根路径，核心模型为班级、报名、学习者与学生作品。
 
 ## 通用约定
 
@@ -8,15 +8,23 @@
 
 服务默认监听 `:8080`，`PORT` 环境变量可覆盖。响应统一为 `application/json; charset=utf-8`，健康检查除外。请求体按 JSON 解析并拒绝未定义字段；学习者与学生作品的局部更新例外，未定义字段被忽略；报名自己接口不读取请求体。
 
+局部更新同时提供 `PUT` 与 `PATCH`，两者语义相同：仅覆盖请求体出现的字段，未出现的字段保持原值。
+
 ### 鉴权
 
 写接口在 provider 边界校验 Bearer token：请求带 `Authorization: Bearer <token>`，服务端向身份云 `/userinfo` 核对身份。身份云基址取自 `QTCLOUD_LEARN_API_BASE_URL`，缺省 `https://api.quanttide.com`。
 
-班级、学习者与学生作品的查询接口公开；报名名单与课时完成度要求登录，其中课时完成度只对报名本人开放，管理员可在报名名单中按班级查看名单与计数。管理员操作要求身份云返回 `role=admin`，否则 403。凭据缺失或无效返回 401，令牌过期与撤销分别返回 `token_expired` 与 `token_revoked`，身份云不可达返回 502 `auth_upstream_unavailable`；这类响应附 `WWW-Authenticate` 头。
+班级、学习者与学生作品的查询接口公开；报名名单与课时完成度要求登录，其中课时完成度只对报名本人开放，管理员可在报名名单中按班级查看名单与计数。
+
+管理员操作要求身份云返回 `role=admin`，否则 403 `admin_required`。凭据缺失或无效返回 401，令牌过期与撤销分别返回 `token_expired` 与 `token_revoked`，身份云不可达返回 502 `auth_upstream_unavailable`；这类响应附 `WWW-Authenticate` 头。
+
+学习者与学生作品的匿名公开读按公开投影裁剪，带管理员身份读取时返回全量模型；公开读遇到无效凭据按匿名处理，不返回 401。这两类响应带 `Vary: Authorization`，网关或 CDN 缓存需按该头区分。
 
 ### 错误响应
 
-错误体为单层结构 `{"error":"<代码>"}`。班级与报名接口的错误代码是固定文案，如 `class not found`、`admin required`；学习者与学生作品的校验错误直接把校验文案作为代码，如 `name is required`。状态码含义如下：400 请求体或字段非法，401 未登录或凭据无效，403 需要管理员或非报名本人，404 资源不存在，409 状态冲突，500 保存失败。
+错误体统一为 `{"error":{"code","message"}}`。`code` 是稳定机器标识，不随文案变化；`message` 是供人阅读的信息。状态冲突信息写入 `message`，不再另附顶层字段。
+
+状态码含义如下：400 请求体或字段非法，401 未登录或凭据无效，403 需要管理员或非报名本人，404 资源不存在，409 状态或关联冲突，500 保存失败，502 身份云不可达，503 服务未就绪。
 
 ### 标识与时间
 
@@ -26,12 +34,12 @@
 
 ## 接口索引
 
-- 班级：`GET /classes`、`GET /classes/{id}` 公开只读；`POST /classes`、`PUT /classes/{id}`、`DELETE /classes/{id}` 需管理员。
+- 班级：`GET /classes`、`GET /classes/{id}` 公开只读；`POST /classes`、`PUT` 或 `PATCH /classes/{id}`、`DELETE /classes/{id}` 需管理员。
 - 报名：`POST /classes/{id}/enrollments` 由登录用户报名自己；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由管理员导入既有报名。
 - 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限报名本人。
-- 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT /learners/{id}`、`DELETE /learners/{id}` 需管理员。
+- 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
 - 学生作品：`GET /artifacts`、`GET /artifacts/{id}` 公开只读，列表支持按学员或班级筛选；写接口需管理员。
-- 健康检查：`GET /healthz`。
+- 健康检查：`GET /healthz`、`GET /readyz`。
 
 ## 班级
 
@@ -59,13 +67,15 @@
 
 ### GET /classes/{id}
 
-公开。返回单个班级对象；班级不存在返回 404 与 `{"error":"class not found"}`。
+公开。返回单个班级对象；班级不存在返回 404 与 `class_not_found`。
 
 ### POST /classes
 
-管理员新建班级。请求体为完整班级对象，出现未定义字段返回 400 `{"error":"invalid body"}`。`id`、`course`、`name` 必填，`status` 必须是三值之一；字段缺失时分别返回 `id is required`、`course is required`、`name is required`、`invalid status`。`id` 重复返回 409 `{"error":"class already exists"}`。
+管理员新建班级。请求体为完整班级对象。`id`、`course`、`name` 必填，`status` 必须是三值之一。`id` 重复返回 409 `class_already_exists`。
 
 `created_at` 省略时由服务端写入当前时间，`updated_at` 始终由服务端写入。成功返回 201 与写入后的班级。
+
+相关错误码：`invalid_body`、`id_required`、`course_required`、`name_required`、`invalid_status`、`class_already_exists`、`class_not_saved`。
 
 ```json
 {
@@ -83,17 +93,17 @@
 }
 ```
 
-### PUT /classes/{id}
+### PUT 或 PATCH /classes/{id}
 
-管理员局部更新班级，仅覆盖请求体出现的字段。`created_at` 与 `updated_at` 不可写，随请求传入算未定义字段并返回 400。`course` 或 `name` 传空串返回 400 `{"error":"invalid body"}`。班级不存在返回 404。
+管理员局部更新班级，`PUT` 与 `PATCH` 同义。`created_at` 与 `updated_at` 不可写，随请求传入算未定义字段并返回 400 `invalid_body`。`course` 或 `name` 传空串返回 400 `invalid_body`。班级不存在返回 404 `class_not_found`。
 
-状态迁移只进不退、逐级推进，顺序为 `recruiting` → `running` → `closed`；回退或跳级返回 409，并附当前状态：
+状态迁移只进不退、逐级推进，顺序为 `recruiting` → `running` → `closed`；同状态重试视为幂等。回退或跳级返回 409 `invalid_status_transition`，当前状态写入 `message`：
 
 ```json
-{"error": "invalid status transition", "status": "running"}
+{"error": {"code": "invalid_status_transition", "message": "cannot transition from running to recruiting"}}
 ```
 
-状态值非法返回 400 `{"error":"invalid status"}`。可选字段的清空语义为：`start`、`quota`、`window`、`apply` 传空串清空；`note` 传空串清空；`signup` 传空对象（`label` 与 `href` 均为空）清空；`sections` 传空数组清空。成功返回 200 与更新后的班级。
+状态值非法返回 400 `invalid_status`。可选字段的清空语义为：`start`、`quota`、`window`、`apply` 传空串清空；`note` 传空串清空；`signup` 传空对象（`label` 与 `href` 均为空）清空；`sections` 传空数组清空。成功返回 200 与更新后的班级。
 
 ```json
 {"status": "running", "note": ""}
@@ -101,11 +111,11 @@
 
 ### DELETE /classes/{id}
 
-管理员删除班级。成功返回 204；班级不存在返回 404 `{"error":"class not found"}`。
+管理员删除班级。班级被报名或学生作品引用时拒绝删除，返回 409 `resource_in_use`，`message` 给出引用数量；课时完成度随报名存在，由报名覆盖。无依赖的班级成功返回 204；班级不存在返回 404 `class_not_found`。
 
 ## 报名
 
-报名记录某位学习者属于某个班级。同一班级与同一学员的组合唯一，仅 `recruiting` 状态的班级接受新报名。
+报名记录某位学习者属于某个班级。同一班级与同一学员的组合唯一，仅 `recruiting` 状态的班级接受新报名。报名是不可随意删除的事实记录，不提供删除接口。
 
 | 字段 | 类型 | 取值 |
 | :-- | :-- | :-- |
@@ -119,13 +129,13 @@
 
 登录用户报名自己，不需要请求体，请求体内容不会被读取。服务端按 Bearer 的 `sub` 解析学习者，尚未建档时自动生成。
 
-班级不存在返回 404 `{"error":"class not found"}`；班级状态不是 `recruiting` 返回 409 与当前状态：
+班级不存在返回 404 `class_not_found`；班级状态不是 `recruiting` 返回 409 `class_not_open_for_enrollment`，当前状态写入 `message`：
 
 ```json
-{"error": "class not open for enrollment", "status": "running"}
+{"error": {"code": "class_not_open_for_enrollment", "message": "class is running, not open for enrollment"}}
 ```
 
-接口幂等：新报名返回 201 且 `created` 为 `true`，重复报名返回 200 且 `created` 为 `false`。
+接口幂等：新报名返回 201 且 `created` 为 `true`，重复报名返回 200 且 `created` 为 `false`，首次报名的 `username` 快照不再刷新。
 
 ```json
 {
@@ -161,9 +171,9 @@
 
 管理员导入既有报名，用于迁移。接口幂等，且不受班级招生状态限制。请求体字段为 `class_id`、`user_id` 或 `learner_id`（二者至少提供一个）、`username`（可选）。
 
-`class_id` 缺失返回 400 `{"error":"class_id is required"}`；`user_id` 与 `learner_id` 都缺失返回 400 `{"error":"learner_id or user_id is required"}`；班级不存在返回 404 `{"error":"class not found"}`；指定 `learner_id` 但学习者不存在返回 404 `{"error":"learner not found"}`。
-
 给出 `learner_id` 时直接引用既有学习者（对应无身份账号的历史学员），给出 `user_id` 时按身份云 `sub` 解析或新建学习者。响应与报名接口一致，新导入返回 201，已存在返回 200。
+
+相关错误码：`invalid_body`、`class_id_required`、`learner_or_user_id_required`、`class_not_found`、`learner_not_found`、`enrollment_not_saved`。
 
 ## 课时完成度
 
@@ -171,90 +181,92 @@
 
 ### POST /enrollments/{enrollmentId}/progress
 
-报名本人标记或撤销课时完成。`enrollmentId` 为 `{class_id}:{learner_id}`。请求体 `lessonSlug` 必填，`status` 取 `done`（缺省）或 `undo`。
+报名本人标记或撤销课时完成。`enrollmentId` 为 `{class_id}:{learner_id}`。请求体 `lesson_slug` 必填，`status` 取 `done`（缺省）或 `undo`。
 
 `status=done` 标记完成，幂等：新写入返回 201 与 `created` 为 `true`，重复标记返回 200 与 `created` 为 `false`。
 
 ```json
-{"lessonSlug": "lesson-01", "status": "done"}
+{"lesson_slug": "lesson-01", "status": "done"}
 ```
 
 ```json
-{"enrollmentId": "bootcamp-2027-01:lea-3", "lessonSlug": "lesson-01", "status": "done", "created": true}
+{"enrollment_id": "bootcamp-2027-01:lea-3", "lesson_slug": "lesson-01", "status": "done", "created": true}
 ```
 
 `status=undo` 撤销完成并删除记录，返回 200，`removed` 表示是否确有记录被删除；原本未完成时返回 `removed` 为 `false`。
 
 ```json
-{"lessonSlug": "lesson-01", "status": "undo"}
+{"lesson_slug": "lesson-01", "status": "undo"}
 ```
 
 ```json
-{"enrollmentId": "bootcamp-2027-01:lea-3", "lessonSlug": "lesson-01", "status": "undo", "removed": true}
+{"enrollment_id": "bootcamp-2027-01:lea-3", "lesson_slug": "lesson-01", "status": "undo", "removed": true}
 ```
 
-错误情形：未登录 401；报名不存在 404 `{"error":"enrollment not found"}`；非报名本人 403 `{"error":"enrollment belongs to another learner"}`；`lessonSlug` 缺失 400 `{"error":"lessonSlug is required"}`；`status` 非法 400 `{"error":"status must be done or undo"}`。
+相关错误码：`authorization_required`、`enrollment_not_found`、`not_enrollment_owner`、`invalid_body`、`lesson_slug_required`、`invalid_progress_status`、`progress_not_saved`。旧字段名 `lessonSlug` 按未定义字段拒绝。
 
 ### GET /enrollments/{enrollmentId}/progress
 
 报名本人读取已完成课时，按写入先后排序。鉴权与寻址规则同上。
 
 ```json
-{"enrollmentId": "bootcamp-2027-01:lea-3", "lessons": ["lesson-01", "lesson-02"]}
+{"enrollment_id": "bootcamp-2027-01:lea-3", "lessons": ["lesson-01", "lesson-02"]}
 ```
 
 ## 学习者
 
-学习者承载学习域的身份与展示信息，账号资料仍归身份云。
+学习者承载学习域的身份与展示信息，账号资料仍归身份云。`user_id` 非空时与学习者一一对应。
 
 | 字段 | 类型 | 必填 | 约束 |
 | :-- | :-- | :-- | :-- |
 | `id` | string | 否 | 学习者标识，省略时服务端生成 `lea-<n>` |
-| `user_id` | string | 否 | 身份云 `sub`，用于把账号解析到学习者 |
+| `user_id` | string | 否 | 身份云 `sub`；非空时唯一，冲突返回 409 |
 | `name` | string | 视情况 | 展示名称，提供 `id` 时必填 |
 | `badge` | string | 否 | 称号或徽章，展示用 |
-| `bio` | string | 否 | 学员卡导语，展示用 |
-| `note` | string | 否 | 内部管理备注 |
+| `bio` | string | 否 | 学员卡导语，公开展示 |
+| `note` | string | 否 | 内部管理备注，匿名公开读不下发 |
 
 ### GET /learners
 
-公开。返回学习者数组，按 `id` 升序排列。
+公开。返回学习者数组，按 `id` 升序排列。匿名请求返回公开投影（`id`、`name`、`badge`、`bio`）；带管理员身份返回全量模型（增加 `user_id`、`note`）。响应带 `Vary: Authorization`。
 
 ### GET /learners/{id}
 
-公开。返回单个学习者；不存在返回 404 `{"error":"not found"}`。
+公开。匿名按公开投影返回；带管理员身份返回全量模型。不存在返回 404 `learner_not_found`。
 
 ### POST /learners
 
-管理员新建学习者。出现未定义字段返回 400 `{"error":"invalid body"}`。省略 `id` 时由服务端生成，此时不强制 `name`；提供 `id` 时 `name` 必填，缺失返回 400 `{"error":"name is required"}`。`id` 重复返回 409 `{"error":"learner already exists"}`。成功返回 201 与写入后的学习者。
+管理员新建学习者。省略 `id` 时由服务端生成，此时不强制 `name`；提供 `id` 时 `name` 必填，缺失返回 400 `name_required`。`id` 重复返回 409 `learner_already_exists`；`user_id`（非空）已被其他学习者占用返回 409 `learner_user_id_conflict`。成功返回 201 与写入后的学习者。
+
+相关错误码：`invalid_body`、`name_required`、`learner_already_exists`、`learner_user_id_conflict`、`learner_not_saved`。
 
 ```json
-{"id": "lea-3", "user_id": "u-123", "name": "张三", "badge": "首批学员", "note": "2026 秋季班"}
+{"id": "lea-3", "user_id": "u-123", "name": "张三", "badge": "首批学员", "bio": "2026 秋季班", "note": "内部备注"}
 ```
 
-### PUT /learners/{id}
+### PUT 或 PATCH /learners/{id}
 
-管理员局部更新，按合并语义仅覆盖请求体出现的字段，未出现的字段保持原值，未定义字段被忽略。`id` 以路径为准，请求体中的 `id` 不生效。合并结果仍带 `id`，因此 `name` 不能改为空串；清空 `badge` 或 `note` 传空串即可。
+管理员局部更新，按合并语义仅覆盖请求体出现的字段，未出现的字段保持原值，未定义字段被忽略。`id` 以路径为准，请求体中的 `id` 不生效。合并结果仍带 `id`，因此 `name` 不能改为空串；清空 `badge`、`bio` 或 `note` 传空串即可。
 
-学习者不存在返回 404 `{"error":"not found"}`；成功返回 200 与更新后的学习者。
+绑定与解绑身份账号通过本接口写入或清空 `user_id` 完成；被占用的 `user_id` 返回 409 `learner_user_id_conflict`。学习者不存在返回 404 `learner_not_found`；成功返回 200 与更新后的学习者。
 
 ### DELETE /learners/{id}
 
-管理员删除学习者。成功返回 204；不存在返回 404 `{"error":"not found"}`。
+管理员删除学习者。学习者被报名或学生作品引用时拒绝删除，返回 409 `resource_in_use`，`message` 给出引用数量。无依赖时成功返回 204；不存在返回 404 `learner_not_found`。
 
 ## 学生作品
 
-学生作品记录学员在班级中产出的作品，通过 `artifact_ref` 引用办公云的作品实体而不复制该实体。
+学生作品记录学员在班级中产出的作品，通过 `artifact_refs` 引用办公云的作品实体而不复制该实体。
 
 | 字段 | 类型 | 必填 | 约束 |
 | :-- | :-- | :-- | :-- |
 | `id` | string | 是 | 作品标识，调用方提供 |
-| `learner_id` | string | 是 | 作者学习者标识 |
-| `class_id` | string | 是 | 所属班级标识 |
+| `learner_id` | string | 是 | 作者学习者标识，必须指向存在的学习者 |
+| `class_id` | string | 是 | 所属班级标识，必须指向存在的班级 |
 | `class_name` | string | 否 | 班级展示名，作品合集在隐藏班级 id 时使用 |
 | `title` | string | 是 | 作品标题 |
 | `note` | string | 是 | 作品说明 |
-| `state` | string | 是 | 作品状态 |
+| `state` | string | 是 | 作品状态文案，自由文本，不做枚举校验 |
 | `url` | string | 是 | 作品地址 |
 | `action` | string | 否 | 入口动作文案 |
 | `artifact_refs` | array | 否 | 办公云作品实体 id 列表，可关联多个 |
@@ -263,13 +275,17 @@
 
 公开。返回作品数组，按 `id` 升序排列。查询参数 `learner_id`、`class_id`、`class_name` 做精确匹配筛选，可组合使用，缺省不过滤。
 
+匿名请求返回公开投影，不含 `artifact_refs`；带管理员身份返回全量模型。响应带 `Vary: Authorization`。
+
 ### GET /artifacts/{id}
 
-公开。返回单个作品；不存在返回 404 `{"error":"artifact not found"}`。
+公开。匿名按公开投影返回，不含 `artifact_refs`；带管理员身份返回全量模型。不存在返回 404 `artifact_not_found`。
 
 ### POST /artifacts
 
-管理员新建作品。`id`、`learner_id`、`class_id`、`title`、`note`、`state`、`url` 必填，缺失时返回 400 与对应文案，如 `{"error":"url is required"}`；出现未定义字段返回 400 `{"error":"invalid body"}`；`id` 重复返回 409 `{"error":"artifact already exists"}`。成功返回 201 与写入后的作品。
+管理员新建作品。`id`、`learner_id`、`class_id`、`title`、`note`、`state`、`url` 必填。服务端校验学习者与班级存在，否则返回 400 `artifact_learner_not_found` 或 `artifact_class_not_found`。`artifact_refs` 写入时去空白、去重并保留给定顺序，空元素返回 400 `invalid_artifact_ref`。`id` 重复返回 409 `artifact_already_exists`。成功返回 201 与写入后的作品。
+
+相关错误码：`invalid_body`、`id_required`、`learner_id_required`、`class_id_required`、`title_required`、`note_required`、`state_required`、`url_required`、`artifact_learner_not_found`、`artifact_class_not_found`、`invalid_artifact_ref`、`artifact_already_exists`、`artifact_not_saved`。
 
 ```json
 {
@@ -279,26 +295,36 @@
   "class_name": "Python 入门训练营",
   "title": "命令行待办工具",
   "note": "用标准库实现的待办清单",
-  "state": "published",
+  "state": "已完成",
   "url": "https://quanttide.com/works/art-001",
   "action": "查看作品",
-  "artifact_ref": "office-art-88"
+  "artifact_refs": ["office-art-88", "office-art-89"]
 }
 ```
 
-### PUT /artifacts/{id}
+### PUT 或 PATCH /artifacts/{id}
 
-管理员局部更新，合并语义同学习者：仅覆盖出现字段，未定义字段被忽略，`id` 以路径为准。合并结果仍须满足全部必填字段非空，否则返回 400 与对应文案。作品不存在返回 404 `{"error":"artifact not found"}`；成功返回 200 与更新后的作品。
+管理员局部更新，合并语义同学习者：仅覆盖出现字段，未定义字段被忽略，`id` 以路径为准。合并结果仍须满足全部必填字段非空，学习者与班级引用仍须存在，`artifact_refs` 仍按去重规则处理。作品不存在返回 404 `artifact_not_found`；成功返回 200 与更新后的作品。
 
 ### DELETE /artifacts/{id}
 
-管理员删除作品。成功返回 204；不存在返回 404 `{"error":"artifact not found"}`。
+管理员删除作品。成功返回 204；不存在返回 404 `artifact_not_found`。
 
 ## 健康检查
 
 ### GET /healthz
 
 无需鉴权。返回 200 与纯文本 `ok`，响应不是 JSON。
+
+### GET /readyz
+
+无需鉴权。快照后端可读时返回 200 与纯文本 `ok`；快照后端不可读时返回 503 与统一错误体：
+
+```json
+{"error": {"code": "not_ready", "message": "storage unavailable"}}
+```
+
+纯内存模式恒就绪。
 
 ## 运行与配置
 
@@ -310,7 +336,9 @@
 - `OSS_ENDPOINT`、`OSS_KEY_PREFIX`、`ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET`：OSS 后端使用的端点、键前缀与凭证。
 - `DATA_DIR`：`OSS_BUCKET` 为空且此项非空时使用本地 JSON 文件持久化，适用于开发与测试。
 
-`OSS_BUCKET` 与 `DATA_DIR` 都为空时使用纯内存存储，进程重启后数据丢失。
+`OSS_BUCKET` 与 `DATA_DIR` 都为空时使用纯内存存储，进程重启后数据丢失。持久化按单实例部署设计：快照表是进程内缓存、整表覆盖写，多实例之间不共享实时状态，不要以多实例同时读写同一批数据。
+
+存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。
 
 ## 相关文档
 
