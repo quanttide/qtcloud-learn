@@ -130,5 +130,5 @@ LearnerProfile（发布控制，新增实体）
 
 - [学习云承接班级与学习管理规划](class-management.md)
 - [学习管理档案设计](learning-profile.md)
-- [ROADMAP](roadmap.md)
+- provider plan（`GET /repos/qtcloud-learn/scopes/root/plans`）
 - 学习管理标准（domains 仓 `docs/specification/index.md`）
