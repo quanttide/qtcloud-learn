@@ -1,6 +1,118 @@
 import { useEffect, useState } from 'react'
 import { fetchPortfolio, type Work } from './profile'
 
+function HtmlFrame({ work, src }: { work: Work; src: string }) {
+  const [html, setHtml] = useState<string | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(src, { signal: controller.signal })
+      .then(async (resp) => {
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+        return resp.text()
+      })
+      .then((text) => {
+        // 相对资源（脚本/图片）仍从 provider 内容目录取；FC 默认域名的 attachment 只影响顶层导航，
+        // 所以把 HTML 取回后用 srcdoc 渲染，效果等同于按请求加载。
+        const base = new URL('.', src).href.replace(/"/g, '&quot;')
+        const withBase = /<head[^>]*>/i.test(text)
+          ? text.replace(/<head[^>]*>/i, (head) => `${head}<base href="${base}">`)
+          : `<base href="${base}">${text}`
+        setHtml(withBase)
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return
+        setError(err instanceof Error ? err.message : '加载失败')
+      })
+    return () => controller.abort()
+  }, [src])
+
+  if (error !== '') {
+    return (
+      <div className="workFrame fallback">
+        <p>作品内容加载失败（{error}）</p>
+        <a href={work.url} target="_blank" rel="noopener noreferrer">
+          打开原始出处 →
+        </a>
+      </div>
+    )
+  }
+  if (html === null) {
+    return (
+      <div className="workFrame fallback">
+        <p>加载作品内容…</p>
+      </div>
+    )
+  }
+  return (
+    <div className="workFrame">
+      <iframe
+        className="workIframe"
+        srcDoc={html}
+        title={work.title}
+        sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-downloads allow-popups"
+        loading="lazy"
+        allow="fullscreen; autoplay"
+      />
+    </div>
+  )
+}
+
+function MediaFrame({ work, kind, src }: { work: Work; kind: 'image' | 'video'; src: string }) {
+  const [url, setUrl] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let objectUrl = ''
+    fetch(src, { signal: controller.signal })
+      .then(async (resp) => {
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+        return resp.blob()
+      })
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(blob)
+        setUrl(objectUrl)
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return
+        setError(err instanceof Error ? err.message : '加载失败')
+      })
+    return () => {
+      controller.abort()
+      if (objectUrl !== '') URL.revokeObjectURL(objectUrl)
+    }
+  }, [src])
+
+  if (error !== '') {
+    return (
+      <div className="workFrame fallback">
+        <p>作品内容加载失败（{error}）</p>
+        <a href={work.url} target="_blank" rel="noopener noreferrer">
+          打开原始出处 →
+        </a>
+      </div>
+    )
+  }
+  if (url === '') {
+    return (
+      <div className="workFrame fallback">
+        <p>加载作品内容…</p>
+      </div>
+    )
+  }
+  return (
+    <div className="workFrame">
+      {kind === 'image' ? (
+        <img className="workImage" src={url} alt={work.title} />
+      ) : (
+        <video className="workVideo" src={url} controls playsInline preload="metadata" />
+      )}
+    </div>
+  )
+}
+
 function WorkFrame({ work }: { work: Work }) {
   if (!work.hostedUrl) {
     if (work.linkStatus === 'dead') {
@@ -23,31 +135,12 @@ function WorkFrame({ work }: { work: Work }) {
     )
   }
   if (work.contentKind === 'image') {
-    return (
-      <div className="workFrame">
-        <img className="workImage" src={work.hostedUrl} alt={work.title} loading="lazy" />
-      </div>
-    )
+    return <MediaFrame work={work} kind="image" src={work.hostedUrl} />
   }
   if (work.contentKind === 'video') {
-    return (
-      <div className="workFrame">
-        <video className="workVideo" src={work.hostedUrl} controls playsInline preload="metadata" />
-      </div>
-    )
+    return <MediaFrame work={work} kind="video" src={work.hostedUrl} />
   }
-  return (
-    <div className="workFrame">
-      <iframe
-        className="workIframe"
-        src={work.hostedUrl}
-        title={work.title}
-        sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms"
-        loading="lazy"
-        allow="fullscreen; autoplay"
-      />
-    </div>
-  )
+  return <HtmlFrame work={work} src={work.hostedUrl} />
 }
 
 /** 单件作品档案页：主区域由 provider 内容入口（按请求从 Gitea 读取）渲染。 */

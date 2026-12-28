@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-alpha.10] - 2026-12-28
+
+### Fixed
+
+- 作品内容统一改为 fetch 后用 iframe `srcdoc`（HTML，注入 `<base href>` 指向 provider 内容目录）或 blob URL（图片/视频）渲染，绕开 FC 默认域名强制 `Content-Disposition: attachment` 导致的空白/下载
+
 ## [0.1.0-alpha.9] - 2026-12-28
 
 ### Fixed
