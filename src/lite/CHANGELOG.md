@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.1.0-alpha.8] - 2026-12-28
+
+### Added
+
+- 两级公开路由：`/learners/<slug>/` 学员页与 `/learners/<slug>/portfolios/<work-slug>/` 作品档案页（含 `router.ts`）
+- 作品档案页接 provider `GET /learners/{l}/portfolios/{w}`，按 `content_kind` 用 iframe/图片/视频渲染 `hosted_url`（请求时从 Gitea 读取，不落静态存储）
+- 学员页作品卡优先链到作品档案页（有 `slug` 时），无内容或死链显示来源/存档占位
+- 保留 `?learner=` 与默认第一位学员的旧入口兼容
+
+### Changed
+
+- 作品数据源扩展 `content_kind` / `hosted_url` / `entry_path` / `link_status`；学员卡接入公开 `slug`
+- 版本号 0.1.0-alpha.6 → 0.1.0-alpha.8（含 alpha.7 两级路由工作）
+
 ## [0.1.0-alpha.6] - 2026-12-22
 
 ### Changed
