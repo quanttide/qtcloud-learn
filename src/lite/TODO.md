@@ -53,6 +53,9 @@ npm run build     # tsc -b + vite build
 
 **beta.2 出口/发布**：本地门禁绿（4 files / 18 tests、lint、build）→ 发 `lite/v0.1.0-beta.2` 并线上回读。providers beta.2 的 `content_check` 仅管理员字段，缺失依赖态用本地判定，公开字段对接留兼容增量。
 
+> 发布：commit `fda82df`，tag `lite/v0.1.0-beta.2`，Deploy Lite run `52333033322` success；线上 bundle `assets/index-j6tk0NuH.js` 200 且含「封面占位 / 该班作品整理中 / 没有符合筛选的作品」；`/works/` 200。
+> 线上 390×844 真浏览器回读：17 张卡 17 个封面、无横向溢出；班级筛选 `AI编程班` → 11 卡且副标题显示「当前显示 11 件」、chip 激活态正确。
+
 ## `lite/v0.1.0-beta.3`（候选批）：视频 Range 与弱网体验
 
 > 依赖 provider `v0.1.1-beta.3` 的流式/Range（206）。
