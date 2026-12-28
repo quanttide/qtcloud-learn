@@ -17,9 +17,9 @@
 
 ## 当前位置（磁盘 + tag 事实）
 
-- provider `internal/version/version.go` = `0.1.1-alpha.10`，tag 同号；已含托管字段、两级档案、slug 迁移、archive/health、Gitea 只读与 `proposal_ref` 对齐、外链 `check-links`、内容端点（按请求读 Gitea raw，不静态化）、CORS/inline、上游 5xx 重试。
-- lite `package.json` = `0.1.0-alpha.15`，tag 同号；线上 `lite.learn.cloud.quanttide.com` 为微信式三 Tab（作品/班级/我的）+ 学员/作品压入页，作品 srcdoc/blob 渲染与重试已验收（用户“可以了”）。
-- 下游消费者：qtclass（`~/repos/quanttide/defaults/quanttide-tech/apps/qtclass`）按其 `provider v0.6.1` / `lite v0.7.3` 规划接入，alpha.1 客户端/服务已本地完成；其列表/代理等待 learn provider beta.1 的干净契约。
+- provider `internal/version/version.go` = `0.1.1-beta.1`，tag 同号（beta.1 已发布，run `52297764070`）；已含托管字段、两级档案、slug 迁移、archive/health、Gitea 只读与 `proposal_ref` 对齐、外链 `check-links`、内容端点（按请求读 Gitea raw，不静态化）、CORS/inline、上游 5xx 重试，以及 beta.1 的公开 `GET /portfolios`、档案学员身份与全公开读 CORS。
+- lite `package.json` = `0.1.0-beta.1`，tag 同号（run `52298520932`，bundle `index-CA3_Q0MJ.js`）；线上 `lite.learn.cloud.quanttide.com` 为微信式三 Tab（作品/班级/我的）+ 学员/作品压入页，作品 srcdoc/blob 渲染与重试已验收（用户“可以了”）。
+- 下游消费者：qtclass（`~/repos/quanttide/defaults/quanttide-tech/apps/qtclass`）**2026-12-28 改为 qtclass lite 直连学习云**：其 `lite/v0.7.3-alpha.1`（services+重试，run `52299691169`）已发，继续 alpha.2 组件/alpha.3 页面；原 qtclass provider 作品代理列车 `v0.6.1` **停止**（仅 `v0.6.1-alpha.1` 内部客户端留存，不挂路由不发正式）。学习云是作品能力唯一事实源。
 - 云端：provider 经 `https://api.quanttide.com/qtcloud-learn` 与 FC 直连域名可达；Gitea 组织 `quanttide-class` 16 个作品仓（kza 缺模块已补推 `engine/feedback/decor.mjs`）。
 
 ---
@@ -71,8 +71,8 @@
 
 ## 待定（需用户拍板）
 
-1. **beta.1 是否即开始写码**：按既定授权，计划确认后可直接实现 provider beta.1，完成自动发 `v0.1.1-beta.1` 并回读；如需先审计划再动代码请说明。
-2. **跨仓 API 网关生产变更**：新增 `GET /portfolios`、CORS/OPTIONS 透传，以及 archive/check-links/health、遗漏 `PATCH` 路由是否经公网网关——正本在 `categories/quanttide-platform/scripts/api-gateway/deploy.sh`，执行需另发令。
+1. **beta.2 是否继续写码**：beta.1 已发布验收；按既定授权可直接实现 provider beta.2（仓内依赖巡检）并自动发版回读，如需先审再动请说明。
+2. **跨仓 API 网关生产变更（精确待补）**：`categories/quanttide-platform/scripts/api-gateway/deploy.sh` 已登记 learn 的 `/healthz /classes /learners /learners/{l}/portfolios/{w} /artifacts` 等；**仍缺** ① `GET /qtcloud-learn/portfolios`（→ learn FC `/portfolios`）与 ② 作品内容 `/qtcloud-learn/learners/{l}/portfolios/{w}/content/{path...}`（多级 `{path...}` 透传，若网关不支持则内容继续走 FC 直连绝对地址，不阻塞）。另确认 OPTIONS 预检与 `Access-Control-*` 透传、archive/check-links/health 与遗漏 `PATCH` 是否经公网。执行需另发令。
 3. **lite 生产 SPA fallback 与 FC 自定义域名**：`manifests/terraform/lite.tf` 嵌套路径回退；FC 默认域名强制 `Content-Disposition: attachment` 的根治（自定义域名）是否在 beta/rc 做，terraform apply 需发令。
 4. **学员授权**：16 件含姓名真实作品的公开范围、批量镜像与未来 GitHub 开源发布的授权形式。
 5. **巡检调度**：由 cli `v0.1.1` 还是外部计划定时调用 check-links/check-content。
