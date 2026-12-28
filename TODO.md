@@ -1,0 +1,109 @@
+# qtcloud-learn TODO（预发布晋级看板）
+
+> 本文件是给负责人看的**晋级看板**：把 [ROADMAP.md](ROADMAP.md) 的正式版本规划拆成 `alpha.N → beta.1 → rc.1 → 正式版` 的可勾选门槛。可直接派发的执行级任务单在各端位 `src/<scope>/TODO.md`。
+>
+> 纪律：版本号未拍板前，**不改** `package.json` / `Cargo.toml` / `pubspec.yaml` / `version.go` 的版本字段，**不打 tag**；生产 `terraform apply` 与发版 tag 不在自动任务内，需用户明确发令。
+
+## 当前位置（2026-12-28）
+
+- provider：**`v0.1.0` 已正式发布**（tag `provider/v0.1.0`，契约冻结）；托管能力是下一条 `0.2.0` 线，尚在设计（`docs/dev-guide/portfolio-hosting.md`）。
+- lite：**`0.1.0-alpha.6`**（未发 `lite/v0.1.0`）；单学习者档案 + 四区骨架，产出接真实 API；两级路由与作品托管未开始。
+- studio：历史 tag `studio/v0.1.0`、`v0.1.1`，`pubspec` 标 `1.0.0+1`；Unreleased 有成果仓库只读页（未发版）。
+- cli：`0.0.1` 骨架重写，仅 `version` + `learner` 命令组，无 tag、无 release 流水线。
+- 云端：`lite.learn.cloud.quanttide.com` 已上线 alpha.6 形态；provider 经 `api.quanttide.com/qtcloud-learn` 可达；作品第三方外链 13 个中 1 个已死。
+
+---
+
+## 主线 A：lite 公开档案 `0.1.0-alpha.6 → lite/v0.1.0`
+
+> 目标：单学习者公开档案从 alpha 走到正式，**先不依赖未实现的 provider 托管端点**，用前端 slug 映射 + 静态固化打样跑通两级 URL。
+
+### alpha.7 — 两级路由与样板作品（本地可验收）
+
+- [ ] 在 `src/lite` 实现 `parseRoute(pathname)`：匹配 `/learners/:l/portfolios/:w`、`/learners/:l`、`/`，监听 `popstate`，站内链接走 `pushState`（不引重型 router）。— 位置：`src/lite/src/main.tsx` / 新增 `src/lite/src/router.ts`；验收：三种路径渲染正确，浏览器后退可用。
+- [ ] 新增集中式 slug 映射 `src/lite/src/slugs.ts`：5 位学员 slug（`lijiehan/liuyueyun/kza/mengjinman/qinyuexin`）↔ API learner id；首批作品 slug（至少 `lianliankan-onet`）。— 验收：不把 `learner-01-lijiehan` 这类内部 id 暴露为 URL slug。
+- [ ] 固化样板作品「连连看 ONET」到 `src/lite/public/works/lijiehan/lianliankan-onet/`（完整 HTML/JS/CSS 与本地依赖）。— 验收：断网/无 sharecode 下 `npm run preview` 仍可完整游玩核心三关。
+- [ ] 新增作品档案页组件：可玩区 `iframe`、标题/作者/班级/状态/存档版本、原始链接、反馈占位（未接提案时置灰「即将接入」）。— 验收：作品页无任何「编辑/提交」按钮（lite 只读守卫不被破坏）。
+- [ ] 学员页作品卡链接改为嵌套 portfolio URL；保留 `?learner=` 兼容。— 验收：`App.test.tsx` 与新增路由测试通过，`npm test` 绿。
+- [ ] `npm run build && npm run lint` 通过；390px 窄屏作品可全屏玩、无横向溢出。
+
+**升 alpha.8 / 进入 beta 的判据**：样板两级 URL 在本地与 preview 深链刷新均 200，作品真实浏览器点测可玩，测试覆盖路由解析与 slug 映射。
+
+### alpha.8..N — 其余作品固化与健康角标（分批，每批一个可独立验收组）
+
+- [ ] 第二批固化 3–5 件单文件作品（优先 `chuzhou-night-skewers`、`worker-game`、`coffee-random-events`），每件一个独立勾选组。
+- [ ] 对无法完整镜像的作品保留外链并显示「托管于第三方，可能失效」角标。
+- [ ] 已死的「串串摊复刻版」：尝试从学员源工程/浏览器缓存恢复；不可恢复则作品页显示「原托管已失效 · 存档待补」，不出现无解释 404。
+- [ ] 图片/漫画作品（`/works/*.jpg`）纳入统一 slug 与 portfolio 页（用图片/漫画查看布局而非 iframe）。
+- [ ] 每组验收：真实浏览器打开 + 核心交互/图片可见 + `npm test/build`。
+
+### beta.1 — 契约对齐与公开投影复核
+
+- [ ] lite 数据层切到 provider 正式公开投影（`id/name/badge/bio` + 作品公开字段），移除任何对 `note/user_id/artifact_refs` 的读取。— 验收：匿名响应 grep 不含内部字段（契约测试）。
+- [ ] 作品 slug 若由 provider 提供，删除前端临时映射中的作品部分，仅保留 learner slug 兼容映射。
+- [ ] 视觉与可访问性复核：键盘可达、对比度、移动端；真实学员/课程方过一遍内容与署名。
+
+### rc.1 — 发布候选与深链基础设施
+
+- [ ] terraform `lite.tf` 增加嵌套路径 SPA fallback（非 `/assets/`、`/works/` 的路径回 `/index.html`，静态资源长缓存）。— 位置：`manifests/terraform/lite.tf`；验收：`curl .../learners/x/portfolios/y/` 返回 200 SPA 外壳（当前是 404）。**terraform plan/apply 属生产变更，需用户发令。**
+- [ ] 打 `lite/v0.1.0-rc.1` 部署到生产，按 `docs/dev-guide/portfolio-hosting.md` 第 9 节做线上验收（深链、刷新、手机、样板作品）。
+
+### 正式版 `lite/v0.1.0`
+
+- [ ] rc 观察期无 P0/P1，CHANGELOG 折出 `[0.1.0]`，打 `lite/v0.1.0`；根 README 文档地图与线上一致。
+- [ ] 发布后回读线上 tag/产物与 `https://lite.learn.cloud.quanttide.com/learners/lijiehan/portfolios/lianliankan-onet/` 为 200。
+
+---
+
+## 主线 B：provider 托管能力 `0.1.0 → 0.2.0`
+
+> 详细任务见 [src/provider/TODO.md](src/provider/TODO.md)。这里只放晋级门槛。
+
+### `0.2.0-alpha.1..N`（契约 + 迁移 + 只读端点）
+
+- [ ] 托管字段方案落定：`slug/hosted_url/source_url/snapshot_at/version/link_status/last_checked_at/check_detail/proposal_ref/publish_ref`；确认字段进 toolkit 还是 provider view model（**共享契约改动需先改 `quanttide-learn-toolkit` 并三语言对齐**）。
+- [ ] `cmd/migrate` 新增幂等子命令：为 17 件作品补 slug 与初始 `link_status`（默认 dry-run，`-apply` 写回），兼容旧 JSON/OSS 快照零值。
+- [ ] `GET /learners/{l}/portfolios/{w}` 公开端点 + 测试；公开投影只下发安全字段。
+
+### `0.2.0-beta.1`（管理动作 + 巡检）
+
+- [ ] `POST /admin/artifacts/{id}/archive`、`POST /admin/artifacts/check-links`、`GET /admin/artifacts/health`（管理员鉴权沿用现有 Bearer + `role=admin`）。
+- [ ] 巡检器：超时/并发上限/跟随跳转/区分「外壳可达」与「浏览器验收」；探测结果回写。
+- [ ] Go 测试：slug 唯一与寻址、死链回写、匿名投影裁剪、迁移幂等；`go test ./...` 与 `go vet` 绿。
+
+### `0.2.0-rc.1` → `0.2.0`
+
+- [ ] 经网关 `https://api.quanttide.com/qtcloud-learn/...` 验收（新增管理端点若需网关路由，按范畴仓 `api-gateway/deploy.sh` 流程，**跨仓生产网关变更另开任务并由用户发令**）。
+- [ ] CHANGELOG 折版本、打 `provider/v0.2.0-rc.1` → 验证 → `provider/v0.2.0`（版本号由用户拍板）。
+
+---
+
+## 主线 C：studio / cli（独立节奏，不阻塞 lite 正式版）
+
+- studio `0.2.0`：成果仓库只读页发版；规划托管健康台账视图（死链/未固化/授权）。任务见 [src/studio/TODO.md](src/studio/TODO.md)。
+- cli `0.1.0`：对齐四实体，先 `learner` + `artifact` 只读/巡检运维命令与 release 流水线。任务见 [src/cli/TODO.md](src/cli/TODO.md)。
+
+---
+
+## 阻塞缺陷口径（任一命中即阻塞对应正式版，修复后重新起算观察期）
+
+1. 学员作品页出现无解释 404/白屏，或样板作品在干净浏览器（无缓存、无代理）无法完成核心交互。
+2. lite 公开响应泄露 `note` / `user_id` / `artifact_refs`，或 lite 出现任何写操作/提交按钮（破坏只读守卫）。
+3. 两级 URL 刷新或外部分享在生产返回 404（SPA fallback 未生效）。
+4. provider 迁移命令在真实 OSS/JSON 快照上非幂等、损坏或不可回滚（迁移前必须有 state/快照备份）。
+5. 未授权把含真实学员姓名的 seed/作品公开到新的公开仓或 GitHub 发布。
+6. 巡检/存档端点缺少管理员鉴权，或能被匿名触发写操作/批量外联。
+
+## 观察期
+
+- lite `rc.1` 后至少 **3 天**真实使用，自举链路：从合集 → 学员页 → 作品页 → 试玩 →（反馈入口）完整走一遍，并在手机移动网络验证打开率。
+- provider `rc.1` 后至少一个巡检周期（建议每日一次 check-links，连续 3 次结果稳定、误报可解释）。
+
+## 待定（需用户拍板，写成可选项）
+
+1. **lite 版本号**：续 `lite/v0.1.0`（alpha.7→正式，推荐）还是托管能力整体作为 `lite/v0.2.0`？
+2. **作品 slug 契约落点**：扩展 `quanttide-learn-toolkit` 共享模型（三语言同步、重）还是 provider 自有托管 view model + 映射（快、但模型分两处）？
+3. **OSS 桶命名**：prod 是否从现桶 `qtcloud-learn-lite` / `qtcloud-gitea-data` 风格统一为带环境后缀（`qtcloud-learn-works-prod`），还是沿用现桶不重命名？
+4. **学员授权**：17 件真实作品（含姓名）批量镜像与未来 GitHub 开源发布，由谁、以什么形式取得学员/课程方授权；未授权作品的公开范围。
+5. **反馈入口一期形态**：只放 Gitea 外链（对应作品仓未建时置灰），还是本期就由教师在云端 Gitea 批量建 `learn-lab/<learner>-<work>` 仓？
+6. **cli/studio 发版顺序**：是否在 lite/provider 主线验收后再排，避免并行铺开（用户曾要求一次只做透一个最小单元）。

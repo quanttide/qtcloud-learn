@@ -22,6 +22,12 @@ src/
 └── lite/      # 学习者公开档案站（React + Vite 静态站）
 ```
 
+## 版本规划
+
+- 应用主线：[ROADMAP.md](ROADMAP.md)（正式版本规划）· [TODO.md](TODO.md)（预发布晋级看板）
+- 端位规划：[provider](src/provider/ROADMAP.md)（[TODO](src/provider/TODO.md)）· [lite](src/lite/ROADMAP.md)（[TODO](src/lite/TODO.md)）· [studio](src/studio/ROADMAP.md)（[TODO](src/studio/TODO.md)）· [cli](src/cli/ROADMAP.md)（[TODO](src/cli/TODO.md)）
+- 规划中的版本号均为建议，实际发版与 tag 由人工确认。
+
 ## 文档
 
 - [产品介绍](docs/intro/index.md) — 定位、产品构成、领域模型与边界
