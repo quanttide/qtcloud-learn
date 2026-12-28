@@ -58,6 +58,7 @@
 - 为作品维护 `slug / hosted_url / source_url / snapshot_at / version / link_status / last_checked_at` 等托管字段；
 - `POST /admin/artifacts/{id}/archive` 登记或触发一次快照固化；
 - `POST /admin/artifacts/check-links` 批量探测第三方外链并回写 `alive/dead`；
+- `POST /admin/artifacts/check-content` 巡检仓内作品文件完整性（缺入口/缺依赖）并回写 `content_check`；
 - `GET /admin/artifacts/health` 查看死链、未固化、未接提案的托管台账；
 - 作品文件存放：小游戏/图片随 lite 静态站 `public/works/` 部署，视频/大文件走 OSS。
 

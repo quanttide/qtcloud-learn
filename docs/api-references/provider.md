@@ -41,6 +41,7 @@
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
 - 学生作品：`GET /portfolios` 匿名作品集清单（支持 `class_id`/`learner_slug`/`limit`，带学员身份）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员或班级筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
 - 作品托管管理：`POST /admin/artifacts/{id}/archive` 管理员登记快照坐标；`POST /admin/artifacts/check-links` 管理员触发外链巡检；`GET /admin/artifacts/health` 管理员读取托管健康台账。
+- 作品托管管理：`POST /admin/artifacts/check-content` 管理员巡检仓内作品依赖完整性（入口 + HTML/JS/CSS 相对依赖），回写可选字段 `content_check`。
 - Gitea 只读接入与作品对齐（管理员）：`GET /admin/artifacts/gitea/health` 核对只读接入；`POST /admin/artifacts/align-gitea` 把 `proposal_ref` 对齐为 `quanttide-class/<repo>`。
 - 健康检查：`GET /healthz`。
 
@@ -457,6 +458,16 @@
 
 `source_url` 为空时回退 `url`；相对 URL（`/works/...`）跳过并记 `unknown`；单请求 3–5 秒、并发 4–6、整体预算 ≤45 秒；SSRF 防护拒绝回环/链路本地/RFC1918 与重定向内网地址；只记录 HTTP 外壳可达性，不保证浏览器可玩。进程内防重入，重复触发返回 409 `check_links_in_progress`。请求体非法 400 `invalid_body`，指定作品不存在 404 `artifact_not_found`，空 id 400 `id_required`。
 
+### POST /admin/artifacts/check-content
+
+管理员触发一轮仓内作品依赖完整性巡检（对外可读面未变；缺陷由管理员修复仓后重跑）。未登录 401 `authorization_required`；非管理员 403 `admin_required`；Gitea 未配置 503 `gitea_not_configured`。请求体与 `check-links` 同形：`{"ids":["a-1"]}` 只巡检指定作品，空对象/空体巡检全部作品。进程内防重入，重复触发 409 `check_content_in_progress`。
+
+对每个作品：`proposal_ref` 为空记 `skipped`；`missing_entry` 表示文件树里缺 `entry_path`（缺省 `index.html`）；`missing_dependency` 表示入口或它引用的 HTML/JS/CSS 有相对路径不在文件树里（`missing` 列出缺的路径，最多 5 条）；`unreadable` 表示坐标非法、文件树不可读或超时。判断基于静态文本匹配，不执行脚本。
+
+依赖提取：`<script src>` / `<link href>` / `<img src>`（含 iframe/source/audio/video）、JS `import ... from '…'`、`export … from '…'`、动态 `import('…')`、`fetch('…')`、CSS `url(...)` 与 `@import`；剥离 `?query` / `#hash`，跳过 `http(s):` / `data:` / `mailto:` / 锚点 / 协议相对地址，`./` 与 `../` 按当前文件目录解析，越界路径丢弃；`JS/HTML/CSS` 依赖继续向下检查（单作品最多 40 个文件）。
+
+响应 `{total, ok, missing_entry, missing_dependency, unreadable, skipped, items?}`；`items` 仅列出非 `ok` / 非 `skipped` 的作品（含 `status`、`missing`、`detail`）。巡检结论回写可选字段 `content_check`（字符串：`ok`、`skipped`、`missing_entry: index.html (n=1)`、`missing_dependency: engine.mjs, decor.mjs (n=2)`、`unreadable: <原因>` 之类），零值兼容，**不进入匿名公开投影**；不改变 `link_status/check_detail/state`。55 秒预算（网关/FC 60 秒内留余量）、并发 4。
+
 ### GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}
 
 公开作品内容入口：按请求从 Gitea 的 `proposal_ref` 仓库读取 raw 文件并返回。解析流程：workspace `learnerSlug` → 学员 → `workSlug` → 作品 → `proposal_ref`（`quanttide-class/<repo>`）→ Gitea raw `path`。`path` 为空时取 `entry_path`（缺省 `index.html`）。响应带按扩展名确定的 `Content-Type`、`Cache-Control: public, max-age=30` 与 `X-Content-Type-Options: nosniff`；不落 OSS/CDN/函数盘，不暴露 `README.md`/`SOURCE.txt`，拒绝 `..` 路径。
@@ -491,7 +502,7 @@
 
 ## 规划中：后续巡检增强
 
-`POST /admin/artifacts/check-links` 已随 `provider/v0.1.1-alpha.5` 发布（见上文正式章节）；巡检调度器与「每日巡检/连续 3 次」聚合属后续 rc/正式版工作。
+`POST /admin/artifacts/check-links` 已随 `provider/v0.1.1-alpha.5` 发布；`POST /admin/artifacts/check-content` 已随 `provider/v0.1.1-beta.2` 发布（见上文正式章节）。巡检调度器、`cmd/migrate check-content` 离线批量巡检与「每日巡检/连续 3 次」聚合属后续 rc/正式版工作。
 
 ## 相关文档
 

@@ -18,13 +18,14 @@ import (
 // ArtifactHandler 提供学生作品：读公开（匿名按公开投影裁剪，可按 learner_id / class_id / class_name 筛选），
 // 写需身份云 role=admin。
 type ArtifactHandler struct {
-	Store        *store.LearnArtifactStore
-	Learners     *store.LearnerStore
-	Classes      *store.ClassStore
-	Auth         *identity.Client
-	Checker      *artifacthealth.Checker
-	checkLinksMu sync.Mutex
-	crud         *crud.Handler[domain.LearnArtifact]
+	Store          *store.LearnArtifactStore
+	Learners       *store.LearnerStore
+	Classes        *store.ClassStore
+	Auth           *identity.Client
+	Checker        *artifacthealth.Checker
+	checkLinksMu   sync.Mutex
+	checkContentMu sync.Mutex
+	crud           *crud.Handler[domain.LearnArtifact]
 }
 
 func NewArtifactHandler(s *store.LearnArtifactStore, learners *store.LearnerStore, classes *store.ClassStore, auth *identity.Client) *ArtifactHandler {

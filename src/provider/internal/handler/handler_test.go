@@ -61,6 +61,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("DELETE /artifacts/{id}", artifacth.Delete)
 	mux.HandleFunc("POST /admin/artifacts/{id}/archive", artifacth.Archive)
 	mux.HandleFunc("POST /admin/artifacts/check-links", artifacth.CheckLinks)
+	mux.HandleFunc("POST /admin/artifacts/check-content", artifacth.CheckContent)
 	mux.HandleFunc("GET /admin/artifacts/health", artifacth.Health)
 	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)
 	mux.HandleFunc("GET /enrollments", enrollh.List)

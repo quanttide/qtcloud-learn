@@ -10,14 +10,15 @@ import (
 // 对外错误体统一为 {"error":{"code","message"}}：code 是稳定机器标识，message 供人阅读。
 // 状态冲突信息写入 message，不再在顶层另附 status。
 const (
-	codeInvalidBody          = "invalid_body"
-	codeInvalidRequest       = "invalid_request"
-	codeInvalidQuery         = "invalid_query"
-	codeInvalidSlug          = "invalid_slug"
-	codeAdminRequired        = "admin_required"
-	codeAuthUnavailable      = "auth_unavailable"
-	codeResourceInUse        = "resource_in_use"
-	codeCheckLinksInProgress = "check_links_in_progress"
+	codeInvalidBody            = "invalid_body"
+	codeInvalidRequest         = "invalid_request"
+	codeInvalidQuery           = "invalid_query"
+	codeInvalidSlug            = "invalid_slug"
+	codeAdminRequired          = "admin_required"
+	codeAuthUnavailable        = "auth_unavailable"
+	codeResourceInUse          = "resource_in_use"
+	codeCheckLinksInProgress   = "check_links_in_progress"
+	codeCheckContentInProgress = "check_content_in_progress"
 
 	codeIDRequired            = "id_required"
 	codeCourseRequired        = "course_required"

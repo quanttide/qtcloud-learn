@@ -46,16 +46,20 @@ go test ./... -count=1
 
 ---
 
-## `v0.1.1-beta.2`（候选批）：仓内作品依赖完整性巡检
+## `v0.1.1-beta.2`（✅ 已发布）：仓内作品依赖完整性巡检
 
 > 触发：kza 作品线上卡“正在支起摊位…”，根因是镜像漏推 `engine.mjs/feedback.mjs/decor.mjs`；`check-links` 只探第三方外链，发现不了仓内相对依赖缺失。
 
-- [ ] 1. `internal/gitea` 增加依赖提取：从作品入口 HTML/JS/CSS 静态解析相对引用（`<script src>`、`<link href>`、`<img src>`、ES `import ... from './x.mjs'`、CSS `url(...)`、`fetch(` 模板），去重，剥离 query/hash，跳过 `http(s):`/`data:`/`#`/`mailto:`。
-- [ ] 2. 新增 `POST /admin/artifacts/check-content`（管理员）：复用 `authenticate+isAdmin`、进程内防重入（409 `check_content_in_progress`）、60s 预算与并发上限；对每个有 `proposal_ref` 的仓先 `ListRepoTree` 建路径集合，再校验入口与全部相对依赖；结果分类 `ok` / `missing_entry` / `missing_dependency`（列出缺失路径，上限 N 条）/ `unreadable`；回写 `check_detail` 或新增可选 `content_check` 字段（零值兼容）。
-- [ ] 3. 单测：内存 tree/raw 夹具覆盖“缺模块”“多段 `assets/x.svg`”“query/hash 剥离”“外链跳过”；handler 覆盖匿名 401、普通用户 403、防重入与回写。
-- [ ] 4. （可选，体量大则留 rc 后/`v0.1.2`）`cmd/migrate check-content` 离线批量巡检：默认 dry-run，`-apply` 才回写，绕开 FC 60s 限制全量扫 16 仓。
+- [x] 1. `internal/gitea` 依赖提取：新增 `deps.go`（`ExtractDependencies` / `ResolveDependency` / `IsScriptOrStylePath`），覆盖 HTML `src`/`href`、JS `import`/`export ... from`/动态 `import()`/`fetch(`，CSS `url()`/`@import`；去重保存顺序、剥 query/hash、跳外链/锚点/协议相对、解析 `./`/`../` 并丢弃越界；支持 JS/HTML/CSS 逐层向下检查。
+- [x] 2. 新增 `POST /admin/artifacts/check-content`（管理员，`artifact_check_content.go`）：复用 `authenticate+isAdmin` 与 `selectCheckTargets`；进程内 `checkContentMu` 防重入 409 `check_content_in_progress`；55s 预算、并发 4、单作品 40 文件上限；按 `proposal_ref` 列树、缺入口判 `missing_entry`、递归依赖缺失判 `missing_dependency`（最多 5 条）、树/读失败/超时判 `unreadable`、无 ref 记 `skipped`；回写**新增可选字段 `content_check`**（`domain.LearnArtifact.ContentCheck`，不进匿名投影，不动 `link_status/check_detail`）；错误码新增 `check_content_in_progress`。
+- [x] 3. 单测：`internal/gitea/deps_test.go`（HTML/JS/CSS 提取、query/hash 剥离、外链跳过、越界丢弃）；`internal/handler/artifact_check_content_test.go`（`r-full`→ok、`r-missing`→missing_dependency、`r-noentry`→missing_entry、`r-broken`→unreadable、无 ref→skipped；匿名 401/非管理员 403/非法 body 400/未知 id 404/空 id 400；ids 过滤；公开投影不泄漏 `content_check`；防重入 409）；全量 `go test ./...` 绿。
+- [ ] 4. （可选，留 rc 后/`v0.1.2`）`cmd/migrate check-content` 离线批量巡检：默认 dry-run，`-apply` 才回写，绕开 FC 60s 限制全量扫 16 仓。
 
-**beta.2 出口/发布**：故意缺一个依赖的夹具判 `missing_dependency`；`go test ./...` 绿后默认发 `provider/v0.1.1-beta.2` 并线上回读；线上对真实 16 仓跑管理端点需确认不超 60s（超时则改用 migrate 离线方式，不硬发）。
+**beta.2 出口/发布**：
+
+- [x] 缺依赖夹具判 `missing_dependency`；全量 `gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1` 全绿。
+- 发布：`internal/version/version.go` = `0.1.1-beta.2`、CHANGELOG `[0.1.1-beta.2]`；打并推 `provider/v0.1.1-beta.2`，盯 deploy。
+- [ ] 线上对真实 16 仓跑 `POST /admin/artifacts/check-content`（需管理员 JWT；本轮未持有，待管理员回读时确认 60s 内；超时则转 `cmd/migrate check-content` 离线方式）。匿名调该路由应为 401（路由已注册）。
 
 ## `v0.1.1-beta.3`（候选批）：内容端点流式 / Range / 条件请求
 

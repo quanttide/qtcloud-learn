@@ -57,4 +57,7 @@ type LearnArtifact struct {
 	PublishRef    string `json:"publish_ref,omitempty"`
 	ContentKind   string `json:"content_kind,omitempty"`
 	EntryPath     string `json:"entry_path,omitempty"`
+	// ContentCheck 是最近一次 check-content 的结论（ok / missing_entry / missing_dependency / unreadable + 明细）；
+	// 可选、零值兼容，不进入匿名公开投影。
+	ContentCheck string `json:"content_check,omitempty"`
 }

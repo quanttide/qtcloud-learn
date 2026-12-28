@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.1.1-beta.2] - 2026-12-28
+
+### Added
+
+- `POST /admin/artifacts/check-content` 管理员作品仓内依赖完整性巡检：对每个带 `proposal_ref` 的作品列 Gitea 文件树、校验入口（`entry_path` 缺省 `index.html`），从入口 HTML/JS/CSS 静态提取相对依赖并逐层检查（含 JS `import`/`export from`、动态 `import()`、`fetch(...)`、CSS `url()`/`@import`），分类 `ok` / `missing_entry` / `missing_dependency` / `unreadable`（无 `proposal_ref` 记 `skipped`）；回写可选字段 `content_check`（零值兼容、不进匿名公开投影）；进程内防重入 409 `check_content_in_progress`，55s 预算、并发 4、单作品最多扫 40 个文件、缺失最多列 5 条
+- `internal/gitea` 依赖提取纯函数：`ExtractDependencies(entryPath, content)` 与 `ResolveDependency`（剥离 query/hash、跳过 http(s)/data/mailto/锚点/协议相对地址、解析 `./`/`../`、丢弃越界路径）
+- 测试：缺模块夹具判 `missing_dependency`、缺入口 `missing_entry`、文件树失败 `unreadable`、匿名 401 / 非管理员 403 / 非法 body 400 / 未知 id 404 / 空 id 400、防重入 409、回写确认与公开投影不泄漏 `content_check`
+
 ## [0.1.1-beta.1] - 2026-12-28
 
 ### Added
