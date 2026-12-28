@@ -42,11 +42,11 @@ export function parseRoute(pathname: string): Route {
 export function routeHref(route: Route): string {
   switch (route.name) {
     case 'works':
-      return '/works'
+      return '/works/'
     case 'classes':
-      return '/classes'
+      return '/classes/'
     case 'me':
-      return '/me'
+      return '/me/'
     case 'class':
       return `/classes/${encodeURIComponent(route.classId)}/`
     case 'learner':

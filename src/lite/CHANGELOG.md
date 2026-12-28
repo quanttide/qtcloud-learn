@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-alpha.13] - 2026-12-28
+
+### Fixed
+
+- 底部 Tab 与返回链接统一使用尾斜杠地址（`/works/`、`/classes/`、`/me/`），修复私有 OSS 回源下无尾斜杠 Tab 地址 404
+
 ## [0.1.0-alpha.12] - 2026-12-28
 
 ### Changed

@@ -74,9 +74,9 @@ describe('学习云 Lite 作品集导航', () => {
     expect(screen.getByText('四格漫画')).toBeInTheDocument()
 
     const nav = screen.getByRole('navigation', { name: '主导航' })
-    expect(within(nav).getByRole('link', { name: /班级/ })).toHaveAttribute('href', '/classes')
+    expect(within(nav).getByRole('link', { name: /班级/ })).toHaveAttribute('href', '/classes/')
     expect(within(nav).getByRole('link', { name: /作品/ })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: /我的/ })).toHaveAttribute('href', '/me')
+    expect(within(nav).getByRole('link', { name: /我的/ })).toHaveAttribute('href', '/me/')
   })
 
   it('作品卡进入站内作品档案路由', async () => {

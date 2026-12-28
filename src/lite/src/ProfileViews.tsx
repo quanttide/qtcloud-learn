@@ -122,7 +122,7 @@ export function SlugProfileView({ learnerSlug }: { learnerSlug: string }) {
 
   return (
     <div className="pushPage">
-      <a className="backLink" href="/works">← 作品集</a>
+      <a className="backLink" href="/works/">← 作品集</a>
       <ProfileLoadState
         profile={profile}
         error={error}

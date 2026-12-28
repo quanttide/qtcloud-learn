@@ -140,7 +140,7 @@ export function ClassDetailPage({ classId }: { classId: string }) {
 
   return (
     <div className="pushPage">
-      <a className="backLink" href="/classes">← 班级</a>
+      <a className="backLink" href="/classes/">← 班级</a>
       <header className="pushHeader">
         <h1>{klass?.name ?? classId}</h1>
         {klass?.start && <p className="sub">开课：{klass.start}</p>}
