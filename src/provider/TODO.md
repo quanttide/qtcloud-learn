@@ -59,6 +59,7 @@ go test ./... -count=1
 
 - [x] 缺依赖夹具判 `missing_dependency`；全量 `gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1` 全绿。
 - 发布：`internal/version/version.go` = `0.1.1-beta.2`、CHANGELOG `[0.1.1-beta.2]`；打并推 `provider/v0.1.1-beta.2`，盯 deploy。
+> 发布：commit `9cad753`，tag `provider/v0.1.1-beta.2`，Deploy Provider run `52332074701` success；线上回读 `/healthz` 200、`/portfolios?limit=1` 200；匿名 `POST /admin/artifacts/check-content` 返回 401 `authorization_required`（路由已注册；管理员 JWT 跑真实 16 仓待回读时确认 60s 内，超时转 migrate 离线）。
 - [ ] 线上对真实 16 仓跑 `POST /admin/artifacts/check-content`（需管理员 JWT；本轮未持有，待管理员回读时确认 60s 内；超时则转 `cmd/migrate check-content` 离线方式）。匿名调该路由应为 401（路由已注册）。
 
 ## `v0.1.1-beta.3`（候选批）：内容端点流式 / Range / 条件请求

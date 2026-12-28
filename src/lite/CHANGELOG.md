@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [0.1.0-beta.2] - 2026-12-28
+
+### Added
+
+- 作品集封面：图片类作品用内容地址 `<img loading="lazy" decoding="async">` 真实封面；HTML/视频/链接用标题首字（或类型符）+ 按班级 id 哈希的稳定色占位（`role="img"`，可访问名称含作品标题），避免直接拉超大原图与 CLS
+- 作品集筛选与计数：班级/学员两行 chips（`aria-pressed`、键盘可聚焦、横滑），结算行显示结果计数；无筛选结果给「没有符合筛选的作品」+「清除筛选」
+- 空班级：班级压入页无作品时显示「该班作品整理中。」，不再给空网格
+- 统一缺失状态 `DeadOrMissingState`（`dead` / `content_not_found` / `missing_dependency`）：说明原因 + 原始出处 + 重试；详情页内容 404 与无托管地址的作品统一走该组件，不白屏、不伪造可玩
+- 小屏适配：≤430px 作品网格单列；筛选 chips 行 `overflow-x: auto` 不撑破视口
+- 新增 6 个用例（封面/筛选与计数/空班/三类缺失状态/详情 dead 与缺依赖）；全量 **4 files / 18 tests** 通过，`lint`、`build` 绿
+
+### Notes
+
+- `missing_dependency` 目前由本端判定（无托管地址的 HTML 作品），provider `v0.1.1-beta.2` 的 `content_check` 仅管理员可见、不进匿名投影；公开字段对接留作兼容增量。
+
 ## [0.1.0-beta.1] - 2026-12-28
 
 ### Changed

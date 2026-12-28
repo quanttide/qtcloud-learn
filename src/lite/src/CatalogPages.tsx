@@ -54,14 +54,31 @@ function useAsync<T>(loader: (signal: AbortSignal) => Promise<T>, deps: unknown[
   return { data, error, reload }
 }
 
-/** 作品 Tab：默认首页，全部公开作品集清单，按班级分组。 */
+/** 作品 Tab：默认首页，全部公开作品集清单，按班级分组（可按班级/学员筛选与计数）。 */
 export function WorksPage() {
   const { data: works, error, reload } = useAsync(fetchAllWorks, [])
+  const [classFilter, setClassFilter] = useState('')
+  const [learnerFilter, setLearnerFilter] = useState('')
   if (error !== '') return <LoadError message={error} onRetry={reload} />
-  if (!works) return <Loading />
+  if (!works || works.length === 0) return works ? <p className="empty">还没有学员作品。</p> : <Loading />
+
+  const classes = [...new Map(works.map((work) => [work.classId, work.className])).entries()]
+  const learners = [
+    ...new Map(works.map((work) => [work.learnerId, work.learnerName || work.learnerId])).entries(),
+  ].filter(([id]) => id !== '')
+  const filtered = works.filter(
+    (work) =>
+      (!classFilter || work.classId === classFilter) &&
+      (!learnerFilter || work.learnerId === learnerFilter),
+  )
+  const active = classFilter !== '' || learnerFilter !== ''
+  const clearFilters = () => {
+    setClassFilter('')
+    setLearnerFilter('')
+  }
 
   const groups = new Map<string, { name: string; works: Work[] }>()
-  for (const work of works) {
+  for (const work of filtered) {
     const key = work.classId
     if (!groups.has(key)) groups.set(key, { name: work.className, works: [] })
     groups.get(key)!.works.push(work)
@@ -72,17 +89,74 @@ export function WorksPage() {
       <section className="heroCard">
         <p className="eyebrow">量潮学习云 · 作品集</p>
         <h2>学员作品清单</h2>
-        <p className="sub">共 {works.length} 件作品，点开卡片可直接体验；作品内容按请求从课堂仓库加载。</p>
+        <p className="sub">
+          共 {works.length} 件作品{active ? `，当前显示 ${filtered.length} 件` : ''}，点开卡片可直接体验；作品内容按请求从课堂仓库加载。
+        </p>
       </section>
-      {[...groups.entries()].map(([classId, group]) => (
-        <section className="listGroup" key={classId} aria-labelledby={`works-${classId}`}>
-          <div className="groupHead">
-            <h3 id={`works-${classId}`}>{group.name}</h3>
-            <a href={`/classes/${encodeURIComponent(classId)}/`}>班级页 →</a>
-          </div>
-          <WorkGrid works={group.works} />
-        </section>
-      ))}
+      <div className="filters">
+        <div className="filterRow" role="group" aria-label="按班级筛选">
+          <span className="filterLabel">班级</span>
+          <button
+            type="button"
+            className={`chip${classFilter === '' ? ' is-active' : ''}`}
+            aria-pressed={classFilter === ''}
+            onClick={() => setClassFilter('')}
+          >
+            全部
+          </button>
+          {classes.map(([id, name]) => (
+            <button
+              key={id}
+              type="button"
+              className={`chip${classFilter === id ? ' is-active' : ''}`}
+              aria-pressed={classFilter === id}
+              onClick={() => setClassFilter(id)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="filterRow" role="group" aria-label="按学员筛选">
+          <span className="filterLabel">学员</span>
+          <button
+            type="button"
+            className={`chip${learnerFilter === '' ? ' is-active' : ''}`}
+            aria-pressed={learnerFilter === ''}
+            onClick={() => setLearnerFilter('')}
+          >
+            全部
+          </button>
+          {learners.map(([id, name]) => (
+            <button
+              key={id}
+              type="button"
+              className={`chip${learnerFilter === id ? ' is-active' : ''}`}
+              aria-pressed={learnerFilter === id}
+              onClick={() => setLearnerFilter(id)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      {filtered.length === 0 ? (
+        <p className="empty">
+          没有符合筛选的作品{' '}
+          <button type="button" className="tab" onClick={clearFilters}>
+            清除筛选
+          </button>
+        </p>
+      ) : (
+        [...groups.entries()].map(([classId, group]) => (
+          <section className="listGroup" key={classId} aria-labelledby={`works-${classId}`}>
+            <div className="groupHead">
+              <h3 id={`works-${classId}`}>{group.name}</h3>
+              <a href={`/classes/${encodeURIComponent(classId)}/`}>班级页 →</a>
+            </div>
+            <WorkGrid works={group.works} />
+          </section>
+        ))
+      )}
     </div>
   )
 }
@@ -167,7 +241,7 @@ export function ClassDetailPage({ classId }: { classId: string }) {
         {klass?.start && <p className="sub">开课：{klass.start}</p>}
         {klass?.apply && <p className="classApply">{klass.apply}</p>}
       </header>
-      <WorkGrid works={works} />
+      {works.length === 0 ? <p className="empty">该班作品整理中。</p> : <WorkGrid works={works} />}
     </div>
   )
 }

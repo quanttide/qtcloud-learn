@@ -41,17 +41,17 @@ npm run build     # tsc -b + vite build
 
 本地 mock `/portfolios` 验证三 Tab 列表、班级详情、作品详情与回退分支。绿后发 `lite/v0.1.0-beta.1`（`package.json` 版本 + CHANGELOG + tag 一条一推），线上回读 `/works/` 与一件详情。
 
-## `lite/v0.1.0-beta.2`（候选批）：封面 / 空态 / 统一缺失状态
+## `lite/v0.1.0-beta.2`（✅ 已发布）：封面 / 空态 / 统一缺失状态
 
 > 依赖 provider `v0.1.1-beta.2` 的仓内依赖巡检结果（缺失态字段）；封面可先用前端占位，不强依赖 provider `cover_url`。
 
-- [ ] 1. 封面：provider 未提供 `cover_url` 前，HTML 作品用标题首字 + 班级色轻量占位；图片作品用 `<img loading="lazy" decoding="async">` + 固定宽高比容器，避免 Gallery 直接拉超大原图、防止 CLS；未来 provider 提供 `cover_url` 时优先使用。
-- [ ] 2. 筛选与计数：作品集区补班级/学员筛选 chips 与结果计数；空班级显示“该班作品整理中”友好态而非空网格；无搜索结果给复位入口。
-- [ ] 3. 新增 `DeadOrMissingState` 组件，统一三类：`link_status=dead`（原链失效）、`content_not_found`（内容 404）、`missing_dependency`（作品文件不完整，对接 provider beta.2）；给原始出处链接与“重试”，不白屏、不伪造可玩。
-- [ ] 4. 可访问性：占位/封面 alt、对比度、chips 键盘可达、焦点顺序；390px 无横向溢出。
-- [ ] 5. 测试：封面/占位分支、空态与筛选、三类缺失状态渲染与重试回调；`npm test/build` 绿。
+- [x] 1. 封面（`WorkCard.tsx` `WorkCover`）：图片类 `content_kind=image` 且有 `hostedUrl` 用 `<img loading="lazy" decoding="async">` + `aspect-ratio:16/10` 容器；其余 HTML/视频/链接用标题首字（或 `可玩`/`▶`）+ 按 `classId` 哈希稳定色占位（`role="img"`，名称「<标题> 封面占位」）；无 provider `cover_url` 时该路径即默认。
+- [x] 2. 筛选与计数（`CatalogPages.tsx` `WorksPage`）：班级/学员两行 chips（`aria-pressed`、button、横滑），结算行在筛选生效时显示「当前显示 N 件」；无结果给「没有符合筛选的作品」+「清除筛选」；空班级压入页显示「该班作品整理中。」。
+- [x] 3. 新增 `DeadOrMissingState.tsx` + `missingState.ts`：三类 `dead` / `content_not_found` / `missing_dependency`，文案 + 原始出处 + 重试；`PortfolioPage` 内容 404、无托管地址的 HTML、dead 链统一走该组件（帧内失败也带「重试」）；`missing_dependency` 现为本地判定（provider `content_check` 仅管理员字段，公开对接留兼容增量）。
+- [x] 4. 可访问性：封面/占位 `role=img`/`alt`、chips `aria-pressed` 与 `:focus-visible` 焦点环、≤430px 网格单列、chips 行横滑；390px 无横向溢出（样式在 `App.css` 末尾）。
+- [x] 5. 测试：`beta2.test.tsx` 6 例（封面两类分支、筛选/计数/清除、空班、三类缺失态 + 重试回调、详情 dead/缺依赖）；全量 **4 files / 18 tests** 通过、`lint`、`build` 绿。
 
-**beta.2 出口/发布**：默认发 `lite/v0.1.0-beta.2` 并线上真机/移动视口回读；若 provider beta.2 未就绪，缺失依赖态先用本地判定，`missing_dependency` 字段对接作为兼容增量，不阻塞发版。
+**beta.2 出口/发布**：本地门禁绿（4 files / 18 tests、lint、build）→ 发 `lite/v0.1.0-beta.2` 并线上回读。providers beta.2 的 `content_check` 仅管理员字段，缺失依赖态用本地判定，公开字段对接留兼容增量。
 
 ## `lite/v0.1.0-beta.3`（候选批）：视频 Range 与弱网体验
 

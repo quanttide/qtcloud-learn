@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { fetchPortfolio, type Work } from './profile'
 import { fetchContentWithRetry } from './contentFetch'
+import { DeadOrMissingState } from './DeadOrMissingState'
+import { missingKindFromError, missingKindOfWork } from './missingState'
 
 async function fetchResolvedHtml(src: string, signal?: AbortSignal, hops = 0): Promise<{ src: string; text: string }> {
   const resp = await fetchContentWithRetry(src, { signal })
@@ -21,6 +23,12 @@ async function fetchResolvedHtml(src: string, signal?: AbortSignal, hops = 0): P
 function HtmlFrame({ work, src }: { work: Work; src: string }) {
   const [html, setHtml] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => {
+    setError('')
+    setHtml(null)
+    setAttempt((n) => n + 1)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -39,15 +47,20 @@ function HtmlFrame({ work, src }: { work: Work; src: string }) {
         setError(err instanceof Error ? err.message : '加载失败')
       })
     return () => controller.abort()
-  }, [src])
+  }, [src, attempt])
 
   if (error !== '') {
+    const kind = missingKindFromError(error)
+    if (kind) return <DeadOrMissingState kind={kind} url={work.url} onRetry={retry} />
     return (
       <div className="workFrame fallback">
         <p>作品内容加载失败（{error}）</p>
         <a href={work.url} target="_blank" rel="noopener noreferrer">
           打开原始出处 →
-        </a>
+        </a>{' '}
+        <button type="button" className="tab" onClick={retry}>
+          重试
+        </button>
       </div>
     )
   }
@@ -75,6 +88,12 @@ function HtmlFrame({ work, src }: { work: Work; src: string }) {
 function MediaFrame({ work, kind, src }: { work: Work; kind: 'image' | 'video'; src: string }) {
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => {
+    setError('')
+    setUrl('')
+    setAttempt((n) => n + 1)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -96,15 +115,20 @@ function MediaFrame({ work, kind, src }: { work: Work; kind: 'image' | 'video'; 
       controller.abort()
       if (objectUrl !== '') URL.revokeObjectURL(objectUrl)
     }
-  }, [src])
+  }, [src, attempt])
 
   if (error !== '') {
+    const missing = missingKindFromError(error)
+    if (missing) return <DeadOrMissingState kind={missing} url={work.url} onRetry={retry} />
     return (
       <div className="workFrame fallback">
         <p>作品内容加载失败（{error}）</p>
         <a href={work.url} target="_blank" rel="noopener noreferrer">
           打开原始出处 →
-        </a>
+        </a>{' '}
+        <button type="button" className="tab" onClick={retry}>
+          重试
+        </button>
       </div>
     )
   }
@@ -128,16 +152,8 @@ function MediaFrame({ work, kind, src }: { work: Work; kind: 'image' | 'video'; 
 
 function WorkFrame({ work }: { work: Work }) {
   if (!work.hostedUrl) {
-    if (work.linkStatus === 'dead') {
-      return (
-        <div className="workFrame fallback">
-          <p>原托管已失效 · 存档待补</p>
-          <a href={work.url} target="_blank" rel="noopener noreferrer">
-            查看原始出处 →
-          </a>
-        </div>
-      )
-    }
+    const missing = missingKindOfWork(work)
+    if (missing) return <DeadOrMissingState kind={missing} url={work.url} />
     return (
       <div className="workFrame fallback">
         <p>该作品暂未接入量潮内容服务，请前往原始出处查看。</p>
