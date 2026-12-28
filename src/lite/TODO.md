@@ -16,15 +16,19 @@
 
 ---
 
-## `lite/v0.1.0-beta.1`：切公开作品集契约（当前可派发批次，依赖 provider `v0.1.1-beta.1`）
+## `lite/v0.1.0-beta.1`：切公开作品集契约（✅ 已发布并线上回读）
+
+> 发布：tag `lite/v0.1.0-beta.1`（commit `39c3816`），Deploy Lite run `52298520932` success。
+> 线上 bundle `assets/index-CA3_Q0MJ.js` 已生效。网关 `/portfolios` 仍 404（路由未登记），故线上走 404 回退：实测 `/works/` 渲染 17 张作品卡（无错误态），连连看详情元数据 200、内容请求成功、iframe 内游戏主菜单与棋盘 DOM 渲染正常（无白屏/下载条）。
+> 已知非回归项：手机视口 iframe 高度导致开始面板底部裁切、存在嵌套滚动；属既有移动端适配问题，留待后续体验批。
 
 > 目标：列表从“管理员向 `/artifacts` + 前端 join `/learners`”切到 provider beta.1 的公开 `GET /portfolios` 与带学员身份的档案，简化取数、去掉对内部 id 的依赖。
 > **顺序约束**：先确认 provider `v0.1.1-beta.1` 已发布且线上 `/portfolios` 200，再发 lite beta.1；代码保留旧路径回退，避免端点未就绪时白屏。
 
-- [ ] 1. `src/profile.ts`（或新增 `src/services/portfolios.ts`）增加 `listPublicPortfolios(signal?)`：优先 `GET /portfolios`（支持 `class_id`/`learner_slug`），消费已含 `learner_slug/learner_name/class_name` 的公开投影；非 2xx 或 404 回退现有 `fetchAllWorks()`（`/artifacts` + `/learners` join）。
-- [ ] 2. `WorksPage`/`ClassesPage`/`MePage` 统一改用 `listPublicPortfolios`；地址栏与导航只用 slug，移除组件对 `learner-01-*` 内部 id 的直接依赖；`MePage` 本机身份选择保留（真实账号映射属后续，不做）。
-- [ ] 3. 类型收敛：前端 `Work` 与 provider beta.1 投影对齐（`learnerSlug?/learnerName?/className` 等），内部字段（`note/user_id/artifact_refs/proposal_ref/check_detail`）不进前端模型。
-- [ ] 4. 单测：`/portfolios` 200 映射、404/500 回退旧路径、过滤参数拼接、匿名投影无内部字段；新增 `portfolios.test.ts`（或并入既有 profile 测试），保持测试总数只增不减。
+- [x] 1. `src/profile.ts`（或新增 `src/services/portfolios.ts`）增加 `listPublicPortfolios(signal?)`：优先 `GET /portfolios`（支持 `class_id`/`learner_slug`），消费已含 `learner_slug/learner_name/class_name` 的公开投影；非 2xx 或 404 回退现有 `fetchAllWorks()`（`/artifacts` + `/learners` join）。
+- [x] 2. `WorksPage`/`ClassesPage`/`MePage` 统一经 `fetchAllWorks()` 取数（其内部已优先 `listPublicPortfolios` 并回退），地址栏与导航只用 slug，移除组件对 `learner-01-*` 内部 id 的直接依赖；`MePage` 本机身份选择保留（真实账号映射属后续，不做）。
+- [x] 3. 类型收敛：前端 `Work` 与 provider beta.1 投影对齐（`learnerSlug?/learnerName?/className` 等），内部字段（`note/user_id/artifact_refs/proposal_ref/check_detail`）不进前端模型。
+- [x] 4. 单测：`/portfolios` 200 映射、404/500 回退旧路径、过滤参数拼接、匿名投影无内部字段；新增 `portfolios.test.ts`（或并入既有 profile 测试），保持测试总数只增不减。
 
 **beta.1 出口判据**：
 
