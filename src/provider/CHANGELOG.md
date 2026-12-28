@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.1-alpha.9] - 2026-12-28
+
+### Added
+
+- 作品内容端点返回 `Access-Control-Allow-Origin: *`：lite 改为 fetch HTML 后用 iframe `srcdoc` 渲染，绕开 FC 默认域名强制 `attachment`（自定义域名可彻底解除，另行处理）
+
 ## [0.1.1-alpha.8] - 2026-12-28
 
 ### Fixed

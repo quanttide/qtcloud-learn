@@ -44,6 +44,9 @@ func TestArtifactContent_ProxyFromGitea(t *testing.T) {
 	if got := w.Header().Get("Content-Disposition"); got != "inline" {
 		t.Fatalf("content-disposition = %q want inline", got)
 	}
+	if got := w.Header().Get("Access-Control-Allow-Origin"); got != "*" {
+		t.Fatalf("access-control-allow-origin = %q want *", got)
+	}
 	w = request(t, mux, http.MethodGet, "/learners/lijiehan/portfolios/demo-work/content/assets/logo.svg", "")
 	assertStatus(t, w, http.StatusOK)
 	if w.Header().Get("Content-Type") != "image/svg+xml" {

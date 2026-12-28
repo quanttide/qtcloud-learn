@@ -65,6 +65,8 @@ func (h *ArtifactHandler) Content(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	// 显式 inline：FC 函数 URL 对未声明处置方式的响应会补 attachment，浏览器 iframe 会变成下载。
 	w.Header().Set("Content-Disposition", "inline")
+	// lite 需 fetch 作品 HTML 后用 iframe srcdoc 渲染（绕开 FC 默认域名的 attachment），故公开内容允许跨源读取。
+	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
 }
