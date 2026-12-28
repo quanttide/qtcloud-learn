@@ -275,7 +275,7 @@
 | `action` | string | 否 | 入口动作文案 |
 | `artifact_refs` | array | 否 | 办公云作品实体 id 列表，可关联多个；仅管理员可见 |
 | `slug` | string | 否 | 作品公开 URL slug；由 `portfolio-slugs` 迁移写入，供两级作品档案端点寻址；只允许小写字母、数字与连字符（不以连字符开头或结尾），格式非法返回 400 `invalid_slug`；同一 `learner_id` 下唯一，冲突 409 `artifact_slug_conflict` |
-| `hosted_url` | string | 否 | 量潮托管地址（站内路径或 OSS/CDN URL），空表示未固化 |
+| `hosted_url` | string | 否 | 量潮作品内容入口（provider 内容端点 URL，请求时从 Gitea 读取；不是静态快照） |
 | `source_url` | string | 否 | 原始来源地址；写入时为空则复制 `url` 的值，读/迁移缺省回退 `url`；仅管理员可见 |
 | `snapshot_at` | string | 否 | 最近一次快照固化时间（RFC3339），空表示未固化 |
 | `version` | string | 否 | 快照存档版本标签，如 `v1` |
@@ -436,7 +436,7 @@
 
 - `LearnArtifact.content_kind`：可选 `html` / `image` / `video` / `link`，空值兼容旧快照（lite 按 `link` 兜底）；进入公开投影，管理员可写，非法值 400 `invalid_content_kind`。
 - `hosted_url` 固定为可嵌入入口 URL：`html` 为入口页，`image`/`video` 为文件 URL；`version` 用于缓存破坏；`link_status=dead` 或无 `hosted_url` 时 lite 走外链/占位回退。
-- provider 从 Gitea 获取源码并同步：`POST /admin/artifacts/{id}/sync-gitea`（批量同路径）按 `proposal_ref` 读仓库 tree/raw 文件，复制到作品静态 OSS/CDN（`works/<learner-slug>/<work-slug>/<version>/`），写 `hosted_url`/`content_kind`/`version`/`snapshot_at`；不重写源码、不在 FC 内逐文件代理。
+- provider 新增公开内容端点：`GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}` 按 `proposal_ref` 从 Gitea 读仓库 raw 文件并返回 Content-Type；每请求现取、可短缓存，不复制/不落 OSS/CDN；`hosted_url` 指向该端点，`content_kind`/`entry_path` 决定 lite 的渲染方式。
 
 ## 规划中：外链巡检
 

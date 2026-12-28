@@ -27,12 +27,12 @@ qtcloud-learn 服务端（`src/provider/`，Go）。当前版本 `0.1.0`（tag `
 | `GET /admin/artifacts/health` | 新增 handler | 返回死链、未固化（`hosted_url` 空）、未接提案（`proposal_ref` 空）分组清单与计数；需管理员，匿名 401/403 |
 | 迁移子命令 `portfolio-slugs` | `cmd/migrate/main.go`、`internal/migrate/portfolioslug.go` | 默认 dry-run 打印 17 件作品的 slug 建议、初始 `link_status=unknown` 与 `source_url=url` 镜像；`-apply` 幂等写回，已有非空值不覆盖；`-apply` 可写在子命令前后；迁移前备份，且先部署支持新字段的 provider 版本后再迁移 |
 | 路由与网关登记材料 | `cmd/server/router.go` 路由表、`docs/api-references/provider.md` | 新端点在文档「正式章节」与代码一致；给范畴仓 `api-gateway/deploy.sh` 的变更条目含 4 条新路由，并补现有遗漏的 3 条 `PATCH` 路由（跨仓生产变更另发令） |
-| 作品可渲染合同（alpha.6）：`content_kind`（html/image/video/link）、`hosted_url` 入口语义与 `sync-gitea`（从 Gitea 读源码同步到作品静态 OSS/CDN） | `internal/domain/models.go`、`internal/handler/artifact.go`、`internal/gitea`、docs | 公开投影含 `content_kind`；同步幂等、只读 Gitea；旧快照空值兼容；lite 可按 `hosted_url` 渲染 |
+| 作品可渲染合同（alpha.6）：`content_kind`（html/image/video/link）、`hosted_url` 与公开内容端点（请求时从 Gitea 读取 raw 文件返回，不落静态存储） | `internal/domain/models.go`、`internal/handler/artifact.go`、`internal/gitea`、docs | 公开投影含 `content_kind`/`hosted_url`；内容端点 404/路径穿越/Content-Type 测试；不复制快照 |
 
 ### 不做
 
 - 不在 provider 实现 Gitea 提案/评审/发布状态机——只存 `proposal_ref` / `publish_ref` 字符串坐标。
-- 不重写/不执行作品源码；`alpha.6` 起 provider 从 Gitea 只读拉源码并同步到作品静态 OSS/CDN，但不在 provider 进程内逐文件流式代理，也不把作品文件放进 FC 函数盘。
+- 不重写/不执行作品源码，也不把作品当静态资源预复制：作品是网站数据，`alpha.6` 起 provider 按请求从 Gitea 读取 raw 文件并返回，不在函数盘、OSS 或 CDN 另存快照。
 - 不引入多实例共享写/分布式锁：持久化仍是单实例整表快照，巡检任务避免多副本并发写。
 - 不改变 `state` 自由文案语义，不把 `link_status` 与 `state` 或发布授权（`LearnerProfile`）合并。
 - 不删旧 `/artifacts` 端点，不改 Class/Enrollment/Progress 既有字段与状态码。

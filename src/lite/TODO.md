@@ -28,7 +28,7 @@
 
 - [ ] 数据层：作品页/学员页改调 `GET /learners/{learnerSlug}/portfolios/{workSlug}`（失败时回退 `GET /artifacts`），消费 `hosted_url` / `content_kind` / `version` / `link_status`；`slugs.ts` 保留 learner 映射作兼容。
 - [ ] 新增 `WorkFrame` 渲染：`content_kind=html` → iframe（sandbox 降权、无 top navigation）、`image` → 图片/漫画布局、`video` → `<video controls>`；`link` 或 `hosted_url` 空 → 外链卡片；`link_status=dead` → 「原链失效 · 存档待补」。
-- [ ] 不手工拷贝 Gitea 源码：作品内容由 provider `sync-gitea` 同步到作品静态 OSS/CDN，lite 只消费 provider 的 `hosted_url` / `content_kind` / `version`；旧 `public/works/*.jpg` 保留静态兼容。
+- [ ] 不手工拷贝、不预复制作品：作品内容由 provider 公开内容端点按请求从 Gitea 读取；lite 只消费 provider 的 `hosted_url` / `content_kind` / `entry_path`；旧 `public/works/*.jpg` 保留静态兼容。
 - [ ] 真实浏览器验收：至少样板 `lianliankan-onet` 经 provider 档案数据渲染可玩；断第三方域后核心交互可用；移动端 390px 无溢出；匿名只读投影无内部字段。
 - [ ] 前置：API 网关登记 portfolio 路由；provider 生产快照补齐 slug / hosted_url / content_kind（见 provider `0.1.1-alpha.6`）。
 
@@ -51,7 +51,7 @@
 ## `lite/v0.1.1`（标题级，v0.1.0 发布后）
 
 - [ ] 作品页接 provider `GET /learners/{l}/portfolios/{w}` 的 `hosted_url/link_status/snapshot_at/version`，死链自动切存档并显示角标（保留 `?learner=` 与旧链接兼容）。
-- [ ] 第二批作品批量固化与图片/漫画布局；视频走 OSS+CDN。
+- [ ] 第二批作品校验与图片/漫画布局；视频由 provider 内容端点按请求返回（不落 OSS）。
 - [ ] 反馈带接 `proposal_ref`、定稿展示 `publish_ref`（只做引用，不实现流程）。
 - [ ] breaking 项（删除 `?learner=` 兼容层、路由唯一化）另开 `lite/v0.2.0`，不在 `v0.1.x` 执行。
 

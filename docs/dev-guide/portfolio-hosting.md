@@ -41,10 +41,11 @@
 
 ### 2.5 可渲染作品合同（规划，provider `0.1.1-alpha.6`）
 
-- **provider 负责从 Gitea 获取源码**：按 `proposal_ref`（`quanttide-class/<repo>`）用只读机器人账号读仓库 tree 与 raw 文件（`README.md`、`SOURCE.txt` 等元文件除外）；只做同步与内容交付，不重写作品源码。
-- 同步端点：`POST /admin/artifacts/{id}/sync-gitea`（批量 `POST /admin/artifacts/sync-gitea`）把作品入口（`index.html`）/图片/视频文件复制到作品静态 OSS/CDN（`works/<learner-slug>/<work-slug>/<version>/`），写 `hosted_url/content_kind/version/snapshot_at`；幂等、只读 Gitea，不在 provider 进程内逐文件流式代理。
-- `hosted_url` 是 provider 给 lite 的**可嵌入入口 URL**（`html` 为入口页；`image`/`video` 为文件 URL），指向 CDN；`version` 用于缓存破坏；`content_kind`（`html`/`image`/`video`/`link`，空值按 `link` 兜底）决定 lite 的渲染方式。
-- 启用前需补齐生产数据：备份后 `migrate portfolio-slugs -apply`（当前生产快照尚无 slug/link_status）、新建/复用作品静态桶与 CDN（terraform，另发令）、对 16 个仓执行 `sync-gitea`；并登记 API 网关 `GET /learners/{learnerSlug}/portfolios/{workSlug}`（当前线上为网关 I404NF）。`link_status` 由 alpha.5 巡检回写；无 `hosted_url` 或 `dead` 时 lite 显示外链/占位，不伪造可玩快照。
+- **作品是网站数据，不当静态资源预复制**：provider 负责按请求从 Gitea 读取源码并返回内容，不建作品静态 OSS/CDN，也不把文件落函数盘或对象存储。
+- provider 按 `proposal_ref`（`quanttide-class/<repo>`）用只读机器人账号读仓库 tree 与 raw 文件；每请求现取（可短缓存），`README.md`、`SOURCE.txt` 等元文件不通过内容端点暴露。
+- 新增公开内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}`：解析作品 → 定位 Gitea 仓 → 读 `path` 对应 raw 文件并返回正确 Content-Type；默认入口 `index.html`（html）；限制在仓内并防路径穿越；Gitea token 只留服务端。
+- 作品档案投影增加 `hosted_url`（指向 provider 内容端点，如 `.../portfolios/{workSlug}/content/index.html`）、`content_kind`（`html`/`image`/`video`/`link`，空值按 `link` 兜底）与可选 `entry_path`；`content_kind` 决定 lite 的渲染方式（iframe/图片/视频/外链）。
+- 启用前：备份后 `migrate portfolio-slugs -apply`（当前生产快照尚无 slug/link_status）；登记 API 网关作品档案与内容路由（多级路径若不支持，`hosted_url` 走 provider 直连域名）；`link_status` 由 alpha.5 巡检回写。无托管内容（如 #01/#08）或 `dead` 时 lite 走外链/占位，不伪造可玩。
 
 ## 3. 目标信息架构：两级稳定 URL
 
@@ -70,25 +71,24 @@
 自上而下：
 
 1. 标题、作者（链回学员页）、班级、状态、存档版本与日期、原始出处。
-2. **可玩/可看主体**：优先量潮托管版本（站内 `/works/...` 或 OSS/CDN URL），用响应式 `iframe`（游戏）或图片/视频元素；未固化时回退外链并明确提示「托管于第三方，可能失效」。
+2. **可玩/可看主体**：优先 provider 内容端点（`/learners/<slug>/portfolios/<slug>/content/...`，请求时从 Gitea 读取，不是静态快照），用响应式 `iframe`（游戏）或图片/视频元素；无内容时回退外链并明确提示「托管于第三方，可能失效」。
 3. 作品说明 `note`。
 4. 反馈与迭代带：公开页先放置反馈占位（「即将接入」）；`proposal_ref`（Gitea）与 `publish_ref`（GitHub）在 `0.1.1` 仅管理员可见，公开链接是否下发留后续版本另行设计。
 5. 不把反馈/提案状态机做进学习云：学习云只存引用坐标。
 
-## 4. 作品托管分层
+## 4. 作品内容交付（按请求从 Gitea 读取，不静态化）
 
-| 介质 | 适合 | 位置 | 发布方式 |
+| 类型 | 交付方式 | 位置 | 说明 |
 | :-- | :-- | :-- | :-- |
-| 静态小游戏（单/少文件 HTML/JS/CSS）、漫画图片 | 体积小、随站点版本走 | `src/lite/public/works/<learner-slug>/<work-slug>/`，构建后位于 `/works/...` | 随 `lite/*` tag 部署 |
-| 视频、大量素材、构建产物 | 体积大、不适合进 git/站点桶 | 独立 OSS 前缀 `works/<learner-slug>/<work-slug>/` + CDN | 上传脚本/管理端点，artifact 记录对象键与 URL |
-| 无法完整镜像的动态作品 | 依赖后端/鉴权 | 保留外链 + 健康巡检 + 状态提示 | 不做固化承诺 |
+| HTML 小游戏、图片、视频 | provider 公开内容端点按请求从 Gitea raw 读文件并返回正确 Content-Type | `/learners/<slug>/portfolios/<slug>/content/<path...>` | 不复制到 `lite/public/works`，也不落 OSS/CDN；Gitea token 只留服务端 |
+| 无内容/已失效/仅外链 | 保留外链 + 健康巡检 + 状态提示 | `url` / `source_url` | 不伪造可玩快照 |
 
-固化要求：
+验收与安全要求：
 
 - 以**可玩**为验收标准：真实浏览器打开、核心交互点一遍，不能只凭 `curl 200` 判定成功。
-- 镜像时移除/隔离第三方分析脚本与 `sharecode` 前端校验；把引用的境外 CDN 依赖（如 jsdelivr）下载到本地或替换为可用源，避免国内运行时挂掉。
-- 保留 `source_url`、抓取时间 `snapshot_at`、版本 `version` 与作者署名；固化是存档不是版权转移，公开发布与复用需授权记录（第 8 节）。
-- 已失效的「串串摊复刻版」若无法从第三方取回，尝试从浏览器缓存/学员源工程/同名自有版本恢复；无法恢复时作品页展示「原托管已失效，存档待补」，不伪造可玩快照。
+- 内容端点只按 `proposal_ref` 定位仓、限制在仓内并防路径穿越；`README.md`、`SOURCE.txt` 等元文件不通过内容端点暴露；可短 TTL 缓存，不落持久存储。
+- 保留 `source_url`、抓取时间 `snapshot_at`、版本 `version` 与作者署名；作品索引与公开展示需授权记录（第 8 节）。
+- 已失效的「串串摊复刻版」等无内容作品，作品页展示「原托管已失效，存档待补」，不伪造可玩快照。
 
 ## 5. Provider 目标增量（规划，未实现）
 
@@ -149,7 +149,7 @@ lite 体量小，可在 `main.tsx`/`App` 用一个 `parseRoute(location.pathname
 1. **本地一件打样（不改线上）**：选 `lianliankan-onet`，在 `src/lite/public/works/lijiehan/lianliankan-onet/` 固化快照；实现 `parseRoute` + slug 映射 + 学员页/作品页最小渲染；`npm run build && npm test`，浏览器实测深链刷新与游戏可玩。
 2. **slug 契约与迁移（已拍板）**：使用 provider 本地扩展模型（不动 toolkit）；`Learner.slug` + 存量派生，`portfolio-slugs` 子命令按 17 件显式 slug 对照表补作品 slug 与初始 `link_status=unknown`，默认 dry-run。
 3. **provider 托管增量**：托管字段、两级 slug 公开端点、archive/check-links/health 管理端点与巡检；补 Go 测试与 `api-references/provider.md`。
-4. **批量固化**：按作品逐个浏览器验收，小游戏/图片进 `public/works/`，视频走 OSS；死链作品标注状态与恢复情况。
+4. **批量接入**：按作品逐个浏览器验收，作品内容一律由 provider 内容端点按请求从 Gitea 读取（不复制到 `public/works/`/OSS）；死链作品标注状态与恢复情况。
 5. **部署**：先 terraform 加 SPA fallback，再打 `lite/*` 发布前端；provider 打 `provider/*` 走 CI 发版（参考 qtcloud-gitea 的 tag → CI → apply 模式与本仓 `deploy-provider.yml`）。
 6. **运营闭环**：外链巡检定期运行（provider 定时任务或外部计划调用 check-links），死链/未固化进入教师运营视图。
 

@@ -53,13 +53,13 @@
 
 ## `0.1.1-alpha.6`（标题级，作品可渲染合同）
 
-- [ ] `LearnArtifact` 增可选 `content_kind`：`html` / `image` / `video` / `link`（空值兼容旧快照，lite 按 `link` 兜底）；进入公开投影，管理员可写，非法值 400 `invalid_content_kind`。
+- [ ] `LearnArtifact` 增可选 `content_kind`：`html` / `image` / `video` / `link`（空值兼容旧快照，lite 按 `link` 兜底）与可选 `entry_path`；进入公开投影，管理员可写，非法值 400 `invalid_content_kind`。
 - [ ] `internal/gitea` 扩展只读源码能力：读仓库 tree（`GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1`）与 raw 文件；按 `proposal_ref` 找仓，排除 `README.md`/`SOURCE.txt`，入口识别 `index.html`/图片/视频。
-- [ ] 管理员同步端点 `POST /admin/artifacts/{id}/sync-gitea`（批量 `POST /admin/artifacts/sync-gitea`）：从 Gitea 只读拉源码，写入作品静态 OSS/CDN（`works/<learner-slug>/<work-slug>/<version>/`），写 `hosted_url`/`content_kind`/`version`/`snapshot_at`；幂等；不在 FC 内逐文件流式代理、不重写作品源码。
-- [ ] 固定 `hosted_url` 语义：可嵌入入口 URL（`html` 为入口页；`image`/`video` 为文件 URL；`version` 用于缓存破坏）；`archive` 可选接收 `content_kind`；公开投影含 `content_kind`。
-- [ ] 数据补齐（运维动作，另发令）：先备份 → `migrate portfolio-slugs -apply`（补 17 条 `slug`/`link_status`/`source_url`）→ 新建/复用作品静态桶与 CDN → 对 16 仓执行 `sync-gitea` → `link_status` 由 alpha.5 巡检回写；出版 `hosted_url` 用 CDN URL。
-- [ ] 前置（跨仓，见 rc.1）：API 网关登记 `GET /learners/{learnerSlug}/portfolios/{workSlug}` 及首轮管理端点；未登记时线上仍 `I404NF`。
-- [ ] 文档与测试：API 参考、portfolio-hosting 补 content_kind/hosted_url/sync-gitea 合同；测试覆盖公开投影、非法值与同步幂等。
+- [ ] 新增公开内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}`：每请求从 Gitea 现取 raw 文件，返回正确 Content-Type；默认入口 `index.html`；限制在作品仓内并防路径穿越；可加短 TTL 缓存；**不落 OSS/CDN/函数盘**，不重写作品源码。
+- [ ] 作品档案投影回 `hosted_url`（指向内容端点）与 `content_kind`/`entry_path`；`archive` 保留为外部快照坐标登记，不承担 Gitea 作品内容托管。
+- [ ] 数据补齐（另发令）：先备份 → `migrate portfolio-slugs -apply`；`link_status` 由 alpha.5 巡检回写。
+- [ ] 前置（跨仓，见 rc.1）：API 网关登记作品档案与内容路由（多级内容路径若不支持，`hosted_url` 走 provider 直连域名）；未登记时线上仍 `I404NF`。
+- [ ] 文档与测试：API 参考、portfolio-hosting 补 content_kind/hosted_url/内容端点合同；测试覆盖 404、路径穿越、Content-Type 与缓存头。
 
 ## `0.1.1-rc.1` / `0.1.1`（标题级）
 

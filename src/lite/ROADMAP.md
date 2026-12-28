@@ -36,8 +36,8 @@ qtcloud-learn 公开只读档案站（`src/lite/`，React + Vite，部署 `lite.
 ## v0.1.1（规划，兼容增量）：托管作品页接 provider 托管能力
 
 - 前置：provider 发布 `content_kind`（html/image/video/link）与 `hosted_url` 入口语义（`0.1.1-alpha.6`），且 API 网关登记 `GET /learners/{l}/portfolios/{w}`；未就绪前仅沿用 `public/works/` 静态样板。
-- 作品页从 `GET /learners/{l}/portfolios/{w}` 读 `hosted_url/content_kind/link_status/snapshot_at/version`，`content_kind` 决定 iframe/图片/视频渲染，死链自动切存档并显示状态角标；内容由 provider `sync-gitea` 从 Gitea 同步到作品静态 OSS/CDN，lite 不手工拷贝。
-- 第二批作品批量固化（每件独立验收组）；图片/漫画用画廊布局；视频走 OSS+CDN。
+- 作品页从 `GET /learners/{l}/portfolios/{w}` 读 `hosted_url/content_kind/link_status/snapshot_at/version`，`content_kind` 决定 iframe/图片/视频渲染，死链自动切存档并显示状态角标；内容由 provider 公开内容端点按请求从 Gitea 读取，lite 不拷贝、不预复制。
+- 第二批作品校验（每件独立验收组）；图片/漫画用画廊布局；视频由 provider 内容端点按请求返回（不落 OSS）。
 - 反馈带接 `proposal_ref`（Gitea 外链/提案），定稿展示 `publish_ref`（GitHub），仍不在 lite 内实现流程。
 - 运营健康视图不在 lite（归 studio），lite 只呈现面向观众的状态。
 

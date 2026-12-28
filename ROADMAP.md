@@ -34,9 +34,9 @@
 | :-- | :-- | :-- | :-- |
 | `lite/v0.1.0-alpha.7` → `lite/v0.1.0` | 两级路由 + 一件作品本地样板 → 首个正式 lite | lite | `/learners/<slug>/portfolios/<slug>/` 深链刷新 200，样板作品浏览器实测可玩，`npm test/build` 绿 |
 | `provider/v0.1.1-alpha.1..N` → `provider/v0.1.1` | 托管字段（全部可选新增）、两级 slug 公开端点、archive/check-links/health、巡检迁移；不删改既有契约 | provider | 17 件作品有 slug 与健康状态；死链被标 `dead`；新端点有契约测试与线上验收，旧 `/artifacts` 行为不变 |
-| `provider/v0.1.1-alpha.6` + `lite/v0.1.0-alpha.8` | 作品可渲染合同（`content_kind` + `hosted_url`）与 provider 从 Gitea 同步源码 | provider + lite + infra | provider `sync-gitea` 把 16 仓同步到作品静态 OSS/CDN 并写 `hosted_url/content_kind`；lite 用 `hosted_url` 嵌入 html/image/video，空/死链有回退 |
+| `provider/v0.1.1-alpha.6` + `lite/v0.1.0-alpha.8` | 作品可渲染合同（`content_kind` + `hosted_url`）与 provider 按请求从 Gitea 读取内容 | provider + lite + infra | provider 新增内容端点（`/learners/{l}/portfolios/{w}/content/{path...}`）按请求读 Gitea raw 返回；lite 用 `hosted_url` 嵌入 html/image/video，空/死链有回退 |
 | `lite/v0.1.1`（`lite/v0.1.0` 发布之后） | 作品页接托管端点、快照内嵌、健康角标、反馈/提案引用；保留 `?learner=` 旧入口兼容 | lite | 死链作品展示量潮存档而非 404；作品页稳定 URL 可分享，旧链接不失效 |
-| 紧随其后 | CDN/OSS 深链 fallback（terraform）、作品批量固化、OSS 视频/大文件 | infra + lite + provider | 嵌套 URL 经 `lite.learn.cloud.quanttide.com` 刷新不 404；至少 1 件视频走 OSS |
+| 紧随其后 | 作品内容端点缓存与视频流式优化（作品内容仍按请求从 Gitea 读，不静态化） | provider + lite | 嵌套 URL 经 `lite.learn.cloud.quanttide.com` 刷新不 404；视频经 provider 内容端点可播放 |
 
 > 版本号说明（按 2026-12-28 策略重排）：provider `0.1.0` 已发布，托管能力全部是可选字段与新增端点，属兼容增量，落在 **`v0.1.1`**（范围大时兼容增量可顺延 `v0.1.2`，不跳 minor）；lite 首个正式版 `lite/v0.1.0`（`alpha.7..N → beta → rc`）承载两级路由与样板，对接托管字段、批量固化等兼容增强放 **`lite/v0.1.1`**；studio 历史 `studio/v0.1.1` tag 已占用，兼容的成果托管视图建议 **`v0.1.2`**；cli `0.0.1` 未发布，只读核心作为首个 **`v0.1.0`**，依赖 provider 管理端点的巡检命令放 **`v0.1.1`**。只有真正的破坏性收口（见下「v0.2.0 破坏性变更边界」）才进各端 `v0.2.0`。
 
@@ -61,7 +61,7 @@
 1. **版本号归用户**：ROADMAP/TODO 只做计划与建议号；不自行改版本字段、不打 tag、不触发生产部署。预发布 tag 会触发真实部署，半成品不上生产。
 2. **规划不等于现状**：未合入 `router.go` 的端点、未发布的页面，在 API 参考与用户文档中保持「规划中」标注；每份 ROADMAP 的「当前版本」只认磁盘字段与 git tag。
 3. **环境与数据隔离**：不同环境（prod/staging/dev）的 RDS、NAS、OSS、RAM 物理隔离；同环境多服务共享 RDS 实例时用独立 database + 最小权限账号；NAS 一环境一独占文件系统，挂载点用 `/mnt/qtcloud-learn` 这类单前缀，不堆重复目录层。
-4. **存储分工**：关系/状态进 RDS，Git/大文件 POSIX 场景进 NAS，静态作品与备份/中继进 OSS+CDN；学员作品公开需授权，真实学员姓名等个人信息不随意进公开仓。
+4. **存储分工**：关系/状态进 RDS，Git/POSIX 场景进 NAS，静态站点资产与备份/中继进 OSS+CDN；作品是网站数据，按请求从 Gitea 读取，不复制进 OSS+CDN；学员作品公开需授权，真实学员姓名等个人信息不随意进公开仓。
 5. **领域边界**：学习云不实现提案/裁决/发布状态机，只存 `proposal_ref` / `publish_ref`；课程内容归课程云。
 6. **每个阶段可独立验收**：一段只装一个能跑通、能判验的能力面；存储迁移、契约扩展、发版、`terraform apply` 分开提交与确认。
 
