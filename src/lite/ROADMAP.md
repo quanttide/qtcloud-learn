@@ -1,6 +1,6 @@
 # lite ROADMAP
 
-qtcloud-learn 公开只读作品集站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前版本 `0.1.0-alpha.13`（无 `lite/v0.1.0` 正式 tag）：微信式底部三 Tab——**班级**、**作品**（默认首页，全部作品集清单）、**我的**（本机选择学员身份，学员账号未开通前不做登录）；学员档案与作品详情是压入页。作品内容调用 provider 公开端点并按请求从 Gitea 读取，不做静态作品快照。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
+qtcloud-learn 公开只读作品集站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前版本 `0.1.0-alpha.14`（无 `lite/v0.1.0` 正式 tag）：微信式底部三 Tab——**班级**、**作品**（默认首页，全部作品集清单）、**我的**（本机选择学员身份，学员账号未开通前不做登录）；学员档案与作品详情是压入页。作品内容调用 provider 公开端点并按请求从 Gitea 读取，不做静态作品快照。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
 
 ## v0.1.0（建议）：两级公开档案 + 样板作品托管
 

@@ -87,6 +87,25 @@ export function WorksPage() {
   )
 }
 
+const COURSE_CLASS_NAMES: Record<string, string> = {
+  'vibe-creating': 'AI创意班',
+  'vibe-working': 'AI办公班',
+  'vibe-coding': 'AI编程班',
+  'vibe-writing': 'AI写作班',
+  'production-internship': '生产实习班',
+}
+
+/**
+ * 班级展示名：/classes 的 name 当前是期次“首期”，不是班级业务名。
+ * 优先用作品快照里的 class_name；没有作品的班按课程代码映射，最后退回期次名。
+ */
+function classNameFor(klass: ClassInfo, works: Work[]): string {
+  const fromWorks = works.find((work) => work.classId === klass.id)?.className
+  if (fromWorks && fromWorks !== klass.name) return fromWorks
+  if (klass.course && COURSE_CLASS_NAMES[klass.course]) return COURSE_CLASS_NAMES[klass.course]
+  return klass.name
+}
+
 /** 班级 Tab：班级列表 + 每班作品数。 */
 export function ClassesPage() {
   const classesState = useAsync<ClassInfo[]>(fetchClasses, [])
@@ -99,8 +118,10 @@ export function ClassesPage() {
   if (error) return <LoadError message={error} onRetry={retry} />
   if (!classesState.data || !worksState.data) return <Loading />
 
+  const classes = classesState.data
+  const works = worksState.data
   const counts = new Map<string, number>()
-  for (const work of worksState.data) counts.set(work.classId, (counts.get(work.classId) ?? 0) + 1)
+  for (const work of works) counts.set(work.classId, (counts.get(work.classId) ?? 0) + 1)
 
   return (
     <div className="tabPage">
@@ -109,10 +130,10 @@ export function ClassesPage() {
         <h2>选择班级看作品</h2>
       </section>
       <div className="classList">
-        {classesState.data.map((klass) => (
+        {classes.map((klass) => (
           <a className="classCard" key={klass.id} href={`/classes/${encodeURIComponent(klass.id)}/`}>
             <div>
-              <h3>{klass.name}</h3>
+              <h3>{classNameFor(klass, works)}</h3>
               <p>{klass.start ? `开课：${klass.start}` : '班级信息以课堂安排为准'}</p>
             </div>
             <span className="countPill">{counts.get(klass.id) ?? 0} 件作品</span>
@@ -142,7 +163,7 @@ export function ClassDetailPage({ classId }: { classId: string }) {
     <div className="pushPage">
       <a className="backLink" href="/classes/">← 班级</a>
       <header className="pushHeader">
-        <h1>{klass?.name ?? classId}</h1>
+        <h1>{klass ? classNameFor(klass, works) : classId}</h1>
         {klass?.start && <p className="sub">开课：{klass.start}</p>}
         {klass?.apply && <p className="classApply">{klass.apply}</p>}
       </header>

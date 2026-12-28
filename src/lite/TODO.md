@@ -6,7 +6,7 @@
 
 ## 当前基线
 
-- `package.json` version `0.1.0-alpha.13`；最新 tag `lite/v0.1.0-alpha.13`。
+- `package.json` version `0.1.0-alpha.14`；最新 tag `lite/v0.1.0-alpha.14`。
 - 主入口已是微信式三 Tab：`/works` 作品集清单（默认 `/`）、`/classes` 班级列表与 `/classes/<id>/`、`/me` 本机学员身份；学员档案与作品详情为压入页。
 
 ---
