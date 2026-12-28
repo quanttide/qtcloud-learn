@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.1.0-beta.1] - 2026-12-28
+
+### Changed
+
+- 作品清单数据层优先使用 provider beta.1 的公开 `GET /portfolios`（响应自带 `learner_slug`/`learner_name`、裁剪内部字段），不再强制 `/artifacts` + `/learners` 二次 join
+- `fetchAllWorks` 在 `/portfolios` 返回 404（网关未登记或 provider 尚旧）时自动回退旧 `/artifacts` + `/learners` 链路；500 等其他错误不静默回退，避免掩盖真实故障
+
+### Added
+
+- 新增 `listPublicPortfolios({classId, learnerSlug, signal})` 与 `profile.test.ts`（6 个用例：映射、过滤参数、200 直连、404 回退、500 抛错）
+
 ## [0.1.0-alpha.15] - 2026-12-28
 
 ### Fixed

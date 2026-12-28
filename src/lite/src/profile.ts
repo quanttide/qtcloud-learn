@@ -73,7 +73,7 @@ interface ApiArtifact {
   class_id: string
   class_name?: string
   title: string
-  note: string
+  note?: string
   state: string
   url: string
   action?: string
@@ -82,7 +82,12 @@ interface ApiArtifact {
   content_kind?: string
   entry_path?: string
   link_status?: string
+  learner_slug?: string
+  learner_name?: string
 }
+
+/** `/portfolios` 与两级档案的公开投影：字段同 ApiArtifact，但不含 note（服务端已裁剪）。 */
+type ApiPortfolio = Omit<ApiArtifact, 'note'>
 
 /** 学习云 API 基址：默认走线上网关，可用 VITE_QTCLOUD_LEARN_API_BASE_URL 覆盖 */
 export function learnApiBase(): string {
@@ -101,10 +106,13 @@ async function getJSON<T>(url: string, what: string, signal?: AbortSignal): Prom
 
 function workFromApi(artifact: ApiArtifact, learners: ApiLearner[] = []): Work {
   const learner = learners.find((item) => item.id === artifact.learner_id)
+  // 新公开投影（/portfolios、两级档案）自带 learner_slug/name；旧 /artifacts 靠 learners join。
+  const learnerSlug = artifact.learner_slug ?? learner?.slug
+  const learnerName = artifact.learner_name ?? learner?.name
   return {
     id: artifact.id,
     title: artifact.title,
-    note: artifact.note,
+    note: artifact.note ?? '',
     state: artifact.state,
     className: artifact.class_name ?? artifact.class_id,
     classId: artifact.class_id,
@@ -116,8 +124,8 @@ function workFromApi(artifact: ApiArtifact, learners: ApiLearner[] = []): Work {
     ...(artifact.content_kind ? { contentKind: artifact.content_kind } : {}),
     ...(artifact.entry_path ? { entryPath: artifact.entry_path } : {}),
     ...(artifact.link_status ? { linkStatus: artifact.link_status } : {}),
-    ...(learner?.slug ? { learnerSlug: learner.slug } : {}),
-    ...(learner?.name ? { learnerName: learner.name } : {}),
+    ...(learnerSlug ? { learnerSlug } : {}),
+    ...(learnerName ? { learnerName } : {}),
   }
 }
 
@@ -146,12 +154,44 @@ export async function fetchClasses(signal?: AbortSignal): Promise<ClassInfo[]> {
   }))
 }
 
+/**
+ * 取公开作品集清单（provider beta.1+ 的 `GET /portfolios`）。
+ * 响应已含 learner_slug/learner_name 且裁剪内部字段；可选 classId/learnerSlug 过滤。
+ * 端点不存在（旧 provider/网关未登记）或请求失败时由调用方决定是否回退。
+ */
+export async function listPublicPortfolios(
+  opts: { classId?: string; learnerSlug?: string; signal?: AbortSignal } = {},
+): Promise<Work[]> {
+  const params = new URLSearchParams()
+  if (opts.classId) params.set('class_id', opts.classId)
+  if (opts.learnerSlug) params.set('learner_slug', opts.learnerSlug)
+  const qs = params.toString()
+  const rows = await getJSON<ApiPortfolio[]>(
+    `${learnApiBase()}/portfolios${qs ? `?${qs}` : ''}`,
+    '作品集',
+    opts.signal,
+  )
+  return rows.map((row) => workFromApi(row))
+}
+
+/**
+ * 全部作品：优先用干净的公开 `/portfolios`（无需再拉 /learners join）；
+ * 若该端点不可用（404，网关未登记或 provider 尚旧），回退 `/artifacts` + `/learners` join，
+ * 保证生产网关路由补齐前页面不空白。
+ */
 export async function fetchAllWorks(signal?: AbortSignal): Promise<Work[]> {
-  const [artifacts, learners] = await Promise.all([
-    getJSON<ApiArtifact[]>(`${learnApiBase()}/artifacts`, '作品', signal),
-    getJSON<ApiLearner[]>(`${learnApiBase()}/learners`, '学习者', signal),
-  ])
-  return artifacts.map((artifact) => workFromApi(artifact, learners))
+  try {
+    return await listPublicPortfolios({ signal })
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('HTTP 404')) {
+      const [artifacts, learners] = await Promise.all([
+        getJSON<ApiArtifact[]>(`${learnApiBase()}/artifacts`, '作品', signal),
+        getJSON<ApiLearner[]>(`${learnApiBase()}/learners`, '学习者', signal),
+      ])
+      return artifacts.map((artifact) => workFromApi(artifact, learners))
+    }
+    throw err
+  }
 }
 
 /**
