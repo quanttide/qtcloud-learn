@@ -8,9 +8,8 @@
 
 ## 当前基线
 
-- 已发布 `provider/v0.1.0`（2026-12-22）、`provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）与 `provider/v0.1.1-alpha.2`（2026-12-28，slug 唯一性/格式校验与 `source_url` 双写回退）。
+- 已发布 `provider/v0.1.0`（2026-12-22）、`provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）、`provider/v0.1.1-alpha.2`（2026-12-28，slug 唯一性/格式校验与 `source_url` 双写回退）与 `provider/v0.1.1-alpha.3`（2026-12-28，archive/health 管理端点）。
 - 当前路由 27 条，测试文件 17 个；持久化 file/OSS 整表快照。
-- 当前工作区 `0.1.1-alpha.3` 已实现（未发版）：`POST /admin/artifacts/{id}/archive` 与 `GET /admin/artifacts/health`。
 - 托管方案正本：`docs/dev-guide/portfolio-hosting.md`（第 5、7 节）。
 
 ---
@@ -33,7 +32,7 @@
 - [x] 作品 slug 唯一性守卫：同一 learner 下冲突返回 409 `artifact_slug_conflict`，在 `LearnArtifactStore` 创建/更新锁内校验（覆盖 PATCH 修改 `learner_id` 的边界）；补 slug 格式校验（小写字母/数字/连字符，非法 400 `invalid_slug`）。
 - [x] 旧 `url` 与新 `source_url` 的兼容：创建/更新时 `source_url` 为空则复制 `url`；读/巡检缺省回退 `url`；`portfolio-slugs` 迁移补 `source_url=url`（已有非空值不覆盖）；`url` 继续保持必填。
 
-## `0.1.1-alpha.3`（已实现，未发版）
+## `0.1.1-alpha.3`（已发布 `provider/v0.1.1-alpha.3`）
 
 - [x] `POST /admin/artifacts/{id}/archive` 坐标登记：请求体仅接受 `hosted_url`（必填）与 `version`（可选，省略保留原值），`snapshot_at` 服务端写入 UTC RFC3339；不做真实抓取、不改 `link_status`；缺 `hosted_url` 400 `hosted_url_required`，未知字段/非法 JSON 400 `invalid_body`，作品不存在 404 `artifact_not_found`；成功 200 返回全量模型。
 - [x] `GET /admin/artifacts/health` 分组台账：`total` 与 `dead`（`link_status=dead`，不区分大小写）/`unfixed`（`hosted_url` 空）/`no_proposal`（`proposal_ref` 空）的 `{count, items}`，items 为按 id 升序的全量作品模型；同一作品可属于多组。
