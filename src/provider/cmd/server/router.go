@@ -77,6 +77,10 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("PATCH /artifacts/{id}", artifacth.Update)
 	mux.HandleFunc("DELETE /artifacts/{id}", artifacth.Delete)
 
+	// 作品托管管理员动作与台账
+	mux.HandleFunc("POST /admin/artifacts/{id}/archive", artifacth.Archive)
+	mux.HandleFunc("GET /admin/artifacts/health", artifacth.Health)
+
 	// 健康检查
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)

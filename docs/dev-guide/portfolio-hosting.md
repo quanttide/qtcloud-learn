@@ -1,6 +1,6 @@
 # 作品托管与公开档案（Portfolio Hosting）
 
-状态：**方案设计 + provider `0.1.1-alpha.1` 实现（2026-12-28）**。provider 侧已实现托管字段、两级 slug 作品档案端点与 slug 迁移（model 落点为 provider 本地扩展，不改 toolkit）；lite 两级路由、管理端点与巡检仍待实现。文中「现状」一节描述线上已存在的事实，「目标设计」不得在实现前当作既有接口使用。
+状态：**方案设计 + provider `0.1.1-alpha.1`/`alpha.2`/`alpha.3` 实现（2026-12-28）**。provider 侧已实现托管字段、两级 slug 作品档案端点、slug 迁移、slug 唯一性/格式校验与 `source_url` 双写，以及 archive/health 管理端点（model 落点为 provider 本地扩展，不改 toolkit）；lite 两级路由与 check-links 外链巡检仍待实现。文中「现状」一节描述线上已存在的事实，「目标设计」不得在实现前当作既有接口使用。
 
 ## 1. 背景与问题
 

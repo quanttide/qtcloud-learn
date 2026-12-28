@@ -40,6 +40,7 @@
 - 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限报名本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
 - 学生作品：`GET /artifacts`、`GET /artifacts/{id}` 公开只读，列表支持按学员或班级筛选；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；写接口需管理员。
+- 作品托管管理：`POST /admin/artifacts/{id}/archive` 管理员登记快照坐标；`GET /admin/artifacts/health` 管理员读取托管健康台账。
 - 健康检查：`GET /healthz`。
 
 ## 班级
@@ -322,6 +323,31 @@
 
 管理员删除作品。成功返回 204；不存在返回 404 `artifact_not_found`。
 
+### POST /admin/artifacts/{id}/archive
+
+管理员登记一次快照坐标。未登录 401 `authorization_required`；非管理员 403 `admin_required`。请求体只接受 `hosted_url`（必填）与 `version`（可选），未知字段按 `invalid_body` 拒绝：
+
+```json
+{"hosted_url": "/works/lijiehan/lianliankan-onet/", "version": "v1"}
+```
+
+`hosted_url` 为空或缺省返回 400 `hosted_url_required`；`version` 省略时保留原值；`snapshot_at` 由服务端写入当前 UTC RFC3339 时间。本期不抓取或托管快照内容，也不改变 `link_status`。作品不存在返回 404 `artifact_not_found`；成功返回 200 与更新后的作品全量模型。
+
+相关错误码：`authorization_required`、`admin_required`、`invalid_body`、`hosted_url_required`、`artifact_not_found`、`artifact_not_saved`。
+
+### GET /admin/artifacts/health
+
+管理员读取托管健康台账。未登录 401 `authorization_required`；非管理员 403 `admin_required`。按作品 `id` 升序分组返回全量作品模型与计数：`dead`（`link_status` 为 `dead`，不区分大小写）、`unfixed`（`hosted_url` 为空）、`no_proposal`（`proposal_ref` 为空）；同一作品可同时出现在多个分组。
+
+```json
+{
+  "total": 17,
+  "dead": {"count": 1, "items": []},
+  "unfixed": {"count": 10, "items": []},
+  "no_proposal": {"count": 17, "items": []}
+}
+```
+
 ### GET /learners/{learnerSlug}/portfolios/{workSlug}
 
 公开。按学员公开 slug（`Learner.slug` 或存量 `learner-<序号>-<slug>` 派生值）与作品公开 slug 读取单件作品档案。学员 slug 未知或传入内部 id 返回 404 `learner_not_found`；作品 slug 不存在或不属于该学员返回 404 `portfolio_not_found`。
@@ -370,15 +396,13 @@
 
 存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）、初始 `link_status=unknown` 与 `source_url=url` 镜像（已有非空值不覆盖；字段为空或旧快照安全兼容），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
 
-## 规划中：管理员托管动作与外链巡检
+## 规划中：外链巡检
 
-> `0.1.1-alpha.1` 已实现托管字段、`GET /learners/{learnerSlug}/portfolios/{workSlug}` 与 `portfolio-slugs` 迁移（见上文正式章节）。下列管理员端点尚未在 provider 实现，属于后续 `0.1.1` beta/rc 规划，代码路由合入前**不可调用**；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准。
+> `0.1.1-alpha.1` 已实现托管字段、`GET /learners/{learnerSlug}/portfolios/{workSlug}` 与 `portfolio-slugs` 迁移，`0.1.1-alpha.2` 已实现 slug 唯一性/格式校验与 `source_url` 双写回退，`0.1.1-alpha.3` 已实现 `POST /admin/artifacts/{id}/archive` 与 `GET /admin/artifacts/health`（见上文正式章节）。下列巡检端点尚未在 provider 实现，属于后续 `0.1.1` alpha.4/rc 规划，代码路由合入前**不可调用**；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准。
 
 计划端点：
 
-- `POST /admin/artifacts/{id}/archive` — 管理员，登记快照坐标（`hosted_url` 至少必填，`version` 可选，`snapshot_at` 服务端写入；本期不抓取快照）。
 - `POST /admin/artifacts/check-links` — 管理员，批量探测 `source_url`（缺省回退 `url`）并回写 `link_status / last_checked_at / check_detail`；按 60 秒预算限制超时/并发，相对 URL 跳过并标记 `unknown`，SSRF 防护，进程内防重入 409 `check_links_in_progress`。
-- `GET /admin/artifacts/health` — 管理员，托管台账：死链、未固化（`hosted_url` 空）、未接提案（`proposal_ref` 空）的作品分组与计数。
 
 约束：`link_status` 是系统探测的技术状态，与自由文案 `state`、发布授权（规划的 `LearnerProfile`）正交；新增字段对旧 JSON/OSS 快照以零值兼容，并通过 `cmd/migrate` 幂等补字段。
 

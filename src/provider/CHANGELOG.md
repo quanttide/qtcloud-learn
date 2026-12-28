@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- `POST /admin/artifacts/{id}/archive` 管理员登记快照坐标：`hosted_url` 必填、`version` 可选（省略保留原值）、`snapshot_at` 服务端写入 UTC RFC3339；不抓取快照、不改变 `link_status`
+- `GET /admin/artifacts/health` 管理员托管台账：`total` 与 `dead` / `unfixed` / `no_proposal` 分组计数与全量作品清单（按 id 升序）
+
 ## [0.1.1-alpha.2] - 2026-12-28
 
 ### Added

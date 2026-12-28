@@ -9,7 +9,8 @@
 ## 当前基线
 
 - 已发布 `provider/v0.1.0`（2026-12-22）、`provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）与 `provider/v0.1.1-alpha.2`（2026-12-28，slug 唯一性/格式校验与 `source_url` 双写回退）。
-- 当前路由 25 条，测试文件 16 个；持久化 file/OSS 整表快照。
+- 当前路由 27 条，测试文件 17 个；持久化 file/OSS 整表快照。
+- 当前工作区 `0.1.1-alpha.3` 已实现（未发版）：`POST /admin/artifacts/{id}/archive` 与 `GET /admin/artifacts/health`。
 - 托管方案正本：`docs/dev-guide/portfolio-hosting.md`（第 5、7 节）。
 
 ---
@@ -32,13 +33,13 @@
 - [x] 作品 slug 唯一性守卫：同一 learner 下冲突返回 409 `artifact_slug_conflict`，在 `LearnArtifactStore` 创建/更新锁内校验（覆盖 PATCH 修改 `learner_id` 的边界）；补 slug 格式校验（小写字母/数字/连字符，非法 400 `invalid_slug`）。
 - [x] 旧 `url` 与新 `source_url` 的兼容：创建/更新时 `source_url` 为空则复制 `url`；读/巡检缺省回退 `url`；`portfolio-slugs` 迁移补 `source_url=url`（已有非空值不覆盖）；`url` 继续保持必填。
 
-## `0.1.1-beta.1`（标题级）
+## `0.1.1-alpha.3`（已实现，未发版）
 
-- `POST /admin/artifacts/{id}/archive` 坐标登记（明确请求体、幂等覆盖与响应，不做真实抓取）。
-- `GET /admin/artifacts/health` 分组台账（死链/未固化/未接提案，明确响应结构与排序）。
-- 管理员鉴权复用现有 `authenticate` + `isAdmin`；补 401/403 与不存在 404 测试。
+- [x] `POST /admin/artifacts/{id}/archive` 坐标登记：请求体仅接受 `hosted_url`（必填）与 `version`（可选，省略保留原值），`snapshot_at` 服务端写入 UTC RFC3339；不做真实抓取、不改 `link_status`；缺 `hosted_url` 400 `hosted_url_required`，未知字段/非法 JSON 400 `invalid_body`，作品不存在 404 `artifact_not_found`；成功 200 返回全量模型。
+- [x] `GET /admin/artifacts/health` 分组台账：`total` 与 `dead`（`link_status=dead`，不区分大小写）/`unfixed`（`hosted_url` 空）/`no_proposal`（`proposal_ref` 空）的 `{count, items}`，items 为按 id 升序的全量作品模型；同一作品可属于多组。
+- [x] 管理员鉴权复用现有 `authenticate` + `isAdmin`；测试覆盖匿名 401、普通用户 403、不存在 404、请求体校验与分组计数。
 
-## `0.1.1-beta.2`（标题级）
+## `0.1.1-alpha.4`（标题级）
 
 - `POST /admin/artifacts/check-links` + `internal/artifacthealth` 探测器：单请求超时 3–5 秒、并发 4–6、整体预算 ≤45 秒（FC 与网关均 60 秒）；相对 URL `/works/...` 跳过并标记 `unknown`；只记录 HTTP 外壳结果，不承诺浏览器可玩；批量写回，避免逐条整表覆盖。
 - SSRF 防护：拒绝回环/链路本地/RFC1918 与重定向内网地址，HTTP transport/解析器可注入以便单测；探测不暴露匿名触发，返回本轮 alive/dead/unknown 计数。

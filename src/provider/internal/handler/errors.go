@@ -51,6 +51,7 @@ const (
 
 	codeArtifactNotFound       = "artifact_not_found"
 	codeArtifactAlreadyExists  = "artifact_already_exists"
+	codeHostedURLRequired      = "hosted_url_required"
 	codeArtifactSlugConflict   = "artifact_slug_conflict"
 	codeArtifactNotSaved       = "artifact_not_saved"
 	codeArtifactLearnerMissing = "artifact_learner_not_found"

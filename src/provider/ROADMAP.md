@@ -41,7 +41,7 @@ qtcloud-learn 服务端（`src/provider/`，Go）。当前版本 `0.1.0`（tag `
 - 错误沿用 `{"error":{"code","message"}}` 与既有 HTTP 状态档位；新错误码用稳定 snake_case（`portfolio_not_found`、`learner_slug_conflict`、`artifact_slug_conflict`、`invalid_slug`、`check_links_in_progress` 等），写入 API 参考。
 - 鉴权沿用 `internal/handler/auth.go` 的 Bearer + 身份云 `/userinfo`、`role=admin` 判定；公开读无效凭据按匿名处理并带 `Vary: Authorization`。
 - 持久化兼容：新字段全部 `omitempty`/零值；OSS/JSON 快照整表覆盖写的现状不变；迁移前备份 `artifact.json`。
-- 版本节奏（2026-12-28 拍板）：`0.1.1-alpha.1`（模型+slug+只读端点+迁移）→ `alpha.2`（作品 slug 唯一性+`source_url` 双写/回退）→ `beta.1`（archive+health）→ `beta.2`（check-links+SSRF）→ `rc.1` → 正式 `0.1.1`；范围过大或时间不足可把 beta/巡检顺延 `0.1.2`，不跳 minor。**版本号与 tag 由用户拍板**，发布轮才改 `internal/version/version.go`。删除双写、收紧投影、slug 改必需主键等破坏性动作不在本版，统一积压到 `v0.2.0`（见文末）。
+- 版本节奏（2026-12-28 拍板）：`0.1.1-alpha.1`（模型+slug+只读端点+迁移）→ `alpha.2`（作品 slug 唯一性+`source_url` 双写/回退）→ `alpha.3`（archive+health）→ `alpha.4`（check-links+SSRF）→ `beta`/`rc.1` → 正式 `0.1.1`；范围过大或时间不足可把后续 alpha/beta/巡检顺延 `0.1.2`，不跳 minor。**版本号与 tag 由用户拍板**，发布轮才改 `internal/version/version.go`。删除双写、收紧投影、slug 改必需主键等破坏性动作不在本版，统一积压到 `v0.2.0`（见文末）。
 - `cmd/migrate` 子命令各自解析参数，支持 `migrate -apply portfolio-slugs` 与 `migrate portfolio-slugs -apply` 两种写法；迁移必须在支持新字段的 provider 部署后、备份后、无旧实例写入时执行。
 
 ## 验证
@@ -65,7 +65,7 @@ go run ./cmd/migrate portfolio-slugs -apply     # 显式授权后；写回前备
 
 - `https://api.quanttide.com/qtcloud-learn/learners/lijiehan/portfolios/lianliankan-onet` 经网关 200（若该路径需网关新增逐条路由，未登记前会空体 404，属跨仓待办）；
 - 迁移后新字段在后续 PUT/PATCH 与重启后保留；旧 `/learners` 与 `/artifacts` 公开投影无 `note`/`user_id`/管理字段泄漏；
-- 一次真实 `check-links` 能把已知死链（原 `a0d8cbf...workbuddy.host` 复刻版）标为 `dead`，其余误报可解释（beta.2 实现后验收）。
+- 一次真实 `check-links` 能把已知死链（原 `a0d8cbf...workbuddy.host` 复刻版）标为 `dead`，其余误报可解释（alpha.4 实现后验收）。
 
 ## v0.2.0 破坏性变更边界（本版不做）
 
