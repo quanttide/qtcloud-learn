@@ -10,8 +10,8 @@
 
 | 端位 | 已发布基线 | 目标正式版 | 新预发布序列（beta 起点） | 当前状态 |
 |:--|:--|:--|:--|:--|
-| provider | 正式 `v0.1.0`；本线 alpha 终点 `v0.1.1-alpha.10` | **`v0.1.1`** | `v0.1.1-beta.1 → beta.2✅ → beta.3 → rc.1 → v0.1.1` | **beta.2 已发布**（run 52332074701）：`POST /admin/artifacts/check-content` 依赖完整性巡检 + `content_check` 可选字段（不进匿名投影）；匿名路由 401 回读 |
-| lite | alpha 终点 `lite/v0.1.0-alpha.15`（无正式 tag） | **`lite/v0.1.0`** | `lite/v0.1.0-beta.1 → beta.2✅ → beta.3 → rc.1 → lite/v0.1.0` | **beta.2 已发布**：封面占位/懒加载、班级与学员筛选计数、空班提示、`DeadOrMissingState` 统一三类缺失态；18 tests 绿 |
+| provider | 正式 `v0.1.0`；本线 alpha 终点 `v0.1.1-alpha.10` | **`v0.1.1`** | `v0.1.1-beta.1→beta.2✅→beta.3✅ → rc.1 → v0.1.1` | **beta.3 已发布**：内容流式 `OpenRaw`、Range/206、HEAD、ETag/304、分类缓存；全量 go 测试绿 |
+| lite | alpha 终点 `lite/v0.1.0-alpha.15`（无正式 tag） | **`lite/v0.1.0`** | `lite/v0.1.0-beta.1→beta.2✅→beta.3✅ → rc.1 → lite/v0.1.0` | **beta.3 已发布**：视频 Range 直连可拖动、弱网缓冲提示；5 files/19 tests 绿 |
 
 > 两条线版本号独立、不强行同号；但 **lite beta.1 依赖 provider beta.1** 的 `/portfolios` 与档案新字段，发布顺序 provider beta.1 → lite beta.1。
 

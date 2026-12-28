@@ -71,6 +71,7 @@ func newRouter() *http.ServeMux {
 	// 学生作品与两级作品档案：读公开，写需管理员
 	mux.HandleFunc("GET /learners/{learnerSlug}/portfolios/{workSlug}", artifacth.Portfolio)
 	mux.HandleFunc("GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}", artifacth.Content)
+	mux.HandleFunc("HEAD /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}", artifacth.Content)
 	mux.HandleFunc("GET /portfolios", artifacth.ListPortfolios)
 	mux.HandleFunc("GET /artifacts", artifacth.List)
 	mux.HandleFunc("POST /artifacts", artifacth.Create)

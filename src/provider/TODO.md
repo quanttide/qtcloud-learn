@@ -62,16 +62,19 @@ go test ./... -count=1
 > 发布：commit `9cad753`，tag `provider/v0.1.1-beta.2`，Deploy Provider run `52332074701` success；线上回读 `/healthz` 200、`/portfolios?limit=1` 200；匿名 `POST /admin/artifacts/check-content` 返回 401 `authorization_required`（路由已注册；管理员 JWT 跑真实 16 仓待回读时确认 60s 内，超时转 migrate 离线）。
 - [ ] 线上对真实 16 仓跑 `POST /admin/artifacts/check-content`（需管理员 JWT；本轮未持有，待管理员回读时确认 60s 内；超时则转 `cmd/migrate check-content` 离线方式）。匿名调该路由应为 401（路由已注册）。
 
-## `v0.1.1-beta.3`（候选批）：内容端点流式 / Range / 条件请求
+## `v0.1.1-beta.3`（✅ 已发布）：内容端点流式 / Range / 条件请求
 
 > 触发：`Content` 现用 `RawFile` 整文件读进内存再一次性写（视频/大图费内存、不支持拖动），固定 `max-age=30` 无 ETag；FC 单实例有超时/OOM 风险。
 
-- [ ] 1. `internal/gitea` 增加 `OpenRaw(ctx, owner, repo, path) (io.ReadCloser, http.Header, error)` 流式方法（带 token 的 `http.Client`，不 `ReadAll`）；保留 `RawFile` 供巡检/迁移使用。
-- [ ] 2. `Content` handler 改 `io.Copy` 流式，透传上游 `Content-Length/Last-Modified/ETag`；支持 `HEAD`（同 pattern 加 HEAD 或 handler 内分派）与 `Range`（Gitea raw 支持则透传 `Range`/`Content-Range`/206；不支持时至少不整读、可顺序播放）。
-- [ ] 3. 条件请求与缓存：基于 ETag/`If-None-Match` 回 304；按类型区分 `Cache-Control`（不可变/带 version 资源较长，入口 HTML 短）；保留 `Access-Control-Allow-Origin: *` 与 `Content-Disposition: inline`。
-- [ ] 4. 测试：`httptest` 上游覆盖 Range 透传/206、HEAD 无 body、304、流式字节一致、取消 ctx 关闭上游 body；不引入真实大文件。
+- [x] 1. `internal/gitea/raw_stream.go`：`OpenRaw` 返回 `io.ReadCloser + Header + StatusCode`，透传 Range/条件头；404 转 `ErrNotFound`，其它非 2xx 关闭 body 报错；保留 `RawFile` 供巡检/迁移。
+- [x] 2. `content_stream.go`：`Content` 改流式 `io.Copy`，注册 `HEAD` 同路由（HEAD 只写头）；透传 `Content-Range/Accept-Ranges/Content-Length/Last-Modified/ETag` 与 206/304。
+- [x] 3. 条件与缓存：上游 ETag 优先，缺省用 FNV 弱 ETag；`If-None-Match` 命中上游 304 原样返回；分类 `Cache-Control`（HTML 30s / 媒体字体 300s / 其它 60s）；保留 CORS `*`、`Content-Disposition: inline` 并补 `Access-Control-Expose-Headers`。
+- [x] 4. 测试：`content_stream_test.go` 模拟支持 Range/ETag 的上游，覆盖 206 分片字节与 `Content-Range`、HEAD 无 body、304；既有 `artifact_content_test.go` 全过；全量 `gofmt/vet/go test ./...` 绿。
 
-**beta.3 出口/发布**：`go test ./... -count=1` 绿后默认发 `provider/v0.1.1-beta.3`；线上对图片/视频 `curl -r 0-1023` 验证 206/范围行为，观察首字节与内存不恶化。
+**beta.3 出口/发布**：
+
+- [x] 本地门禁绿（`gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1`）→ 发 `provider/v0.1.1-beta.3`。
+- [ ] 线上对真实内容 `curl -r 0-1023` 验证 206（部署后回读）。
 
 ---
 

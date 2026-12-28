@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.1.1-beta.3] - 2026-12-28
+
+### Added
+
+- 内容端点流式化：新增 `internal/gitea/raw_stream.go` 的 `OpenRaw`（流式、不整读，透传 `Range` / `If-None-Match` / `If-Modified-Since`，响应头到达 30s 超时但体不设整体超时）；`Content` handler 改为 `io.Copy` 透传，支持 `GET` 与 `HEAD`（HEAD 无 body）
+- Range/206 与条件请求：透传上游 `Content-Range/Accept-Ranges/Content-Length/Last-Modified/ETag`；上游未给 ETag 时用路径+修改时间+长度生成稳定弱 ETag `W/"..."`；命中条件返回 304；`Accept-Ranges: bytes` 与 `Access-Control-Expose-Headers`
+- 分类缓存：HTML `max-age=30`，图片/视频/字体 `max-age=300`，其余 `max-age=60`
+- 测试：`content_stream_test.go` 覆盖 Range 分片（206 + `Content-Range: bytes 0-3/10` + 分片字节）、HEAD 无 body 但有 Content-Type、`If-None-Match` 304；既有 content 测试保持通过；全量 `go test ./...` 绿
+
+
 ## [0.1.1-beta.2] - 2026-12-28
 
 ### Added
