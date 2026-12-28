@@ -33,6 +33,10 @@ func NewLearnerHandler(s *store.LearnerStore, enrollments *store.EnrollmentStore
 			if strings.TrimSpace(l.ID) != "" && strings.TrimSpace(l.Name) == "" {
 				return errors.New("name is required")
 			}
+			l.Slug = strings.TrimSpace(l.Slug)
+			if l.Slug != "" && !domain.IsValidSlug(l.Slug) {
+				return errors.New("slug is invalid")
+			}
 			return nil
 		},
 		Mapper: errorMapperFunc(learnerHTTPError),

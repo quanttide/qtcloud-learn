@@ -42,7 +42,7 @@
 ### 3.1 slug 规则与映射
 
 - learner-slug 用稳定、公开、不含内部前缀的短 id：现有 5 人对应 `lijiehan / liuyueyun / kza / mengjinman / qinyuexin`。注意 provider 学员 id 可能是 `learner-01-lijiehan` 或 `lea-3`，**URL slug 与内部 id 必须显式映射，不能把内部 id 直接当网址**。
-- work-slug 由作品确定的英文短名构成，建议 `kebab-case`、在同一学员下唯一，例如 `chuzhou-chuanchuan-v1`、`coffee-random-events`、`worker-game`、`lianliankan-onet`、`show-not-tell`。
+- work-slug 由作品确定的英文短名构成，要求 `kebab-case`（小写字母/数字/连字符，格式非法 400 `invalid_slug`）、在同一学员下唯一（冲突 409 `artifact_slug_conflict`），例如 `chuzhou-chuanchuan-v1`、`coffee-random-events`、`worker-game`、`lianliankan-onet`、`show-not-tell`。
 - slug 一经公开发布不复用、不改写语义；改名保留旧 slug → 新 slug 的重定向（前端路由表或 CDN 规则）。
 - slug 属于公开投影字段（2026-12-28 拍板：走 provider 本地扩展模型，不改 toolkit 三语言契约）：`Learner.slug` 可选，存量 `learner-<序号>-<slug>` 派生兼容；作品 slug 由 provider 维护 17 件显式对照表，并在公开投影返回 `slug`。
 

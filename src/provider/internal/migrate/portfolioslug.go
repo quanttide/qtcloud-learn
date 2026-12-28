@@ -48,22 +48,27 @@ type PortfolioSlugRow struct {
 	SlugAction       string // assign / keep / unmapped
 	LinkStatus       string
 	LinkStatusAction string // set / keep
+	SourceURL        string
+	SourceURLAction  string // set / keep / missing
 }
 
 // PortfolioSlugsReport 汇总 portfolio-slugs 迁移结果。
 type PortfolioSlugsReport struct {
-	Records        int
-	Changed        int
-	SlugAssigned   int
-	SlugKept       int
-	SlugUnmapped   int
-	LinkStatusSet  int
-	LinkStatusKept int
-	Rows           []PortfolioSlugRow
+	Records          int
+	Changed          int
+	SlugAssigned     int
+	SlugKept         int
+	SlugUnmapped     int
+	LinkStatusSet    int
+	LinkStatusKept   int
+	SourceURLSet     int
+	SourceURLKept    int
+	SourceURLMissing int
+	Rows             []PortfolioSlugRow
 }
 
-// MigratePortfolioSlugs 为存量作品补作品 slug 与初始 link_status=unknown。
-// 幂等：已有非空 slug 或 link_status 一律保留，不覆盖人工修订；未知 id 记入 unmapped，不写 slug。
+// MigratePortfolioSlugs 为存量作品补作品 slug、初始 link_status=unknown 与 source_url=url 镜像。
+// 幂等：已有非空 slug / link_status / source_url 一律保留，不覆盖人工修订；未知 id 记入 unmapped，不写 slug。
 // 未发生改写时返回原始字节。
 func MigratePortfolioSlugs(raw []byte) ([]byte, PortfolioSlugsReport, error) {
 	var report PortfolioSlugsReport
@@ -126,6 +131,35 @@ func MigratePortfolioSlugs(raw []byte) ([]byte, PortfolioSlugsReport, error) {
 			row.LinkStatusAction = "set"
 			report.LinkStatusSet++
 			changed = true
+		}
+
+		currentSource, err := stringField(fields, "source_url")
+		if err != nil {
+			return nil, report, fmt.Errorf("artifact %s: source_url: %w", id, err)
+		}
+		if currentSource != "" {
+			row.SourceURL = currentSource
+			row.SourceURLAction = "keep"
+			report.SourceURLKept++
+		} else {
+			legacyURL, err := stringField(fields, "url")
+			if err != nil {
+				return nil, report, fmt.Errorf("artifact %s: url: %w", id, err)
+			}
+			if legacyURL != "" {
+				encoded, err := json.Marshal(legacyURL)
+				if err != nil {
+					return nil, report, fmt.Errorf("artifact %s: encode source_url: %w", id, err)
+				}
+				fields["source_url"] = encoded
+				row.SourceURL = legacyURL
+				row.SourceURLAction = "set"
+				report.SourceURLSet++
+				changed = true
+			} else {
+				row.SourceURLAction = "missing"
+				report.SourceURLMissing++
+			}
 		}
 
 		if changed {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
+	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 )
 
 func TestLearnerStore_CRUD(t *testing.T) {
@@ -95,15 +96,15 @@ func TestArtifactStore_CRUDAndFilters(t *testing.T) {
 		t.Fatalf("list sorted = %+v", rows)
 	}
 
-	updated, ok := s.Update(&domain.LearnArtifact{
+	updated, err := s.Update(&domain.LearnArtifact{
 		ID: "a-1", LearnerID: "l-1", ClassID: "c-1", ClassName: "AI编程班",
 		Title: "作品一（改）", Note: "新说明", State: "已封版", URL: "https://example.com/1",
 	})
-	if !ok || updated.Title != "作品一（改）" || updated.State != "已封版" {
-		t.Fatalf("Update = %+v", updated)
+	if err != nil || updated.Title != "作品一（改）" || updated.State != "已封版" {
+		t.Fatalf("Update = %+v, err=%v", updated, err)
 	}
-	if _, ok := s.Update(&domain.LearnArtifact{ID: "missing"}); ok {
-		t.Fatal("Update nonexistent ok = true")
+	if _, err := s.Update(&domain.LearnArtifact{ID: "missing"}); !errors.Is(err, corestorage.ErrNotFound) {
+		t.Fatalf("Update nonexistent err = %v, want not found", err)
 	}
 	if !s.Delete("a-1") {
 		t.Fatal("Delete ok = false")

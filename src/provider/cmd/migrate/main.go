@@ -125,10 +125,12 @@ func runPortfolioSlugs(p store.Persister, apply bool) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("作品 %d 条：slug 补写 %d 条，保留 %d 条，未匹配 %d 条；link_status 初始化 %d 条，保留 %d 条\n",
-		report.Records, report.SlugAssigned, report.SlugKept, report.SlugUnmapped, report.LinkStatusSet, report.LinkStatusKept)
+	fmt.Printf("作品 %d 条：slug 补写 %d 条，保留 %d 条，未匹配 %d 条；link_status 初始化 %d 条，保留 %d 条；source_url 补写 %d 条，保留 %d 条，缺失 %d 条\n",
+		report.Records, report.SlugAssigned, report.SlugKept, report.SlugUnmapped,
+		report.LinkStatusSet, report.LinkStatusKept, report.SourceURLSet, report.SourceURLKept, report.SourceURLMissing)
 	for _, row := range report.Rows {
-		fmt.Printf("- %s: slug=%s (%s) link_status=%s (%s)\n", row.ID, row.Slug, row.SlugAction, row.LinkStatus, row.LinkStatusAction)
+		fmt.Printf("- %s: slug=%s (%s) link_status=%s (%s) source_url=%s (%s)\n",
+			row.ID, row.Slug, row.SlugAction, row.LinkStatus, row.LinkStatusAction, row.SourceURL, row.SourceURLAction)
 	}
 	if report.Changed == 0 {
 		fmt.Println("无需写回")

@@ -16,6 +16,29 @@ func LegacyLearnerSlug(id string) string {
 	return rest[idx+1:]
 }
 
+// IsValidSlug 校验公开 slug 格式：只允许小写字母、数字与连字符，不能以连字符开头或结尾。
+func IsValidSlug(s string) bool {
+	if s == "" {
+		return false
+	}
+	prevHyphen := true
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+			prevHyphen = false
+		case c == '-':
+			if prevHyphen {
+				return false
+			}
+			prevHyphen = true
+		default:
+			return false
+		}
+	}
+	return !prevHyphen
+}
+
 // EffectiveSlug 返回学习者对外使用的 slug：显式 slug 优先，否则从存量 id 派生。
 func (l *Learner) EffectiveSlug() string {
 	if l == nil {

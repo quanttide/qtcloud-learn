@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- 作品 slug 格式校验（小写字母/数字/连字符，非法返回 400 `invalid_slug`）与同一 `learner_id` 下唯一性守卫（冲突返回 409 `artifact_slug_conflict`）
+- 学习者 slug 格式校验（非法返回 400 `invalid_slug`）
+- `source_url` 写入双写/回退：为空时复制 `url`；`portfolio-slugs` 迁移补齐 `source_url=url`（已有非空值不覆盖）
+
+### Changed
+
+- `LearnArtifactStore.Update` 返回错误，区分 slug 冲突与资源不存在（内部实现，HTTP 错误体不变）
+
 ## [0.1.1-alpha.1] - 2026-12-28
 
 ### Added

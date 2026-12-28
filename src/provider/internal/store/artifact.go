@@ -14,6 +14,9 @@ import (
 // ErrArtifactExists 作品 id 已存在（handler 回 409）。
 var ErrArtifactExists = errors.New("artifact already exists")
 
+// ErrArtifactSlugExists 同一学习者下作品 slug 已存在（handler 回 409）。
+var ErrArtifactSlugExists = errors.New("artifact slug already exists")
+
 // LearnArtifactStore 保存学生作品（公开读、管理员写）。
 type LearnArtifactStore struct {
 	mu  sync.Mutex
@@ -42,23 +45,39 @@ func (s *LearnArtifactStore) Create(a *domain.LearnArtifact) (*domain.LearnArtif
 		return nil, err
 	}
 	clone := *a
+	clone.Slug = strings.TrimSpace(clone.Slug)
+	if clone.Slug != "" {
+		for _, row := range listAll(s.col) {
+			if row.LearnerID == clone.LearnerID && strings.TrimSpace(row.Slug) == clone.Slug {
+				return nil, ErrArtifactSlugExists
+			}
+		}
+	}
 	if err := s.col.Put(clone.ID, &clone); err != nil {
 		return nil, err
 	}
 	return &clone, nil
 }
 
-func (s *LearnArtifactStore) Update(a *domain.LearnArtifact) (*domain.LearnArtifact, bool) {
+func (s *LearnArtifactStore) Update(a *domain.LearnArtifact) (*domain.LearnArtifact, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, err := s.col.Get(a.ID); err != nil {
-		return nil, false
+		return nil, err
 	}
 	clone := *a
-	if err := s.col.Put(clone.ID, &clone); err != nil {
-		return nil, false
+	clone.Slug = strings.TrimSpace(clone.Slug)
+	if clone.Slug != "" {
+		for _, row := range listAll(s.col) {
+			if row.ID != clone.ID && row.LearnerID == clone.LearnerID && strings.TrimSpace(row.Slug) == clone.Slug {
+				return nil, ErrArtifactSlugExists
+			}
+		}
 	}
-	return &clone, true
+	if err := s.col.Put(clone.ID, &clone); err != nil {
+		return nil, err
+	}
+	return &clone, nil
 }
 
 // FindBySlug 在指定学员的作品中按公开 URL slug 查找；slug 为空时不匹配。
@@ -68,7 +87,7 @@ func (s *LearnArtifactStore) FindBySlug(learnerID, slug string) (*domain.LearnAr
 		return nil, false
 	}
 	for _, a := range s.ListFiltered(learnerID, "", "") {
-		if a.Slug == slug {
+		if strings.TrimSpace(a.Slug) == slug {
 			return a, true
 		}
 	}

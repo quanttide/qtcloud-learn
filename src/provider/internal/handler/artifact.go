@@ -59,6 +59,8 @@ func artifactHTTPError(err error) (int, string, string) {
 	switch {
 	case errors.Is(err, store.ErrArtifactExists):
 		return http.StatusConflict, codeArtifactAlreadyExists, "artifact already exists"
+	case errors.Is(err, store.ErrArtifactSlugExists):
+		return http.StatusConflict, codeArtifactSlugConflict, "slug already used by another artifact of this learner"
 	case errors.Is(err, corestorage.ErrNotFound):
 		return http.StatusNotFound, codeArtifactNotFound, "artifact not found"
 	case errors.Is(err, crud.ErrInvalidBody):
@@ -92,9 +94,9 @@ func (r artifactRepo) Create(a *domain.LearnArtifact) (*domain.LearnArtifact, er
 
 func (r artifactRepo) Update(id string, a *domain.LearnArtifact) (*domain.LearnArtifact, error) {
 	a.ID = id
-	updated, ok := r.s.Update(a)
-	if !ok {
-		return nil, corestorage.ErrNotFound
+	updated, err := r.s.Update(a)
+	if err != nil {
+		return nil, err
 	}
 	return updated, nil
 }
@@ -252,6 +254,14 @@ func validateArtifact(a *domain.LearnArtifact) string {
 		if strings.TrimSpace(field.value) == "" {
 			return field.name + " is required"
 		}
+	}
+	a.Slug = strings.TrimSpace(a.Slug)
+	if a.Slug != "" && !domain.IsValidSlug(a.Slug) {
+		return "slug is invalid"
+	}
+	a.SourceURL = strings.TrimSpace(a.SourceURL)
+	if a.SourceURL == "" {
+		a.SourceURL = a.URL
 	}
 	return ""
 }

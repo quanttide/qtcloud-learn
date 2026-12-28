@@ -12,6 +12,7 @@ import (
 const (
 	codeInvalidBody     = "invalid_body"
 	codeInvalidRequest  = "invalid_request"
+	codeInvalidSlug     = "invalid_slug"
 	codeAdminRequired   = "admin_required"
 	codeAuthUnavailable = "auth_unavailable"
 	codeResourceInUse   = "resource_in_use"
@@ -50,6 +51,7 @@ const (
 
 	codeArtifactNotFound       = "artifact_not_found"
 	codeArtifactAlreadyExists  = "artifact_already_exists"
+	codeArtifactSlugConflict   = "artifact_slug_conflict"
 	codeArtifactNotSaved       = "artifact_not_saved"
 	codeArtifactLearnerMissing = "artifact_learner_not_found"
 	codeArtifactClassMissing   = "artifact_class_not_found"
@@ -71,6 +73,7 @@ var validationCodes = map[string]string{
 	"artifact learner not found":                  codeArtifactLearnerMissing,
 	"artifact class not found":                    codeArtifactClassMissing,
 	"artifact_refs must not contain empty values": codeInvalidArtifactRef,
+	"slug is invalid":                             codeInvalidSlug,
 }
 
 // validationCode 返回校验文案对应的稳定错误码。

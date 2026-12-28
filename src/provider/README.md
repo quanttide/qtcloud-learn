@@ -38,10 +38,10 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 | 课时完成度 | `POST /enrollments/{enrollmentId}/progress` | 仅报名本人（Bearer 的 `sub`）；body `{"lesson_slug":"…","status":"done"}`，`status` 缺省 `done`、传 `undo` 撤销完成，幂等 |
 | 课时完成度 | `GET /enrollments/{enrollmentId}/progress` | 仅报名本人；返回 `{"enrollment_id":"…","lessons":[…]}`，按写入先后排序 |
 | 学习者 | `GET /learners`、`GET /learners/{id}` | 公开只读（按 id 排序）；匿名按公开投影裁剪（`id`/`name`/`badge`/`bio`/`slug`；`slug` 为空时省略），管理员全量，响应带 `Vary: Authorization` |
-| 学习者 | `POST /learners`、`PUT /learners/{id}`、`PATCH /learners/{id}`、`DELETE /learners/{id}` | 管理员（支持显式 id，导入幂等）；`user_id`、`slug`（含存量 `learner-<序号>-<slug>` 派生）非空时唯一，冲突分别 409 `learner_user_id_conflict` / `learner_slug_conflict`；有报名或作品引用时拒绝删除（409） |
+| 学习者 | `POST /learners`、`PUT /learners/{id}`、`PATCH /learners/{id}`、`DELETE /learners/{id}` | 管理员（支持显式 id，导入幂等）；`user_id`、`slug`（含存量 `learner-<序号>-<slug>` 派生）非空时唯一，冲突分别 409 `learner_user_id_conflict` / `learner_slug_conflict`；`slug` 格式非法 400 `invalid_slug`（小写字母/数字/连字符）；有报名或作品引用时拒绝删除（409） |
 | 学生作品 | `GET /artifacts`、`GET /artifacts/{id}` | 公开只读；支持 `learner_id` / `class_id` / `class_name` 筛选；匿名投影保留既有公开字段并含 `slug`/`hosted_url`/`snapshot_at`/`version`/`link_status`/`last_checked_at`，不含 `artifact_refs`/`source_url`/`check_detail`/`proposal_ref`/`publish_ref` |
 | 学生作品 | `GET /learners/{learnerSlug}/portfolios/{workSlug}` | 公开只读：按学员公开 slug 与作品公开 slug 返回作品档案；未知 learner 404 `learner_not_found`，作品不存在或不属于该学员 404 `portfolio_not_found`；匿名公开投影、管理员全量，响应带 `Vary: Authorization` |
-| 学生作品 | `POST /artifacts`、`PUT /artifacts/{id}`、`PATCH /artifacts/{id}`、`DELETE /artifacts/{id}` | 管理员；校验学习者与班级存在；`artifact_refs` 去重并拒绝空元素；托管字段（`slug`/`hosted_url`/`source_url`/`snapshot_at`/`version`/`link_status`/`last_checked_at`/`check_detail`/`proposal_ref`/`publish_ref`）可选读写 |
+| 学生作品 | `POST /artifacts`、`PUT /artifacts/{id}`、`PATCH /artifacts/{id}`、`DELETE /artifacts/{id}` | 管理员；校验学习者与班级存在；`artifact_refs` 去重并拒绝空元素；`slug` 格式非法 400 `invalid_slug`，同一 `learner_id` 下冲突 409 `artifact_slug_conflict`；`source_url` 为空时复制 `url`；托管字段（`slug`/`hosted_url`/`source_url`/`snapshot_at`/`version`/`link_status`/`last_checked_at`/`check_detail`/`proposal_ref`/`publish_ref`）可选读写 |
 
 健康检查：`GET /healthz` 存活。
 
@@ -69,7 +69,7 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 go run ./cmd/migrate artifact-refs
 go run ./cmd/migrate -apply artifact-refs
 
-# 为存量作品补公开 slug（17 件对照表）与初始 link_status=unknown（缺省演练，-apply 写回）
+# 为存量作品补公开 slug（17 件对照表）、初始 link_status=unknown 与 source_url=url 镜像（缺省演练，-apply 写回）
 go run ./cmd/migrate portfolio-slugs
 go run ./cmd/migrate portfolio-slugs -apply   # 等价于 migrate -apply portfolio-slugs
 

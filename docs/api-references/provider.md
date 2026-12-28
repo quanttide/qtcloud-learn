@@ -226,7 +226,7 @@
 | `badge` | string | 否 | 称号或徽章，展示用 |
 | `bio` | string | 否 | 学员卡导语，公开展示 |
 | `note` | string | 否 | 内部管理备注，匿名公开读不下发 |
-| `slug` | string | 否 | 公开 URL slug；省略时为存量 `learner-<序号>-<slug>` 派生值；非空时唯一，冲突 409 `learner_slug_conflict` |
+| `slug` | string | 否 | 公开 URL slug；只允许小写字母、数字与连字符（不以连字符开头或结尾），格式非法返回 400 `invalid_slug`；省略时为存量 `learner-<序号>-<slug>` 派生值；非空时唯一，冲突 409 `learner_slug_conflict` |
 
 ### GET /learners
 
@@ -240,7 +240,7 @@
 
 管理员新建学习者。省略 `id` 时由服务端生成，此时不强制 `name`；提供 `id` 时 `name` 必填，缺失返回 400 `name_required`。`id` 重复返回 409 `learner_already_exists`；`user_id`（非空）已被其他学习者占用返回 409 `learner_user_id_conflict`；`slug`（含存量派生值）已被其他学习者占用返回 409 `learner_slug_conflict`。成功返回 201 与写入后的学习者。
 
-相关错误码：`invalid_body`、`name_required`、`learner_already_exists`、`learner_user_id_conflict`、`learner_slug_conflict`、`learner_not_saved`。
+相关错误码：`invalid_body`、`name_required`、`invalid_slug`、`learner_already_exists`、`learner_user_id_conflict`、`learner_slug_conflict`、`learner_not_saved`。
 
 ```json
 {"id": "lea-3", "user_id": "u-123", "name": "张三", "badge": "首批学员", "bio": "2026 秋季班", "slug": "zhangsan", "note": "内部备注"}
@@ -250,7 +250,7 @@
 
 管理员局部更新，按合并语义仅覆盖请求体出现的字段，未出现的字段保持原值，未定义字段被忽略。`id` 以路径为准，请求体中的 `id` 不生效。合并结果仍带 `id`，因此 `name` 不能改为空串；清空 `badge`、`bio` 或 `note` 传空串即可。
 
-绑定与解绑身份账号通过本接口写入或清空 `user_id` 完成；被占用的 `user_id` 返回 409 `learner_user_id_conflict`；`slug` 与既有学习者（含存量派生 slug）冲突返回 409 `learner_slug_conflict`。学习者不存在返回 404 `learner_not_found`；成功返回 200 与更新后的学习者。
+绑定与解绑身份账号通过本接口写入或清空 `user_id` 完成；被占用的 `user_id` 返回 409 `learner_user_id_conflict`；`slug` 格式非法返回 400 `invalid_slug`，与既有学习者（含存量派生 slug）冲突返回 409 `learner_slug_conflict`。学习者不存在返回 404 `learner_not_found`；成功返回 200 与更新后的学习者。
 
 ### DELETE /learners/{id}
 
@@ -272,9 +272,9 @@
 | `url` | string | 是 | 作品地址 |
 | `action` | string | 否 | 入口动作文案 |
 | `artifact_refs` | array | 否 | 办公云作品实体 id 列表，可关联多个；仅管理员可见 |
-| `slug` | string | 否 | 作品公开 URL slug；由 `portfolio-slugs` 迁移写入，供两级作品档案端点寻址 |
+| `slug` | string | 否 | 作品公开 URL slug；由 `portfolio-slugs` 迁移写入，供两级作品档案端点寻址；只允许小写字母、数字与连字符（不以连字符开头或结尾），格式非法返回 400 `invalid_slug`；同一 `learner_id` 下唯一，冲突 409 `artifact_slug_conflict` |
 | `hosted_url` | string | 否 | 量潮托管地址（站内路径或 OSS/CDN URL），空表示未固化 |
-| `source_url` | string | 否 | 原始来源地址；仅管理员可见 |
+| `source_url` | string | 否 | 原始来源地址；写入时为空则复制 `url` 的值，读/迁移缺省回退 `url`；仅管理员可见 |
 | `snapshot_at` | string | 否 | 最近一次快照固化时间（RFC3339），空表示未固化 |
 | `version` | string | 否 | 快照存档版本标签，如 `v1` |
 | `link_status` | string | 否 | 外链健康状态，约定取值 `alive`/`dead`/`archived`/`unknown`，与自由文案 `state` 正交 |
@@ -295,9 +295,9 @@
 
 ### POST /artifacts
 
-管理员新建作品。`id`、`learner_id`、`class_id`、`title`、`note`、`state`、`url` 必填。服务端校验学习者与班级存在，否则返回 400 `artifact_learner_not_found` 或 `artifact_class_not_found`。`artifact_refs` 写入时去空白、去重并保留给定顺序，空元素返回 400 `invalid_artifact_ref`。`id` 重复返回 409 `artifact_already_exists`。成功返回 201 与写入后的作品。
+管理员新建作品。`id`、`learner_id`、`class_id`、`title`、`note`、`state`、`url` 必填。服务端校验学习者与班级存在，否则返回 400 `artifact_learner_not_found` 或 `artifact_class_not_found`。`artifact_refs` 写入时去空白、去重并保留给定顺序，空元素返回 400 `invalid_artifact_ref`。`slug` 非空时格式非法返回 400 `invalid_slug`，同一 `learner_id` 下重复返回 409 `artifact_slug_conflict`；`source_url` 为空时写入 `url` 的值。`id` 重复返回 409 `artifact_already_exists`。成功返回 201 与写入后的作品。
 
-相关错误码：`invalid_body`、`id_required`、`learner_id_required`、`class_id_required`、`title_required`、`note_required`、`state_required`、`url_required`、`artifact_learner_not_found`、`artifact_class_not_found`、`invalid_artifact_ref`、`artifact_already_exists`、`artifact_not_saved`。
+相关错误码：`invalid_body`、`id_required`、`learner_id_required`、`class_id_required`、`title_required`、`note_required`、`state_required`、`url_required`、`invalid_slug`、`artifact_learner_not_found`、`artifact_class_not_found`、`invalid_artifact_ref`、`artifact_already_exists`、`artifact_slug_conflict`、`artifact_not_saved`。
 
 ```json
 {
@@ -316,7 +316,7 @@
 
 ### PUT 或 PATCH /artifacts/{id}
 
-管理员局部更新，合并语义同学习者：仅覆盖出现字段，未定义字段被忽略，`id` 以路径为准。合并结果仍须满足全部必填字段非空，学习者与班级引用仍须存在，`artifact_refs` 仍按去重规则处理；托管字段（`slug`、`hosted_url`、`source_url`、`snapshot_at`、`version`、`link_status`、`last_checked_at`、`check_detail`、`proposal_ref`、`publish_ref`）同样可选读写。作品不存在返回 404 `artifact_not_found`；成功返回 200 与更新后的作品。
+管理员局部更新，合并语义同学习者：仅覆盖出现字段，未定义字段被忽略，`id` 以路径为准。合并结果仍须满足全部必填字段非空，学习者与班级引用仍须存在，`artifact_refs` 仍按去重规则处理；托管字段（`slug`、`hosted_url`、`source_url`、`snapshot_at`、`version`、`link_status`、`last_checked_at`、`check_detail`、`proposal_ref`、`publish_ref`）同样可选读写。`slug` 格式非法返回 400 `invalid_slug`；`slug` 与同一 `learner_id` 下其他作品冲突（含 PATCH 修改 `learner_id` 后冲突）返回 409 `artifact_slug_conflict`；`source_url` 为空时写入 `url` 的值。作品不存在返回 404 `artifact_not_found`；成功返回 200 与更新后的作品。
 
 ### DELETE /artifacts/{id}
 
@@ -368,7 +368,7 @@
 
 `OSS_BUCKET` 与 `DATA_DIR` 都为空时使用纯内存存储，进程重启后数据丢失。持久化按单实例部署设计：快照表是进程内缓存、整表覆盖写，多实例之间不共享实时状态，不要以多实例同时读写同一批数据。
 
-存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）与初始 `link_status=unknown`（已有非空值不覆盖；字段为空或旧快照安全兼容），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
+存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）、初始 `link_status=unknown` 与 `source_url=url` 镜像（已有非空值不覆盖；字段为空或旧快照安全兼容），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
 
 ## 规划中：管理员托管动作与外链巡检
 

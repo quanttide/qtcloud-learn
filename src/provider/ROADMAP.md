@@ -7,7 +7,8 @@ qtcloud-learn 服务端（`src/provider/`，Go）。当前版本 `0.1.0`（tag `
 - **模型落点**：托管字段与 learner slug 作为 **provider 本地扩展模型** 落在 `internal/domain`，保留 toolkit 核心字段并用测试锁定字段集；本版不改 `quanttide-learn-toolkit` 三语言契约，若 `0.2.0` 需要跨端共享再评估升入 toolkit。
 - **slug 来源**：学员 slug 采用可选 `Learner.slug`，存量 `learner-<序号>-<slug>` 由 `EffectiveSlug` 派生兼容，公开 `/learners` 投影返回 `slug`；作品 slug 由 provider 维护 17 件作品的显式对照表（`portfolio-slugs` 迁移），不从中文标题自动生成，`slug` 进入公开投影供 lite 消费。
 - **公开投影**：匿名保留现有作品公开字段并增加 `slug/hosted_url/snapshot_at/version/link_status/last_checked_at`；`source_url/check_detail/proposal_ref/publish_ref/artifact_refs` 仅管理员或内部可见（`proposal_ref/publish_ref` 公开链接留后续版本）。
-- **`url` 与 `source_url`**：`0.1.1` 继续保留 `url` 必填与现有契约；`source_url` 先做镜像/回退补充，移除 `url` 的收口留 `0.2.0`。
+- **`url` 与 `source_url`**：`0.1.1` 继续保留 `url` 必填与现有契约；`source_url` 为空时写入/迁移复制 `url`，读与巡检缺省回退 `url`（alpha.2 已实现），移除 `url` 的收口留 `0.2.0`。
+- **slug 校验**：作品 slug 按同一 `learner_id` 唯一（409 `artifact_slug_conflict`），learner 与作品 slug 均做小写字母/数字/连字符格式校验（400 `invalid_slug`），alpha.2 已实现。
 - **巡检边界**：FC 与 API 网关均为 60 秒超时，`check-links` 按单请求超时 3–5 秒、并发 4–6、整体预算 ≤45 秒设计；相对 URL（`/works/...`）跳过并标记 `unknown`；SSRF 防护拒绝回环/链路本地/RFC1918 并覆盖重定向；进程内 `check_links_in_progress` 防重入，批量写回；provider 不内置调度器，每日巡检由 cli/外部计划触发。
 
 ## v0.1.1：作品托管坐标、两级档案端点与外链健康（兼容增量）
@@ -24,7 +25,7 @@ qtcloud-learn 服务端（`src/provider/`，Go）。当前版本 `0.1.0`（tag `
 | `POST /admin/artifacts/{id}/archive` | `internal/handler/artifact.go` | 管理员登记快照坐标（请求体至少 `hosted_url`，`version` 可选，`snapshot_at` 由服务端写入；本期不抓取快照）；非管理员 403 `admin_required`；作品不存在 404 |
 | `POST /admin/artifacts/check-links` | 新增 `internal/artifacthealth`（探测）+ handler | 对全部（或请求指定 id 的）`source_url`（缺省回退 `url`）并发探测；单请求超时、并发、整体预算可配且在 60 秒内；相对 URL 跳过并标 `unknown`；回写 `link_status/last_checked_at/check_detail`；返回本轮 alive/dead/unknown 计数；需管理员；进程内防重入返回 409 `check_links_in_progress` |
 | `GET /admin/artifacts/health` | 新增 handler | 返回死链、未固化（`hosted_url` 空）、未接提案（`proposal_ref` 空）分组清单与计数；需管理员，匿名 401/403 |
-| 迁移子命令 `portfolio-slugs` | `cmd/migrate/main.go`、`internal/migrate/portfolioslug.go` | 默认 dry-run 打印 17 件作品的 slug 建议与初始 `link_status=unknown`；`-apply` 幂等写回，已有非空 slug/link_status 不覆盖；`-apply` 可写在子命令前后；迁移前备份，且先部署支持新字段的 provider 版本后再迁移 |
+| 迁移子命令 `portfolio-slugs` | `cmd/migrate/main.go`、`internal/migrate/portfolioslug.go` | 默认 dry-run 打印 17 件作品的 slug 建议、初始 `link_status=unknown` 与 `source_url=url` 镜像；`-apply` 幂等写回，已有非空值不覆盖；`-apply` 可写在子命令前后；迁移前备份，且先部署支持新字段的 provider 版本后再迁移 |
 | 路由与网关登记材料 | `cmd/server/router.go` 路由表、`docs/api-references/provider.md` | 新端点在文档「正式章节」与代码一致；给范畴仓 `api-gateway/deploy.sh` 的变更条目含 4 条新路由，并补现有遗漏的 3 条 `PATCH` 路由（跨仓生产变更另发令） |
 
 ### 不做
@@ -37,7 +38,7 @@ qtcloud-learn 服务端（`src/provider/`，Go）。当前版本 `0.1.0`（tag `
 
 ### 约束
 
-- 错误沿用 `{"error":{"code","message"}}` 与既有 HTTP 状态档位；新错误码用稳定 snake_case（`portfolio_not_found`、`learner_slug_conflict`、`artifact_slug_conflict`、`check_links_in_progress` 等），写入 API 参考。
+- 错误沿用 `{"error":{"code","message"}}` 与既有 HTTP 状态档位；新错误码用稳定 snake_case（`portfolio_not_found`、`learner_slug_conflict`、`artifact_slug_conflict`、`invalid_slug`、`check_links_in_progress` 等），写入 API 参考。
 - 鉴权沿用 `internal/handler/auth.go` 的 Bearer + 身份云 `/userinfo`、`role=admin` 判定；公开读无效凭据按匿名处理并带 `Vary: Authorization`。
 - 持久化兼容：新字段全部 `omitempty`/零值；OSS/JSON 快照整表覆盖写的现状不变；迁移前备份 `artifact.json`。
 - 版本节奏（2026-12-28 拍板）：`0.1.1-alpha.1`（模型+slug+只读端点+迁移）→ `alpha.2`（作品 slug 唯一性+`source_url` 双写/回退）→ `beta.1`（archive+health）→ `beta.2`（check-links+SSRF）→ `rc.1` → 正式 `0.1.1`；范围过大或时间不足可把 beta/巡检顺延 `0.1.2`，不跳 minor。**版本号与 tag 由用户拍板**，发布轮才改 `internal/version/version.go`。删除双写、收紧投影、slug 改必需主键等破坏性动作不在本版，统一积压到 `v0.2.0`（见文末）。

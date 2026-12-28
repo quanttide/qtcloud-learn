@@ -52,3 +52,29 @@ func TestArtifactStore_FindBySlug(t *testing.T) {
 		t.Fatal("empty slug must not match")
 	}
 }
+
+func TestArtifactStore_SlugConflict(t *testing.T) {
+	s := NewLearnArtifactStore()
+	if _, err := s.Create(&domain.LearnArtifact{ID: "a-1", LearnerID: "l-1", Slug: "demo-work"}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := s.Create(&domain.LearnArtifact{ID: "a-2", LearnerID: "l-1", Slug: "demo-work"}); !errors.Is(err, ErrArtifactSlugExists) {
+		t.Fatalf("create conflict err = %v", err)
+	}
+	// 同一 slug 可以在不同 learner 下复用。
+	if _, err := s.Create(&domain.LearnArtifact{ID: "a-3", LearnerID: "l-2", Slug: "demo-work"}); err != nil {
+		t.Fatalf("create other learner: %v", err)
+	}
+	if _, err := s.Create(&domain.LearnArtifact{ID: "a-4", LearnerID: "l-1", Slug: "other-work"}); err != nil {
+		t.Fatalf("create other slug: %v", err)
+	}
+	if _, err := s.Update(&domain.LearnArtifact{ID: "a-4", LearnerID: "l-1", Slug: "demo-work"}); !errors.Is(err, ErrArtifactSlugExists) {
+		t.Fatalf("update conflict err = %v", err)
+	}
+	if _, err := s.Update(&domain.LearnArtifact{ID: "a-4", LearnerID: "l-2", Slug: "demo-work"}); !errors.Is(err, ErrArtifactSlugExists) {
+		t.Fatalf("update learner change conflict err = %v", err)
+	}
+	if _, err := s.Update(&domain.LearnArtifact{ID: "a-1", LearnerID: "l-1", Slug: "demo-work"}); err != nil {
+		t.Fatalf("update own slug: %v", err)
+	}
+}
