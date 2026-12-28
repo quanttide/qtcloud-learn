@@ -56,16 +56,16 @@ npm run build     # tsc -b + vite build
 > 发布：commit `fda82df`，tag `lite/v0.1.0-beta.2`，Deploy Lite run `52333033322` success；线上 bundle `assets/index-j6tk0NuH.js` 200 且含「封面占位 / 该班作品整理中 / 没有符合筛选的作品」；`/works/` 200。
 > 线上 390×844 真浏览器回读：17 张卡 17 个封面、无横向溢出；班级筛选 `AI编程班` → 11 卡且副标题显示「当前显示 11 件」、chip 激活态正确。
 
-## `lite/v0.1.0-beta.3`（候选批）：视频 Range 与弱网体验
+## `lite/v0.1.0-beta.3`（✅ 已发布）：视频 Range 与弱网体验
 
 > 依赖 provider `v0.1.1-beta.3` 的流式/Range（206）。
 
-- [ ] 1. 视频作品改为直接使用支持 Range 的内容 URL（`content_kind=video` → `<video controls preload="metadata" src={hostedUrl}>`），移除当前对所有 image/video 都 `fetch → blob` 的整文件下载，使视频可拖动、分段加载（Network 见 206）。
-- [ ] 2. 图片保留 blob 方案（绕 FC 默认域名 `Content-Disposition: attachment` 与跨域），或在自定义域名/同源网关就绪后评估改直连；按真实流量决定，不在本批强切。
-- [ ] 3. 弱网：封面/内容加载骨架与超时提示；`fetchContentWithRetry` 超时/重试上限对用户可见（“网络不稳，正在重试…”）；真机移动网络验证首屏与视频起播。
-- [ ] 4. 测试：视频使用直连 URL 且不触发 blob 下载；图片仍走 blob；超时/重试 UI 状态；`npm test/build` 绿。
+- [x] 1. 视频直连：`PortfolioPage.tsx` 拆出 `VideoFrame`，`src=hostedUrl` 原生 `<video controls playsInline preload="metadata">`，配合 provider beta.3 的 Range/206 可分段/拖动；删除视频整段 fetch→blob 路径。
+- [x] 2. 图片保留 `ImageFrame` 的 fetch→blob（绕 FC attachment 与跨域）；HTML 仍 srcdoc；不强切图片直连。
+- [x] 3. 弱网：视频缓冲提示「视频缓冲中，网络较慢时请稍候…」（`aria-live`，waiting 显示、canPlay/playing 消失），`onError` 落到 `DeadOrMissingState`；封面/内容已有加载文案与重试；真机弱网留 RC 观察。
+- [x] 4. 测试：新增 `beta3.test.tsx`（视频直连且内容 URL 不经过 fetch 包装、缓冲提示 canPlay 后消失）；图片 blob 路径由既有组件测试覆盖；全量 **5 files / 19 tests**、lint/build 绿。
 
-**beta.3 出口/发布**：默认发 `lite/v0.1.0-beta.3` 并线上回读视频拖动与图片显示；若 provider beta.3 未发布，本批视频改动只本地提交不发 tag，避免线上视频仍整段下载或 416。
+**beta.3 出口/发布**：provider beta.3 已发布并支持 Range/206 → 发 `lite/v0.1.0-beta.3`，线上回读视频起播/拖动与图片显示。
 
 ---
 

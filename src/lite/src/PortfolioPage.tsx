@@ -85,7 +85,7 @@ function HtmlFrame({ work, src }: { work: Work; src: string }) {
   )
 }
 
-function MediaFrame({ work, kind, src }: { work: Work; kind: 'image' | 'video'; src: string }) {
+function ImageFrame({ work, src }: { work: Work; src: string }) {
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -141,11 +141,41 @@ function MediaFrame({ work, kind, src }: { work: Work; kind: 'image' | 'video'; 
   }
   return (
     <div className="workFrame">
-      {kind === 'image' ? (
-        <img className="workImage" src={url} alt={work.title} />
-      ) : (
-        <video className="workVideo" src={url} controls playsInline preload="metadata" />
+      <img className="workImage" src={url} alt={work.title} />
+    </div>
+  )
+}
+
+/**
+ * 视频直连 provider 内容端点（beta.3 起支持 Range/206）：
+ * 浏览器原生分段加载、可拖动，不再整段 fetch 成 blob；弱网时显示缓冲提示。
+ */
+function VideoFrame({ work, src }: { work: Work; src: string }) {
+  const [buffering, setBuffering] = useState(true)
+  const [error, setError] = useState('')
+  return (
+    <div className="workFrame">
+      {buffering && error === '' && (
+        <p className="videoBuffering" aria-live="polite">
+          视频缓冲中，网络较慢时请稍候…
+        </p>
       )}
+      {error !== '' && <DeadOrMissingState kind="content_not_found" url={work.url} />}
+      <video
+        className="workVideo"
+        src={src}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={work.title}
+        onWaiting={() => setBuffering(true)}
+        onCanPlay={() => setBuffering(false)}
+        onPlaying={() => setBuffering(false)}
+        onError={() => {
+          setBuffering(false)
+          setError('video-error')
+        }}
+      />
     </div>
   )
 }
@@ -164,10 +194,10 @@ function WorkFrame({ work }: { work: Work }) {
     )
   }
   if (work.contentKind === 'image') {
-    return <MediaFrame work={work} kind="image" src={work.hostedUrl} />
+    return <ImageFrame work={work} src={work.hostedUrl} />
   }
   if (work.contentKind === 'video') {
-    return <MediaFrame work={work} kind="video" src={work.hostedUrl} />
+    return <VideoFrame work={work} src={work.hostedUrl} />
   }
   return <HtmlFrame work={work} src={work.hostedUrl} />
 }

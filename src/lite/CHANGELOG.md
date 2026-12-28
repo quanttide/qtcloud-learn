@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.1.0-beta.3] - 2026-12-28
+
+### Changed
+
+- 视频作品改为直连 provider 内容端点（配合 provider `v0.1.1-beta.3` 的 Range/206 流式支持）：`<video src>` 原生分段加载、可拖动；不再把整段视频 fetch 成 blob；新增缓冲/弱网提示（`onWaiting/onCanPlay/onPlaying`），播放错误落到统一缺失态
+- 图片作品仍保留 fetch→blob 方案（绕开 FC 默认域名 attachment）；HTML 仍走 srcdoc
+
+### Added
+
+- 新增 `beta3.test.tsx`：视频使用内容 URL 且不触发整文件 fetch，缓冲提示在 `canPlay` 后消失；全量 **5 files / 19 tests** 通过，`lint`、`build` 绿
+
+
 ## [0.1.0-beta.2] - 2026-12-28
 
 ### Added

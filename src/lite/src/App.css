@@ -493,3 +493,21 @@ footer {
 @media (max-width: 430px) {
   .works { grid-template-columns: 1fr; }
 }
+
+/* ---- beta.3：视频直连与缓冲提示 ---- */
+.videoBuffering {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 0.5rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.78);
+  color: #fff;
+  font-size: 0.82rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.workFrame { position: relative; }
