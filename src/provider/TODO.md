@@ -8,8 +8,8 @@
 
 ## 当前基线
 
-- 已发布 `provider/v0.1.0`（2026-12-22）、`provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）、`provider/v0.1.1-alpha.2`（2026-12-28，slug 唯一性/格式校验与 `source_url` 双写回退）、`provider/v0.1.1-alpha.3`（2026-12-28，archive/health 管理端点）与 `provider/v0.1.1-alpha.4`（2026-12-28，Gitea 只读接入与作品 `proposal_ref` 对齐）。
-- 当前路由 29 条，测试文件 19 个；持久化 file/OSS 整表快照。
+- 已发布 `provider/v0.1.0`（2026-12-22）、`provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）、`provider/v0.1.1-alpha.2`（2026-12-28，slug 唯一性/格式校验与 `source_url` 双写回退）、`provider/v0.1.1-alpha.3`（2026-12-28，archive/health 管理端点）、`provider/v0.1.1-alpha.4`（2026-12-28，Gitea 只读接入与作品 `proposal_ref` 对齐）与 `provider/v0.1.1-alpha.5`（2026-12-28，check-links 外链巡检）。
+- 当前路由 29 条，测试文件 21 个；持久化 file/OSS 整表快照。
 - 托管方案正本：`docs/dev-guide/portfolio-hosting.md`（第 5、7 节）。
 
 ---
@@ -45,11 +45,11 @@
 - [x] `cmd/migrate gitea-refs` 读取组织仓库回填 `proposal_ref`（缺省演练，`-apply` 写回）；生产快照 16 条已回填，官方版 1 条未映射。
 - [x] 单测覆盖只读客户端与迁移；文档更新 API 参考、作品托管开发指南、README 与 CHANGELOG；部署注入三个 Gitea 环境变量（token 走 GitHub secret）。
 
-## `0.1.1-alpha.5`（标题级）
+## `0.1.1-alpha.5`（已发布 `provider/v0.1.1-alpha.5`）
 
-- `POST /admin/artifacts/check-links` + `internal/artifacthealth` 探测器：单请求超时 3–5 秒、并发 4–6、整体预算 ≤45 秒（FC 与网关均 60 秒）；相对 URL `/works/...` 跳过并标记 `unknown`；只记录 HTTP 外壳结果，不承诺浏览器可玩；批量写回，避免逐条整表覆盖。
-- SSRF 防护：拒绝回环/链路本地/RFC1918 与重定向内网地址，HTTP transport/解析器可注入以便单测；探测不暴露匿名触发，返回本轮 alive/dead/unknown 计数。
-- 进程内 `check_links_in_progress` 防重入（409），单实例部署约束内执行。
+- [x] `POST /admin/artifacts/check-links` + `internal/artifacthealth` 探测器：单请求超时 3–5 秒、并发 4–6、整体预算 ≤45 秒（FC 与网关均 60 秒）；相对 URL `/works/...` 跳过并标记 `unknown`；只记录 HTTP 外壳结果，不承诺浏览器可玩；批量写回，避免逐条整表覆盖。
+- [x] SSRF 防护：拒绝回环/链路本地/RFC1918 与重定向内网地址，HTTP transport/解析器可注入以便单测；探测不暴露匿名触发，返回本轮 alive/dead/unknown 计数。
+- [x] 进程内 `check_links_in_progress` 防重入（409），单实例部署约束内执行。
 
 ## `0.1.1-alpha.6`（标题级，作品可渲染合同）
 

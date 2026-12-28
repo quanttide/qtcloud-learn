@@ -19,6 +19,7 @@ type testEnv struct {
 	enrollments *store.EnrollmentStore
 	progress    *store.ProgressStore
 	artifacts   *store.LearnArtifactStore
+	artifacth   *ArtifactHandler
 }
 
 // newTestEnv 创建注册了 Class / Enrollment / Learner / Artifact / Progress 路由的 mux。
@@ -57,13 +58,14 @@ func newTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("PATCH /artifacts/{id}", artifacth.Update)
 	mux.HandleFunc("DELETE /artifacts/{id}", artifacth.Delete)
 	mux.HandleFunc("POST /admin/artifacts/{id}/archive", artifacth.Archive)
+	mux.HandleFunc("POST /admin/artifacts/check-links", artifacth.CheckLinks)
 	mux.HandleFunc("GET /admin/artifacts/health", artifacth.Health)
 	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)
 	mux.HandleFunc("GET /enrollments", enrollh.List)
 	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
 	mux.HandleFunc("POST /enrollments/{enrollmentId}/progress", enrollh.RecordProgress)
 	mux.HandleFunc("GET /enrollments/{enrollmentId}/progress", enrollh.LessonProgress)
-	return &testEnv{mux: mux, classes: classes, learners: learners, enrollments: enrollments, progress: progress, artifacts: artifacts}
+	return &testEnv{mux: mux, classes: classes, learners: learners, enrollments: enrollments, progress: progress, artifacts: artifacts, artifacth: artifacth}
 }
 
 // setupMux 保留原有入口，返回完整测试 mux。

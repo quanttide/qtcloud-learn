@@ -40,7 +40,7 @@
 - 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限报名本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
 - 学生作品：`GET /artifacts`、`GET /artifacts/{id}` 公开只读，列表支持按学员或班级筛选；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；写接口需管理员。
-- 作品托管管理：`POST /admin/artifacts/{id}/archive` 管理员登记快照坐标；`GET /admin/artifacts/health` 管理员读取托管健康台账。
+- 作品托管管理：`POST /admin/artifacts/{id}/archive` 管理员登记快照坐标；`POST /admin/artifacts/check-links` 管理员触发外链巡检；`GET /admin/artifacts/health` 管理员读取托管健康台账。
 - Gitea 只读接入与作品对齐（管理员）：`GET /admin/artifacts/gitea/health` 核对只读接入；`POST /admin/artifacts/align-gitea` 把 `proposal_ref` 对齐为 `quanttide-class/<repo>`。
 - 健康检查：`GET /healthz`。
 
@@ -407,6 +407,12 @@
 }
 ```
 
+### POST /admin/artifacts/check-links
+
+管理员触发一轮外链 HTTP 外壳探测。未登录 401 `authorization_required`；非管理员 403 `admin_required`。请求体可选：`{"ids":["a-1"]}` 只探测指定作品，空对象/空体探测全部作品。响应 `{total, alive, dead, unknown}` 为本轮计数；探测结果回写 `link_status`、`last_checked_at`、`check_detail`（不改变 `state`）。
+
+`source_url` 为空时回退 `url`；相对 URL（`/works/...`）跳过并记 `unknown`；单请求 3–5 秒、并发 4–6、整体预算 ≤45 秒；SSRF 防护拒绝回环/链路本地/RFC1918 与重定向内网地址；只记录 HTTP 外壳可达性，不保证浏览器可玩。进程内防重入，重复触发返回 409 `check_links_in_progress`。请求体非法 400 `invalid_body`，指定作品不存在 404 `artifact_not_found`，空 id 400 `id_required`。
+
 ## 健康检查
 
 ### GET /healthz
@@ -438,15 +444,9 @@
 - `hosted_url` 固定为可嵌入入口 URL：`html` 为入口页，`image`/`video` 为文件 URL；`version` 用于缓存破坏；`link_status=dead` 或无 `hosted_url` 时 lite 走外链/占位回退。
 - provider 新增公开内容端点：`GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}` 按 `proposal_ref` 从 Gitea 读仓库 raw 文件并返回 Content-Type；每请求现取、可短缓存，不复制/不落 OSS/CDN；`hosted_url` 指向该端点，`content_kind`/`entry_path` 决定 lite 的渲染方式。
 
-## 规划中：外链巡检
+## 规划中：后续巡检增强
 
-> `0.1.1-alpha.1` 已实现托管字段、`GET /learners/{learnerSlug}/portfolios/{workSlug}` 与 `portfolio-slugs` 迁移，`0.1.1-alpha.2` 已实现 slug 唯一性/格式校验与 `source_url` 双写回退，`0.1.1-alpha.3` 已实现 `POST /admin/artifacts/{id}/archive` 与 `GET /admin/artifacts/health`（见上文正式章节）。下列巡检端点尚未在 provider 实现，属于后续 `0.1.1` alpha.4/rc 规划，代码路由合入前**不可调用**；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准。Gitea 只读接入与作品对齐（`GET /admin/artifacts/gitea/health`、`POST /admin/artifacts/align-gitea`、`migrate gitea-refs`）已随 `provider/v0.1.1-alpha.4` 发布（2026-12-28）；按 `GITEA_API_BASE` / `GITEA_TOKEN` 是否配置决定启用。
-
-计划端点：
-
-- `POST /admin/artifacts/check-links` — 管理员，批量探测 `source_url`（缺省回退 `url`）并回写 `link_status / last_checked_at / check_detail`；按 60 秒预算限制超时/并发，相对 URL 跳过并标记 `unknown`，SSRF 防护，进程内防重入 409 `check_links_in_progress`。
-
-约束：`link_status` 是系统探测的技术状态，与自由文案 `state`、发布授权（规划的 `LearnerProfile`）正交；新增字段对旧 JSON/OSS 快照以零值兼容，并通过 `cmd/migrate` 幂等补字段。
+`POST /admin/artifacts/check-links` 已随 `provider/v0.1.1-alpha.5` 发布（见上文正式章节）；巡检调度器与「每日巡检/连续 3 次」聚合属后续 rc/正式版工作。
 
 ## 相关文档
 

@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/json"
 	"errors"
 	"sort"
 	"strings"
@@ -19,12 +20,18 @@ var ErrArtifactSlugExists = errors.New("artifact slug already exists")
 
 // LearnArtifactStore 保存学生作品（公开读、管理员写）。
 type LearnArtifactStore struct {
-	mu  sync.Mutex
-	col *repo.Collection[domain.LearnArtifact]
+	mu   sync.Mutex
+	col  *repo.Collection[domain.LearnArtifact]
+	snap *SnapshotStorage
 }
 
 func NewLearnArtifactStore(storages ...repo.Storage) *LearnArtifactStore {
-	return &LearnArtifactStore{col: repo.NewCollection[domain.LearnArtifact](repoStorage(storages), "artifact")}
+	st := repoStorage(storages)
+	s := &LearnArtifactStore{col: repo.NewCollection[domain.LearnArtifact](st, "artifact")}
+	if snap, ok := st.(*SnapshotStorage); ok {
+		s.snap = snap
+	}
+	return s
 }
 
 func (s *LearnArtifactStore) List() []*domain.LearnArtifact { return listAll(s.col) }
@@ -78,6 +85,37 @@ func (s *LearnArtifactStore) Update(a *domain.LearnArtifact) (*domain.LearnArtif
 		return nil, err
 	}
 	return &clone, nil
+}
+
+// UpdateMany 批量更新已存在作品；同一集合只持久化一次快照。
+func (s *LearnArtifactStore) UpdateMany(updates []*domain.LearnArtifact) error {
+	if len(updates) == 0 {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	records := make(map[string][]byte, len(updates))
+	for _, a := range updates {
+		if _, err := s.col.Get(a.ID); err != nil {
+			return err
+		}
+		clone := *a
+		clone.Slug = strings.TrimSpace(clone.Slug)
+		raw, err := json.Marshal(&clone)
+		if err != nil {
+			return err
+		}
+		records[a.ID] = raw
+	}
+	if s.snap != nil {
+		return s.snap.PutMany("artifact", records)
+	}
+	for _, a := range updates {
+		if err := s.col.Put(a.ID, a); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // FindBySlug 在指定学员的作品中按公开 URL slug 查找；slug 为空时不匹配。

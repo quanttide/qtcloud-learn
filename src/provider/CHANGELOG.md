@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.1-alpha.5] - 2026-12-28
+
+### Added
+
+- `POST /admin/artifacts/check-links` 管理员触发外链 HTTP 外壳巡检：`source_url` 缺省回退 `url`，相对 URL 记 `unknown`；回写 `link_status` / `last_checked_at` / `check_detail` 并返回 `{total,alive,dead,unknown}`；SSRF 防护、60 秒预算、进程内防重入 409 `check_links_in_progress`
+- `internal/artifacthealth` 探测器与 `LearnArtifactStore.UpdateMany` 批量写回
+
 ## [0.1.1-alpha.4] - 2026-12-28
 
 ### Added

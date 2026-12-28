@@ -171,6 +171,42 @@ func (s *SnapshotStorage) Put(collection, id string, data []byte) error {
 	return nil
 }
 
+// PutMany 批量写入同一集合的若干记录并只落盘一次快照；任意写入失败时回滚内存表。
+func (s *SnapshotStorage) PutMany(collection string, records map[string][]byte) error {
+	if len(records) == 0 {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	t, err := s.table(collection)
+	if err != nil {
+		return err
+	}
+	for id, data := range records {
+		if !json.Valid(data) {
+			return fmt.Errorf("store: %s/%s: 记录不是合法 JSON", collection, id)
+		}
+	}
+	old := make(map[string]json.RawMessage, len(records))
+	had := make(map[string]bool, len(records))
+	for id, data := range records {
+		old[id] = t.data[id]
+		_, had[id] = t.data[id]
+		t.data[id] = append([]byte(nil), data...)
+	}
+	if err := s.persist(collection, t); err != nil {
+		for id := range records {
+			if had[id] {
+				t.data[id] = old[id]
+			} else {
+				delete(t.data, id)
+			}
+		}
+		return err
+	}
+	return nil
+}
+
 func (s *SnapshotStorage) Delete(collection, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

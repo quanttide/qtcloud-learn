@@ -79,6 +79,7 @@ func newRouter() *http.ServeMux {
 
 	// 作品托管管理员动作与台账
 	mux.HandleFunc("POST /admin/artifacts/{id}/archive", artifacth.Archive)
+	mux.HandleFunc("POST /admin/artifacts/check-links", artifacth.CheckLinks)
 	mux.HandleFunc("GET /admin/artifacts/health", artifacth.Health)
 
 	// Gitea 只读接入与作品对齐（管理员）

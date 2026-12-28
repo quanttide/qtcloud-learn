@@ -6,7 +6,7 @@
 
 ## 当前位置（2026-12-28）
 
-- provider：**`v0.1.0` 已正式发布**（tag `provider/v0.1.0`，契约冻结）；托管能力作为兼容增量走 `provider/v0.1.1`（设计见 `docs/dev-guide/portfolio-hosting.md`）：`0.1.1-alpha.1` 已发布（托管字段、两级 slug 作品档案端点与作品 slug/learner slug 迁移）；`0.1.1-alpha.2` 已发布（slug 唯一性/格式校验与 `source_url` 双写/回退）；`0.1.1-alpha.3` 已发布（archive/health 管理端点）；`0.1.1-alpha.4` 已发布（Gitea 只读接入与作品对齐：`gitea/health`、`align-gitea`、`gitea-refs` 迁移），check-links 外链巡检顺延 alpha.5，破坏性收口才留 `0.2.0`。
+- provider：**`v0.1.0` 已正式发布**（tag `provider/v0.1.0`，契约冻结）；托管能力作为兼容增量走 `provider/v0.1.1`（设计见 `docs/dev-guide/portfolio-hosting.md`）：`0.1.1-alpha.1` 已发布（托管字段、两级 slug 作品档案端点与作品 slug/learner slug 迁移）；`0.1.1-alpha.2` 已发布（slug 唯一性/格式校验与 `source_url` 双写/回退）；`0.1.1-alpha.3` 已发布（archive/health 管理端点）；`0.1.1-alpha.4` 已发布（Gitea 只读接入与作品对齐）；`0.1.1-alpha.5` 已发布（check-links 外链巡检），作品可渲染合同留 alpha.6，破坏性收口才留 `0.2.0`。
 - lite：**`0.1.0-alpha.6`**（未发 `lite/v0.1.0`）；单学习者档案 + 四区骨架，产出接真实 API；两级路由与作品托管未开始。
 - studio：历史 tag `studio/v0.1.0`、`v0.1.1`，`pubspec` 标 `1.0.0+1`；Unreleased 有成果仓库只读页（未发版）。
 - cli：`0.0.1` 骨架重写，仅 `version` + `learner` 命令组，无 tag、无 release 流水线。
@@ -83,8 +83,8 @@
 
 ### `0.1.1-alpha.5`（外链巡检）
 
-- [ ] `POST /admin/artifacts/check-links`；巡检器：超时/并发上限/跟随跳转/区分「外壳可达」与「浏览器验收」；探测结果回写；SSRF 防护。
-- [ ] Go 测试：死链回写、匿名投影裁剪、迁移幂等；`go test ./...` 与 `go vet` 绿。
+- [x] `POST /admin/artifacts/check-links`；巡检器：超时/并发上限/跟随跳转/区分「外壳可达」与「浏览器验收」；探测结果回写；SSRF 防护。
+- [x] Go 测试：死链回写、匿名投影裁剪、迁移幂等；`go test ./...` 与 `go vet` 绿。
 
 ### `0.1.1-alpha.6`（作品可渲染合同）
 

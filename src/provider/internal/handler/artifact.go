@@ -4,7 +4,9 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
 
+	"github.com/quanttide/qtcloud-learn-provider/internal/artifacthealth"
 	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
 	"github.com/quanttide/qtcloud-learn-provider/internal/store"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
@@ -16,15 +18,20 @@ import (
 // ArtifactHandler 提供学生作品：读公开（匿名按公开投影裁剪，可按 learner_id / class_id / class_name 筛选），
 // 写需身份云 role=admin。
 type ArtifactHandler struct {
-	Store    *store.LearnArtifactStore
-	Learners *store.LearnerStore
-	Classes  *store.ClassStore
-	Auth     *identity.Client
-	crud     *crud.Handler[domain.LearnArtifact]
+	Store        *store.LearnArtifactStore
+	Learners     *store.LearnerStore
+	Classes      *store.ClassStore
+	Auth         *identity.Client
+	Checker      *artifacthealth.Checker
+	checkLinksMu sync.Mutex
+	crud         *crud.Handler[domain.LearnArtifact]
 }
 
 func NewArtifactHandler(s *store.LearnArtifactStore, learners *store.LearnerStore, classes *store.ClassStore, auth *identity.Client) *ArtifactHandler {
-	h := &ArtifactHandler{Store: s, Learners: learners, Classes: classes, Auth: auth}
+	h := &ArtifactHandler{
+		Store: s, Learners: learners, Classes: classes, Auth: auth,
+		Checker: artifacthealth.NewChecker(artifacthealth.ConfigFromEnv()),
+	}
 	h.crud = crud.NewHandler[domain.LearnArtifact](artifactRepo{s: s}, crud.Options[domain.LearnArtifact]{
 		Envelope:   httpx.Nested,
 		MergePatch: true,

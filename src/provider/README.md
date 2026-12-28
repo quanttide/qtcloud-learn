@@ -44,6 +44,7 @@ API 无版本前缀（`/api/v1` 一类前缀禁止），每个资源在根路径
 | 学生作品 | `POST /artifacts`、`PUT /artifacts/{id}`、`PATCH /artifacts/{id}`、`DELETE /artifacts/{id}` | 管理员；校验学习者与班级存在；`artifact_refs` 去重并拒绝空元素；`slug` 格式非法 400 `invalid_slug`，同一 `learner_id` 下冲突 409 `artifact_slug_conflict`；`source_url` 为空时复制 `url`；托管字段（`slug`/`hosted_url`/`source_url`/`snapshot_at`/`version`/`link_status`/`last_checked_at`/`check_detail`/`proposal_ref`/`publish_ref`）可选读写 |
 | 作品托管 | `POST /admin/artifacts/{id}/archive` | 管理员登记快照坐标：`hosted_url` 必填、`version` 可选（省略保留原值）、`snapshot_at` 服务端写入；不抓取快照、不改 `link_status`；非法/缺字段 400，作品不存在 404 |
 | 作品托管 | `GET /admin/artifacts/health` | 管理员托管台账：`total` 与 `dead` / `unfixed` / `no_proposal` 分组（全量作品与计数，按 id 升序）；匿名 401，非管理员 403 |
+| 作品托管 | `POST /admin/artifacts/check-links` | 管理员触发外链 HTTP 外壳探测（可传 `ids` 限定）；回写 `link_status/last_checked_at/check_detail` 并返回 `{total,alive,dead,unknown}`；防重入 409 |
 | 作品对齐 | `GET /admin/artifacts/gitea/health` | 管理员核对只读 Gitea 接入：组织仓库可读性、凭据身份与仓库数；未配置 503 `gitea_not_configured`，Gitea 不可访问 502 `gitea_unavailable` |
 | 作品对齐 | `POST /admin/artifacts/align-gitea` | 管理员按作品 id → 仓库名显式对照表把空 `proposal_ref` 写为 `quanttide-class/<repo>`；已有非空值保留、幂等；只读 Gitea、不改远端 |
 
