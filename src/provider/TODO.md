@@ -8,8 +8,8 @@
 
 ## 当前基线
 
-- 已发布 `provider/v0.1.0`（2026-12-22）、`provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）、`provider/v0.1.1-alpha.2`（2026-12-28，slug 唯一性/格式校验与 `source_url` 双写回退）、`provider/v0.1.1-alpha.3`（2026-12-28，archive/health 管理端点）、`provider/v0.1.1-alpha.4`（2026-12-28，Gitea 只读接入与作品 `proposal_ref` 对齐）与 `provider/v0.1.1-alpha.5`（2026-12-28，check-links 外链巡检）。
-- 当前路由 29 条，测试文件 21 个；持久化 file/OSS 整表快照。
+- 已发布 `provider/v0.1.0`（2026-12-22）、`provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）、`provider/v0.1.1-alpha.2`（2026-12-28，slug 唯一性/格式校验与 `source_url` 双写回退）、`provider/v0.1.1-alpha.3`（2026-12-28，archive/health 管理端点）、`provider/v0.1.1-alpha.4`（2026-12-28，Gitea 只读接入与作品 `proposal_ref` 对齐）、`provider/v0.1.1-alpha.5`（2026-12-28，check-links 外链巡检）与 `provider/v0.1.1-alpha.6`（2026-12-28，作品可渲染合同与 Gitea 内容端点）。
+- 当前路由 31 条，测试文件 23 个；持久化 file/OSS 整表快照。
 - 托管方案正本：`docs/dev-guide/portfolio-hosting.md`（第 5、7 节）。
 
 ---
@@ -51,15 +51,15 @@
 - [x] SSRF 防护：拒绝回环/链路本地/RFC1918 与重定向内网地址，HTTP transport/解析器可注入以便单测；探测不暴露匿名触发，返回本轮 alive/dead/unknown 计数。
 - [x] 进程内 `check_links_in_progress` 防重入（409），单实例部署约束内执行。
 
-## `0.1.1-alpha.6`（标题级，作品可渲染合同）
+## `0.1.1-alpha.6`（已发布 `provider/v0.1.1-alpha.6`，作品可渲染合同）
 
-- [ ] `LearnArtifact` 增可选 `content_kind`：`html` / `image` / `video` / `link`（空值兼容旧快照，lite 按 `link` 兜底）与可选 `entry_path`；进入公开投影，管理员可写，非法值 400 `invalid_content_kind`。
-- [ ] `internal/gitea` 扩展只读源码能力：读仓库 tree（`GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1`）与 raw 文件；按 `proposal_ref` 找仓，排除 `README.md`/`SOURCE.txt`，入口识别 `index.html`/图片/视频。
-- [ ] 新增公开内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}`：每请求从 Gitea 现取 raw 文件，返回正确 Content-Type；默认入口 `index.html`；限制在作品仓内并防路径穿越；可加短 TTL 缓存；**不落 OSS/CDN/函数盘**，不重写作品源码。
-- [ ] 作品档案投影回 `hosted_url`（指向内容端点）与 `content_kind`/`entry_path`；`archive` 保留为外部快照坐标登记，不承担 Gitea 作品内容托管。
-- [ ] 数据补齐（另发令）：先备份 → `migrate portfolio-slugs -apply`；`link_status` 由 alpha.5 巡检回写。
-- [ ] 前置（跨仓，见 rc.1）：API 网关登记作品档案与内容路由（多级内容路径若不支持，`hosted_url` 走 provider 直连域名）；未登记时线上仍 `I404NF`。
-- [ ] 文档与测试：API 参考、portfolio-hosting 补 content_kind/hosted_url/内容端点合同；测试覆盖 404、路径穿越、Content-Type 与缓存头。
+- [x] `LearnArtifact` 增可选 `content_kind`：`html` / `image` / `video` / `link`（空值兼容旧快照，lite 按 `link` 兜底）与可选 `entry_path`；进入公开投影，管理员可写，非法值 400 `invalid_content_kind`。
+- [x] `internal/gitea` 扩展只读源码能力：读仓库 tree（`GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1`）与 raw 文件；按 `proposal_ref` 找仓，排除 `README.md`/`SOURCE.txt`，入口识别 `index.html`/图片/视频。
+- [x] 新增公开内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}`：每请求从 Gitea 现取 raw 文件，返回正确 Content-Type；默认入口 `index.html`；限制在作品仓内并防路径穿越；可加短 TTL 缓存；**不落 OSS/CDN/函数盘**，不重写作品源码。
+- [x] 作品档案投影回 `hosted_url`（指向内容端点）与 `content_kind`/`entry_path`；`archive` 保留为外部快照坐标登记，不承担 Gitea 作品内容托管。
+- [x] 数据补齐（另发令）：先备份 → `migrate portfolio-slugs -apply`；`content-refs -apply`；`link_status` 初始 unknown。
+- [x] 前置（跨仓）：API 网关登记作品档案与内容路由；`artifacts` 补 `learner_id` 参数透传；未登记时线上仍 `I404NF`。
+- [x] 文档与测试：API 参考、portfolio-hosting 补 content_kind/hosted_url/内容端点合同；测试覆盖 404、路径穿越、Content-Type 与缓存头。
 
 ## `0.1.1-rc.1` / `0.1.1`（标题级）
 

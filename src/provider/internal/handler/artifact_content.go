@@ -63,6 +63,8 @@ func (h *ArtifactHandler) Content(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", contentTypeForPath(filePath))
 	w.Header().Set("Cache-Control", "public, max-age=30")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// 显式 inline：FC 函数 URL 对未声明处置方式的响应会补 attachment，浏览器 iframe 会变成下载。
+	w.Header().Set("Content-Disposition", "inline")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
 }

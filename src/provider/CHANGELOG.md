@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.1-alpha.7] - 2026-12-28
+
+### Fixed
+
+- 作品内容端点显式返回 `Content-Disposition: inline`，避免 FC 函数 URL 默认补 `attachment` 导致 iframe 变下载、页面空白
+
 ## [0.1.1-alpha.6] - 2026-12-28
 
 ### Added

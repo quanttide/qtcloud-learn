@@ -6,8 +6,8 @@
 
 ## 当前位置（2026-12-28）
 
-- provider：**`v0.1.0` 已正式发布**（tag `provider/v0.1.0`，契约冻结）；托管能力作为兼容增量走 `provider/v0.1.1`（设计见 `docs/dev-guide/portfolio-hosting.md`）：`0.1.1-alpha.1` 已发布（托管字段、两级 slug 作品档案端点与作品 slug/learner slug 迁移）；`0.1.1-alpha.2` 已发布（slug 唯一性/格式校验与 `source_url` 双写/回退）；`0.1.1-alpha.3` 已发布（archive/health 管理端点）；`0.1.1-alpha.4` 已发布（Gitea 只读接入与作品对齐）；`0.1.1-alpha.5` 已发布（check-links 外链巡检），作品可渲染合同留 alpha.6，破坏性收口才留 `0.2.0`。
-- lite：**`0.1.0-alpha.6`**（未发 `lite/v0.1.0`）；单学习者档案 + 四区骨架，产出接真实 API；两级路由与作品托管未开始。
+- provider：**`v0.1.0` 已正式发布**（tag `provider/v0.1.0`，契约冻结）；托管能力作为兼容增量走 `provider/v0.1.1`（设计见 `docs/dev-guide/portfolio-hosting.md`）：`0.1.1-alpha.1` 已发布（托管字段、两级 slug 作品档案端点与作品 slug/learner slug 迁移）；`0.1.1-alpha.2` 已发布（slug 唯一性/格式校验与 `source_url` 双写/回退）；`0.1.1-alpha.3` 已发布（archive/health 管理端点）；`0.1.1-alpha.4` 已发布（Gitea 只读接入与作品对齐）；`0.1.1-alpha.5` 已发布（check-links 外链巡检）；`0.1.1-alpha.6` 已发布（作品可渲染合同与公开内容端点），破坏性收口才留 `0.2.0`。
+- lite：**`0.1.0-alpha.9`**（未发 `lite/v0.1.0`）；两级路由 + 作品档案页已上线（provider 内容渲染、iframe/图片/视频），产出接真实 API。
 - studio：历史 tag `studio/v0.1.0`、`v0.1.1`，`pubspec` 标 `1.0.0+1`；Unreleased 有成果仓库只读页（未发版）。
 - cli：`0.0.1` 骨架重写，仅 `version` + `learner` 命令组，无 tag、无 release 流水线。
 - 云端：`lite.learn.cloud.quanttide.com` 已上线 alpha.6 形态；provider 经 `api.quanttide.com/qtcloud-learn` 可达；作品第三方外链 13 个中 1 个已死。
@@ -88,11 +88,11 @@
 
 ### `0.1.1-alpha.6`（作品可渲染合同）
 
-- [ ] `content_kind`（`html/image/video/link`）与 `entry_path` 进模型与公开投影；`hosted_url` 指向 provider 内容端点、`version` 缓存破坏；旧快照空值兼容、非法值 400。
-- [ ] provider 新增公开内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}`：按请求从 Gitea 读 raw 文件并返回 Content-Type，不落 OSS/CDN。
-- [ ] 数据补齐（另发令）：`migrate portfolio-slugs -apply`；`link_status` 由 alpha.5 巡检回写。
-- [ ] 前置（跨仓）：网关登记作品档案与内容路由（多级路径不支持时 `hosted_url` 走 provider 直连域名，见 rc.1 清单）。
-- [ ] 验收：lite 用 `GET /learners/{l}/portfolios/{w}` 可读到 `content_kind` + `hosted_url`，16 件作品均有明确渲染方式。
+- [x] `content_kind`（`html/image/video/link`）与 `entry_path` 进模型与公开投影；`hosted_url` 指向 provider 内容端点、`version` 缓存破坏；旧快照空值兼容、非法值 400。
+- [x] provider 新增公开内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}`：按请求从 Gitea 读 raw 文件并返回 Content-Type，不落 OSS/CDN。
+- [x] 数据补齐（另发令）：`migrate portfolio-slugs -apply`；`content-refs -apply` 回填 16 条 `content_kind/entry_path/hosted_url`；`link_status` 初始 unknown。
+- [x] 前置（跨仓）：网关登记作品档案与内容路由（内容用 provider 直连域名；portfolio 走网关 `qtcloud-learn-portfolio-get`）；`artifacts` 补 `learner_id` 查询参数透传。
+- [x] 验收：lite 用 `GET /learners/{l}/portfolios/{w}` 可读到 `content_kind` + `hosted_url`，16 件作品均有明确渲染方式；14 件内容端点直连 200。
 
 ### `0.1.1-rc.1` → `0.1.1`
 

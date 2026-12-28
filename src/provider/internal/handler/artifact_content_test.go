@@ -41,6 +41,9 @@ func TestArtifactContent_ProxyFromGitea(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<html>demo</html>") || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/html") {
 		t.Fatalf("content response = %q ct=%q", w.Body.String(), w.Header().Get("Content-Type"))
 	}
+	if got := w.Header().Get("Content-Disposition"); got != "inline" {
+		t.Fatalf("content-disposition = %q want inline", got)
+	}
 	w = request(t, mux, http.MethodGet, "/learners/lijiehan/portfolios/demo-work/content/assets/logo.svg", "")
 	assertStatus(t, w, http.StatusOK)
 	if w.Header().Get("Content-Type") != "image/svg+xml" {
