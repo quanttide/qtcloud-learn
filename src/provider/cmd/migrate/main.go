@@ -242,7 +242,7 @@ func runContentRefs(p store.Persister, apply bool) error {
 		repoList = append(repoList, repo)
 	}
 	sort.Strings(repoList)
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
 	defer cancel()
 	trees := map[string][]gitea.TreeEntry{}
 	for _, repo := range repoList {
