@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- 学生作品托管字段（provider 本地扩展模型）：`slug`、`hosted_url`、`source_url`、`snapshot_at`、`version`、`link_status`、`last_checked_at`、`check_detail`、`proposal_ref`、`publish_ref`；匿名公开投影增加安全字段，管理员返回全量
+- `GET /learners/{learnerSlug}/portfolios/{workSlug}` 两级公开作品档案端点
+- 学习者 `slug` 字段与存量 `learner-<序号>-<slug>` 派生兼容，公开投影返回 `slug`；显式 slug 冲突返回 409 `learner_slug_conflict`
+- `cmd/migrate portfolio-slugs` 存量作品 slug 与初始 `link_status=unknown` 迁移（缺省演练，`-apply` 幂等，已有非空值不覆盖）
+
+### Changed
+
+- `cmd/migrate` 参数解析支持 `-apply` 写在子命令前后，兼容旧写法
+
 ## [0.1.0] - 2026-12-22
 
 ### Changed

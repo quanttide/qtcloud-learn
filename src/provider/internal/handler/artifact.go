@@ -106,17 +106,24 @@ func (r artifactRepo) Delete(id string) error {
 	return nil
 }
 
-// artifactPublic 是匿名公开读的作品投影：不含办公云实体引用 artifact_refs。
+// artifactPublic 是匿名公开读的作品投影：不含办公云实体引用 artifact_refs、
+// 内部管理字段 source_url/check_detail/proposal_ref/publish_ref。
 type artifactPublic struct {
-	ID        string `json:"id"`
-	LearnerID string `json:"learner_id"`
-	ClassID   string `json:"class_id"`
-	ClassName string `json:"class_name,omitempty"`
-	Title     string `json:"title"`
-	Note      string `json:"note"`
-	State     string `json:"state"`
-	URL       string `json:"url"`
-	Action    string `json:"action,omitempty"`
+	ID            string `json:"id"`
+	LearnerID     string `json:"learner_id"`
+	ClassID       string `json:"class_id"`
+	ClassName     string `json:"class_name,omitempty"`
+	Title         string `json:"title"`
+	Note          string `json:"note"`
+	State         string `json:"state"`
+	URL           string `json:"url"`
+	Action        string `json:"action,omitempty"`
+	Slug          string `json:"slug,omitempty"`
+	HostedURL     string `json:"hosted_url,omitempty"`
+	SnapshotAt    string `json:"snapshot_at,omitempty"`
+	Version       string `json:"version,omitempty"`
+	LinkStatus    string `json:"link_status,omitempty"`
+	LastCheckedAt string `json:"last_checked_at,omitempty"`
 }
 
 func artifactView(a *domain.LearnArtifact, admin bool) any {
@@ -124,15 +131,21 @@ func artifactView(a *domain.LearnArtifact, admin bool) any {
 		return a
 	}
 	return artifactPublic{
-		ID:        a.ID,
-		LearnerID: a.LearnerID,
-		ClassID:   a.ClassID,
-		ClassName: a.ClassName,
-		Title:     a.Title,
-		Note:      a.Note,
-		State:     a.State,
-		URL:       a.URL,
-		Action:    a.Action,
+		ID:            a.ID,
+		LearnerID:     a.LearnerID,
+		ClassID:       a.ClassID,
+		ClassName:     a.ClassName,
+		Title:         a.Title,
+		Note:          a.Note,
+		State:         a.State,
+		URL:           a.URL,
+		Action:        a.Action,
+		Slug:          a.Slug,
+		HostedURL:     a.HostedURL,
+		SnapshotAt:    a.SnapshotAt,
+		Version:       a.Version,
+		LinkStatus:    a.LinkStatus,
+		LastCheckedAt: a.LastCheckedAt,
 	}
 }
 

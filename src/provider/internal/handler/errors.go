@@ -44,7 +44,9 @@ const (
 	codeLearnerNotFound       = "learner_not_found"
 	codeLearnerAlreadyExists  = "learner_already_exists"
 	codeLearnerUserIDConflict = "learner_user_id_conflict"
+	codeLearnerSlugConflict   = "learner_slug_conflict"
 	codeLearnerNotSaved       = "learner_not_saved"
+	codePortfolioNotFound     = "portfolio_not_found"
 
 	codeArtifactNotFound       = "artifact_not_found"
 	codeArtifactAlreadyExists  = "artifact_already_exists"

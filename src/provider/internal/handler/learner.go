@@ -47,6 +47,8 @@ func learnerHTTPError(err error) (int, string, string) {
 		return http.StatusConflict, codeLearnerAlreadyExists, "learner already exists"
 	case errors.Is(err, store.ErrLearnerUserIDExists):
 		return http.StatusConflict, codeLearnerUserIDConflict, "user_id already bound to another learner"
+	case errors.Is(err, store.ErrLearnerSlugExists):
+		return http.StatusConflict, codeLearnerSlugConflict, "slug already bound to another learner"
 	case errors.Is(err, corestorage.ErrNotFound):
 		return http.StatusNotFound, codeLearnerNotFound, "learner not found"
 	case errors.Is(err, crud.ErrInvalidBody):
@@ -94,13 +96,18 @@ type learnerPublic struct {
 	Name  string `json:"name,omitempty"`
 	Badge string `json:"badge,omitempty"`
 	Bio   string `json:"bio,omitempty"`
+	Slug  string `json:"slug,omitempty"`
 }
 
 func learnerView(l *domain.Learner, admin bool) any {
 	if admin {
-		return l
+		view := *l
+		if view.Slug == "" {
+			view.Slug = l.EffectiveSlug()
+		}
+		return &view
 	}
-	return learnerPublic{ID: l.ID, Name: l.Name, Badge: l.Badge, Bio: l.Bio}
+	return learnerPublic{ID: l.ID, Name: l.Name, Badge: l.Badge, Bio: l.Bio, Slug: l.EffectiveSlug()}
 }
 
 // List GET /learners：公开只读，按 id 排序；匿名按公开投影裁剪，管理员返回全量。

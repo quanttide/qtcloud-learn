@@ -1,6 +1,6 @@
 # 作品托管与公开档案（Portfolio Hosting）
 
-状态：**方案设计（2026-12-28）**。本文描述已确定方向、但大部分尚未实现的能力：lite 两级嵌套路由、学员作品的量潮托管、provider 托管字段与巡检端点。文中「现状」一节描述线上已存在的事实，「目标设计」不得在实现前当作既有接口使用。
+状态：**方案设计 + provider `0.1.1-alpha.1` 实现（2026-12-28）**。provider 侧已实现托管字段、两级 slug 作品档案端点与 slug 迁移（model 落点为 provider 本地扩展，不改 toolkit）；lite 两级路由、管理端点与巡检仍待实现。文中「现状」一节描述线上已存在的事实，「目标设计」不得在实现前当作既有接口使用。
 
 ## 1. 背景与问题
 
@@ -44,7 +44,7 @@
 - learner-slug 用稳定、公开、不含内部前缀的短 id：现有 5 人对应 `lijiehan / liuyueyun / kza / mengjinman / qinyuexin`。注意 provider 学员 id 可能是 `learner-01-lijiehan` 或 `lea-3`，**URL slug 与内部 id 必须显式映射，不能把内部 id 直接当网址**。
 - work-slug 由作品确定的英文短名构成，建议 `kebab-case`、在同一学员下唯一，例如 `chuzhou-chuanchuan-v1`、`coffee-random-events`、`worker-game`、`lianliankan-onet`、`show-not-tell`。
 - slug 一经公开发布不复用、不改写语义；改名保留旧 slug → 新 slug 的重定向（前端路由表或 CDN 规则）。
-- slug 属于公开投影字段，需要进入学习云契约（优先在 `LearnArtifact`/`Learner` 增加 `slug`，或在不污染共享 toolkit 契约的前提下由 provider 维护映射——落点见第 7 节待决）。
+- slug 属于公开投影字段（2026-12-28 拍板：走 provider 本地扩展模型，不改 toolkit 三语言契约）：`Learner.slug` 可选，存量 `learner-<序号>-<slug>` 派生兼容；作品 slug 由 provider 维护 17 件显式对照表，并在公开投影返回 `slug`。
 
 ### 3.2 学员主页
 
@@ -58,7 +58,7 @@
 1. 标题、作者（链回学员页）、班级、状态、存档版本与日期、原始出处。
 2. **可玩/可看主体**：优先量潮托管版本（站内 `/works/...` 或 OSS/CDN URL），用响应式 `iframe`（游戏）或图片/视频元素；未固化时回退外链并明确提示「托管于第三方，可能失效」。
 3. 作品说明 `note`。
-4. 反馈与迭代带：反馈入口与「在提案箱查看」链接，指向 `proposal_ref`（Gitea）；未接入时置灰标注「即将接入」。定稿结果链接 `publish_ref`（GitHub）。
+4. 反馈与迭代带：公开页先放置反馈占位（「即将接入」）；`proposal_ref`（Gitea）与 `publish_ref`（GitHub）在 `0.1.1` 仅管理员可见，公开链接是否下发留后续版本另行设计。
 5. 不把反馈/提案状态机做进学习云：学习云只存引用坐标。
 
 ## 4. 作品托管分层
@@ -78,7 +78,7 @@
 
 ## 5. Provider 目标增量（规划，未实现）
 
-在 `LearnArtifact` 的管理/全量模型上增加**托管字段**（匿名公开投影只下发安全子集：`slug`、`hosted_url`、`snapshot_at`、`version`、`link_status`）：
+在 `LearnArtifact` 的管理/全量模型上增加**托管字段**（匿名公开投影保留既有公开作品字段并增加安全子集：`slug`、`hosted_url`、`snapshot_at`、`version`、`link_status`、`last_checked_at`；`source_url`、`check_detail`、`proposal_ref`、`publish_ref` 仅管理员/内部可见）：
 
 | 字段 | 类型 | 含义 |
 | :-- | :-- | :-- |
@@ -132,7 +132,7 @@ lite 体量小，可在 `main.tsx`/`App` 用一个 `parseRoute(location.pathname
 ## 7. 实施顺序（先样板，后产品化）
 
 1. **本地一件打样（不改线上）**：选 `lianliankan-onet`，在 `src/lite/public/works/lijiehan/lianliankan-onet/` 固化快照；实现 `parseRoute` + slug 映射 + 学员页/作品页最小渲染；`npm run build && npm test`，浏览器实测深链刷新与游戏可玩。
-2. **slug 契约与迁移**：确定 slug 字段落在 toolkit 还是 provider 映射；扩展 `cmd/migrate`（或新增 `portfolio-slugs` 子命令）为 17 件作品补 slug 与初始 `link_status`，默认 dry-run。
+2. **slug 契约与迁移（已拍板）**：使用 provider 本地扩展模型（不动 toolkit）；`Learner.slug` + 存量派生，`portfolio-slugs` 子命令按 17 件显式 slug 对照表补作品 slug 与初始 `link_status=unknown`，默认 dry-run。
 3. **provider 托管增量**：托管字段、两级 slug 公开端点、archive/check-links/health 管理端点与巡检；补 Go 测试与 `api-references/provider.md`。
 4. **批量固化**：按作品逐个浏览器验收，小游戏/图片进 `public/works/`，视频走 OSS；死链作品标注状态与恢复情况。
 5. **部署**：先 terraform 加 SPA fallback，再打 `lite/*` 发布前端；provider 打 `provider/*` 走 CI 发版（参考 qtcloud-gitea 的 tag → CI → apply 模式与本仓 `deploy-provider.yml`）。

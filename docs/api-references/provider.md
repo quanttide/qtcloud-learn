@@ -29,6 +29,7 @@
 ### 标识与时间
 
 - 班级、学习者、学生作品的 `id` 由调用方提供，学习者在省略时由服务端生成 `lea-<n>`。
+- 学习者对外 URL slug：优先使用 `slug` 字段；未显式设置时，存量 `learner-<序号>-<slug>` 派生为 `<slug>`（如 `learner-01-lijiehan` → `lijiehan`）。内部 id 不作为 URL slug。
 - 报名对外标识 `enrollmentId` 形如 `{class_id}:{learner_id}`，课时完成度接口按它寻址。
 - 时间字段为 RFC3339 格式的 UTC 字符串。
 
@@ -38,7 +39,7 @@
 - 报名：`POST /classes/{id}/enrollments` 由登录用户报名自己；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由管理员导入既有报名。
 - 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限报名本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
-- 学生作品：`GET /artifacts`、`GET /artifacts/{id}` 公开只读，列表支持按学员或班级筛选；写接口需管理员。
+- 学生作品：`GET /artifacts`、`GET /artifacts/{id}` 公开只读，列表支持按学员或班级筛选；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；写接口需管理员。
 - 健康检查：`GET /healthz`。
 
 ## 班级
@@ -225,10 +226,11 @@
 | `badge` | string | 否 | 称号或徽章，展示用 |
 | `bio` | string | 否 | 学员卡导语，公开展示 |
 | `note` | string | 否 | 内部管理备注，匿名公开读不下发 |
+| `slug` | string | 否 | 公开 URL slug；省略时为存量 `learner-<序号>-<slug>` 派生值；非空时唯一，冲突 409 `learner_slug_conflict` |
 
 ### GET /learners
 
-公开。返回学习者数组，按 `id` 升序排列。匿名请求返回公开投影（`id`、`name`、`badge`、`bio`）；带管理员身份返回全量模型（增加 `user_id`、`note`）。响应带 `Vary: Authorization`。
+公开。返回学习者数组，按 `id` 升序排列。匿名请求返回公开投影（`id`、`name`、`badge`、`bio`、`slug`；`slug` 为空时不输出）；带管理员身份返回全量模型（增加 `user_id`、`note` 与 `slug`）。响应带 `Vary: Authorization`。
 
 ### GET /learners/{id}
 
@@ -236,19 +238,19 @@
 
 ### POST /learners
 
-管理员新建学习者。省略 `id` 时由服务端生成，此时不强制 `name`；提供 `id` 时 `name` 必填，缺失返回 400 `name_required`。`id` 重复返回 409 `learner_already_exists`；`user_id`（非空）已被其他学习者占用返回 409 `learner_user_id_conflict`。成功返回 201 与写入后的学习者。
+管理员新建学习者。省略 `id` 时由服务端生成，此时不强制 `name`；提供 `id` 时 `name` 必填，缺失返回 400 `name_required`。`id` 重复返回 409 `learner_already_exists`；`user_id`（非空）已被其他学习者占用返回 409 `learner_user_id_conflict`；`slug`（含存量派生值）已被其他学习者占用返回 409 `learner_slug_conflict`。成功返回 201 与写入后的学习者。
 
-相关错误码：`invalid_body`、`name_required`、`learner_already_exists`、`learner_user_id_conflict`、`learner_not_saved`。
+相关错误码：`invalid_body`、`name_required`、`learner_already_exists`、`learner_user_id_conflict`、`learner_slug_conflict`、`learner_not_saved`。
 
 ```json
-{"id": "lea-3", "user_id": "u-123", "name": "张三", "badge": "首批学员", "bio": "2026 秋季班", "note": "内部备注"}
+{"id": "lea-3", "user_id": "u-123", "name": "张三", "badge": "首批学员", "bio": "2026 秋季班", "slug": "zhangsan", "note": "内部备注"}
 ```
 
 ### PUT 或 PATCH /learners/{id}
 
 管理员局部更新，按合并语义仅覆盖请求体出现的字段，未出现的字段保持原值，未定义字段被忽略。`id` 以路径为准，请求体中的 `id` 不生效。合并结果仍带 `id`，因此 `name` 不能改为空串；清空 `badge`、`bio` 或 `note` 传空串即可。
 
-绑定与解绑身份账号通过本接口写入或清空 `user_id` 完成；被占用的 `user_id` 返回 409 `learner_user_id_conflict`。学习者不存在返回 404 `learner_not_found`；成功返回 200 与更新后的学习者。
+绑定与解绑身份账号通过本接口写入或清空 `user_id` 完成；被占用的 `user_id` 返回 409 `learner_user_id_conflict`；`slug` 与既有学习者（含存量派生 slug）冲突返回 409 `learner_slug_conflict`。学习者不存在返回 404 `learner_not_found`；成功返回 200 与更新后的学习者。
 
 ### DELETE /learners/{id}
 
@@ -269,17 +271,27 @@
 | `state` | string | 是 | 作品状态文案，自由文本，不做枚举校验 |
 | `url` | string | 是 | 作品地址 |
 | `action` | string | 否 | 入口动作文案 |
-| `artifact_refs` | array | 否 | 办公云作品实体 id 列表，可关联多个 |
+| `artifact_refs` | array | 否 | 办公云作品实体 id 列表，可关联多个；仅管理员可见 |
+| `slug` | string | 否 | 作品公开 URL slug；由 `portfolio-slugs` 迁移写入，供两级作品档案端点寻址 |
+| `hosted_url` | string | 否 | 量潮托管地址（站内路径或 OSS/CDN URL），空表示未固化 |
+| `source_url` | string | 否 | 原始来源地址；仅管理员可见 |
+| `snapshot_at` | string | 否 | 最近一次快照固化时间（RFC3339），空表示未固化 |
+| `version` | string | 否 | 快照存档版本标签，如 `v1` |
+| `link_status` | string | 否 | 外链健康状态，约定取值 `alive`/`dead`/`archived`/`unknown`，与自由文案 `state` 正交 |
+| `last_checked_at` | string | 否 | 最近一次外链巡检时间（RFC3339） |
+| `check_detail` | string | 否 | 巡检结果摘要/HTTP 码；仅管理员可见 |
+| `proposal_ref` | string | 否 | 提案坐标（Gitea）；`0.1.1` 仅管理员可见 |
+| `publish_ref` | string | 否 | 发布坐标（GitHub）；`0.1.1` 仅管理员可见 |
 
 ### GET /artifacts
 
 公开。返回作品数组，按 `id` 升序排列。查询参数 `learner_id`、`class_id`、`class_name` 做精确匹配筛选，可组合使用，缺省不过滤。
 
-匿名请求返回公开投影，不含 `artifact_refs`；带管理员身份返回全量模型。响应带 `Vary: Authorization`。
+匿名请求返回公开投影：保留原有公开字段（`id`、`learner_id`、`class_id`、`class_name`、`title`、`note`、`state`、`url`、`action`），并增加 `slug`、`hosted_url`、`snapshot_at`、`version`、`link_status`、`last_checked_at`（空值省略）；不含 `artifact_refs`、`source_url`、`check_detail`、`proposal_ref`、`publish_ref`。带管理员身份返回全量模型。响应带 `Vary: Authorization`。
 
 ### GET /artifacts/{id}
 
-公开。匿名按公开投影返回，不含 `artifact_refs`；带管理员身份返回全量模型。不存在返回 404 `artifact_not_found`。
+公开。匿名按公开投影返回（字段同 `GET /artifacts` 匿名投影）；带管理员身份返回全量模型。不存在返回 404 `artifact_not_found`。
 
 ### POST /artifacts
 
@@ -304,11 +316,39 @@
 
 ### PUT 或 PATCH /artifacts/{id}
 
-管理员局部更新，合并语义同学习者：仅覆盖出现字段，未定义字段被忽略，`id` 以路径为准。合并结果仍须满足全部必填字段非空，学习者与班级引用仍须存在，`artifact_refs` 仍按去重规则处理。作品不存在返回 404 `artifact_not_found`；成功返回 200 与更新后的作品。
+管理员局部更新，合并语义同学习者：仅覆盖出现字段，未定义字段被忽略，`id` 以路径为准。合并结果仍须满足全部必填字段非空，学习者与班级引用仍须存在，`artifact_refs` 仍按去重规则处理；托管字段（`slug`、`hosted_url`、`source_url`、`snapshot_at`、`version`、`link_status`、`last_checked_at`、`check_detail`、`proposal_ref`、`publish_ref`）同样可选读写。作品不存在返回 404 `artifact_not_found`；成功返回 200 与更新后的作品。
 
 ### DELETE /artifacts/{id}
 
 管理员删除作品。成功返回 204；不存在返回 404 `artifact_not_found`。
+
+### GET /learners/{learnerSlug}/portfolios/{workSlug}
+
+公开。按学员公开 slug（`Learner.slug` 或存量 `learner-<序号>-<slug>` 派生值）与作品公开 slug 读取单件作品档案。学员 slug 未知或传入内部 id 返回 404 `learner_not_found`；作品 slug 不存在或不属于该学员返回 404 `portfolio_not_found`。
+
+匿名返回与 `GET /artifacts` 相同的公开投影；带管理员身份返回全量模型；响应带 `Vary: Authorization`。
+
+```json
+{
+  "id": "learner-01-lijiehan-06",
+  "learner_id": "learner-01-lijiehan",
+  "class_id": "ai-programming-1",
+  "class_name": "AI编程班",
+  "title": "连连看 ONET · 量潮 2.0",
+  "note": "宝石版连连看",
+  "state": "已完成",
+  "url": "https://example.com/lianliankan",
+  "action": "打开作品 →",
+  "slug": "lianliankan-onet",
+  "hosted_url": "/works/lijiehan/lianliankan-onet/",
+  "snapshot_at": "2026-12-28T00:00:00Z",
+  "version": "v1",
+  "link_status": "alive",
+  "last_checked_at": "2026-12-28T01:00:00Z"
+}
+```
+
+相关错误码：`learner_not_found`、`portfolio_not_found`。
 
 ## 健康检查
 
@@ -328,20 +368,17 @@
 
 `OSS_BUCKET` 与 `DATA_DIR` 都为空时使用纯内存存储，进程重启后数据丢失。持久化按单实例部署设计：快照表是进程内缓存、整表覆盖写，多实例之间不共享实时状态，不要以多实例同时读写同一批数据。
 
-存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。
+存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）与初始 `link_status=unknown`（已有非空值不覆盖；字段为空或旧快照安全兼容），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
 
-## 规划中：作品托管与两级档案端点
+## 规划中：管理员托管动作与外链巡检
 
-> 本节描述 **2026-12-28 已完成方案设计、尚未在 provider 实现** 的增量，落在 [../dev-guide/portfolio-hosting.md](../dev-guide/portfolio-hosting.md)。下列路径与字段在代码路由合入前**不可调用**，也不属于上面的现行契约；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准，再把本节转为正式章节。
-
-计划在 `LearnArtifact` 管理模型上增加托管字段（匿名公开投影仅下发 `slug`、`hosted_url`、`snapshot_at`、`version`、`link_status`）：`slug`、`hosted_url`、`source_url`、`snapshot_at`、`version`、`link_status(alive|dead|archived|unknown)`、`last_checked_at`、`check_detail`、`proposal_ref`、`publish_ref`。
+> `0.1.1-alpha.1` 已实现托管字段、`GET /learners/{learnerSlug}/portfolios/{workSlug}` 与 `portfolio-slugs` 迁移（见上文正式章节）。下列管理员端点尚未在 provider 实现，属于后续 `0.1.1` beta/rc 规划，代码路由合入前**不可调用**；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准。
 
 计划端点：
 
-- `GET /learners/{learnerSlug}/portfolios/{workSlug}` — 公开，按两级 slug 返回作品档案投影；区别于现行按内部 id 的 `GET /artifacts/{id}`。
-- `POST /admin/artifacts/{id}/archive` — 管理员，登记/触发一次快照固化。
-- `POST /admin/artifacts/check-links` — 管理员，批量探测 `source_url` 并回写 `link_status / last_checked_at / check_detail`。
-- `GET /admin/artifacts/health` — 管理员，托管台账：死链、未固化、未接提案的作品汇总。
+- `POST /admin/artifacts/{id}/archive` — 管理员，登记快照坐标（`hosted_url` 至少必填，`version` 可选，`snapshot_at` 服务端写入；本期不抓取快照）。
+- `POST /admin/artifacts/check-links` — 管理员，批量探测 `source_url`（缺省回退 `url`）并回写 `link_status / last_checked_at / check_detail`；按 60 秒预算限制超时/并发，相对 URL 跳过并标记 `unknown`，SSRF 防护，进程内防重入 409 `check_links_in_progress`。
+- `GET /admin/artifacts/health` — 管理员，托管台账：死链、未固化（`hosted_url` 空）、未接提案（`proposal_ref` 空）的作品分组与计数。
 
 约束：`link_status` 是系统探测的技术状态，与自由文案 `state`、发布授权（规划的 `LearnerProfile`）正交；新增字段对旧 JSON/OSS 快照以零值兼容，并通过 `cmd/migrate` 幂等补字段。
 

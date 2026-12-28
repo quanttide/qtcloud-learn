@@ -68,7 +68,8 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("PATCH /learners/{id}", learnerh.Update)
 	mux.HandleFunc("DELETE /learners/{id}", learnerh.Delete)
 
-	// Artifact（学生作品）：读公开，写需管理员
+	// 学生作品与两级作品档案：读公开，写需管理员
+	mux.HandleFunc("GET /learners/{learnerSlug}/portfolios/{workSlug}", artifacth.Portfolio)
 	mux.HandleFunc("GET /artifacts", artifacth.List)
 	mux.HandleFunc("POST /artifacts", artifacth.Create)
 	mux.HandleFunc("GET /artifacts/{id}", artifacth.Get)

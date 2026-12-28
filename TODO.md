@@ -6,7 +6,7 @@
 
 ## 当前位置（2026-12-28）
 
-- provider：**`v0.1.0` 已正式发布**（tag `provider/v0.1.0`，契约冻结）；托管能力作为兼容增量走 `provider/v0.1.1`（设计见 `docs/dev-guide/portfolio-hosting.md`），破坏性收口才留 `0.2.0`。
+- provider：**`v0.1.0` 已正式发布**（tag `provider/v0.1.0`，契约冻结）；托管能力作为兼容增量走 `provider/v0.1.1`（设计见 `docs/dev-guide/portfolio-hosting.md`）：`0.1.1-alpha.1` 已实现 provider 本地扩展字段、两级 slug 作品档案端点与作品 slug/learner slug 迁移（未发版），管理端点与巡检留 beta，破坏性收口才留 `0.2.0`。
 - lite：**`0.1.0-alpha.6`**（未发 `lite/v0.1.0`）；单学习者档案 + 四区骨架，产出接真实 API；两级路由与作品托管未开始。
 - studio：历史 tag `studio/v0.1.0`、`v0.1.1`，`pubspec` 标 `1.0.0+1`；Unreleased 有成果仓库只读页（未发版）。
 - cli：`0.0.1` 骨架重写，仅 `version` + `learner` 命令组，无 tag、无 release 流水线。
@@ -113,7 +113,7 @@
 ## 待定（需用户拍板，写成可选项）
 
 1. **lite 版本号**：已按策略定为 `lite/v0.1.0`（alpha.7→正式，承载两级路由+样板）→ `lite/v0.1.1`（托管对接等兼容增量）；仅删除 `?learner=` 兼容层这类 breaking 才进 `lite/v0.2.0`。确认无异议即可。
-2. **作品 slug 契约落点**：扩展 `quanttide-learn-toolkit` 共享模型（三语言同步、重）还是 provider 自有托管 view model + 映射（快、但模型分两处）？两种都属兼容增量，不影响版本线。
+2. **作品 slug 契约落点（已拍板 2026-12-28）**：采用 provider 本地扩展模型（`internal/domain` 保留 toolkit 核心字段并锁定字段集），本版不改 `quanttide-learn-toolkit` 三语言契约；学员 slug 用 `Learner.slug` + 存量 `learner-<序号>-<slug>` 派生，作品 slug 用 provider 维护的 17 件显式对照表并进入公开投影。
 3. **OSS 桶命名**：prod 是否从现桶 `qtcloud-learn-lite` / `qtcloud-gitea-data` 风格统一为带环境后缀（`qtcloud-learn-works-prod`），还是沿用现桶不重命名？
 4. **学员授权**：17 件真实作品（含姓名）批量镜像与未来 GitHub 开源发布，由谁、以什么形式取得学员/课程方授权；未授权作品的公开范围。
 5. **反馈入口一期形态**：只放 Gitea 外链（对应作品仓未建时置灰），还是本期就由教师在云端 Gitea 批量建 `learn-lab/<learner>-<work>` 仓？

@@ -3,6 +3,7 @@ package store
 import (
 	"errors"
 	"sort"
+	"strings"
 	"sync"
 
 	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
@@ -58,6 +59,20 @@ func (s *LearnArtifactStore) Update(a *domain.LearnArtifact) (*domain.LearnArtif
 		return nil, false
 	}
 	return &clone, true
+}
+
+// FindBySlug 在指定学员的作品中按公开 URL slug 查找；slug 为空时不匹配。
+func (s *LearnArtifactStore) FindBySlug(learnerID, slug string) (*domain.LearnArtifact, bool) {
+	slug = strings.TrimSpace(slug)
+	if slug == "" {
+		return nil, false
+	}
+	for _, a := range s.ListFiltered(learnerID, "", "") {
+		if a.Slug == slug {
+			return a, true
+		}
+	}
+	return nil, false
 }
 
 // ListFiltered 按学员 / 班级筛选作品，按 id 排序保证输出稳定。

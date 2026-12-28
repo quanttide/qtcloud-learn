@@ -1,50 +1,59 @@
 # provider TODO（执行任务单）
 
 > 版本策略（2026-12-28）：兼容增量（可选字段/新端点/巡检/迁移）走 `0.1.1-alpha.1` 起；破坏性收口统一留 `0.2.0`。
-
+>
+> 决策口径（2026-12-28 已拍板）：托管字段与 learner slug 落 **provider 本地扩展模型**，不动 toolkit 三语言契约；学员 slug 采用 `Learner.slug` + 存量 `learner-<序号>-<slug>` 派生；作品 slug 由 provider 维护 17 件作品的显式对照表，进入公开投影；匿名公开作品投影含 `slug/hosted_url/snapshot_at/version/link_status/last_checked_at`，`source_url/artifact_refs/check_detail/proposal_ref/publish_ref` 仅管理员/内部；`url` 在 0.1.1 保持必填，`source_url` 双写留 alpha.2；巡检按 60 秒预算设计且不内置调度器。
+>
 > 直接可派的任务，按预发布段分组。**当前只把 `0.1.1-alpha.1` 写成可勾选条目**；后续段留标题级，前一段验收后再细化。版本号未拍板前不改 `internal/version/version.go`、不打 tag；生产 `terraform apply` 与 CI 发版不在自动任务内。
 
 ## 当前基线
 
 - 已发布 `provider/v0.1.0`（2026-12-22），`internal/version.Version = "0.1.0"`。
-- 路由 24 条（`cmd/server/router.go`），测试文件 11 个；持久化 file/OSS 整表快照。
+- `0.1.1-alpha.1` 已实现（未发版）：路由 25 条（新增两级作品档案端点），测试文件 15 个；持久化 file/OSS 整表快照。
 - 托管方案正本：`docs/dev-guide/portfolio-hosting.md`（第 5、7 节）。
 
 ---
 
-## `0.1.1-alpha.1`：托管字段 + slug 只读端点 + 迁移（建议第一个可独立验收组）
+## `0.1.1-alpha.1`：托管字段 + slug 只读端点 + 迁移（第一组）
 
 > 一次只派这一组；做到 `go test ./...` 绿、本地冒烟通过即停，不与巡检/管理端点混在同一单。
 
-- [ ] **契约落点决策落地**：确认托管字段放 provider view model 还是 toolkit；若进 toolkit，先在 `quanttide-learn-toolkit/packages/go` 加字段、发版并升级 `go.mod`（跨仓动作另开任务，本仓先按 provider 本地扩展类型推进并留 TODO 指向）。— 验收：`go build ./...` 通过，无三语言契约分叉未记录。
-- [ ] 在作品模型/投影增加托管字段（ROADMAP 表中 10 个），JSON tag 与 `omitempty` 齐全；公开投影白名单只含安全 5 字段。— 位置：`internal/handler/artifact.go` 的 `artifactView`、`internal/domain/models.go`。— 验收：新增单元测试断言匿名输出不含 `check_detail/proposal_ref/publish_ref`。
-- [ ] learner slug 映射：在 learner 存储/视图支持 `slug`（首期可用集中映射 `learnerSlug(id)`，5 人固定映射写在 `internal/.../slug.go` 并加测试）。— 验收：`lijiehan→learner-01-lijiehan`（以真实 seed/id 为准）等 5 条映射测试通过，未知 slug 返回错误。
-- [ ] 新增 `GET /learners/{learnerSlug}/portfolios/{workSlug}`：解析学员 → 列作品 → 按 work slug 命中；注册路由 `cmd/server/router.go`。— 验收：handler 测试覆盖命中、学员不存在 404、作品不属于学员/不存在 404、匿名裁剪；`go test ./...` 绿。
-- [ ] `cmd/migrate` 新增 `portfolio-slugs`：读现有作品，输出/写回建议 slug（含 `lianliankan-onet` 等）与初始 `link_status=unknown`；默认 dry-run，`-apply` 幂等。— 位置：`cmd/migrate/main.go`、`internal/migrate/portfolioslug.go` + `_test.go`。— 验收：对当前 OSS/JSON 快照副本跑两次 `-apply` 结果一致；迁移前备份命令写入 PR 说明。
-- [ ] `docs/api-references/provider.md` 把该端点从「规划中」移入正式章节（仅在路由合入后），补错误码 `portfolio_not_found`/`artifact_slug_conflict`。
+- [x] **契约落点决策落地**：已定 **provider 本地扩展类型**（`internal/domain/models.go`），`Learner` / `LearnArtifact` 保留 toolkit 核心字段并增加 `slug` / 托管字段，`models_test.go` 以反射对照锁定 toolkit 字段集；不改 `quanttide-learn-toolkit`、`go.mod` 与 CI checkout ref。— 验收：`go build ./...` 通过，字段集对照测试通过。
+- [x] 在作品模型/投影增加托管字段（ROADMAP 表中 10 个），JSON tag 与 `omitempty` 齐全；匿名投影白名单保留现有公开作品字段并增加 `slug/hosted_url/snapshot_at/version/link_status/last_checked_at`。— 位置：`internal/domain/models.go`、`internal/handler/artifact.go` 的 `artifactPublic` / `artifactView`。— 验收：新增测试断言匿名输出不含 `source_url/artifact_refs/check_detail/proposal_ref/publish_ref`，管理员返回全量。
+- [x] learner slug：`internal/domain/slug.go` 的 `EffectiveSlug` / `LegacyLearnerSlug`，`internal/store/learner.go` 的 `FindBySlug` 与唯一性校验，`internal/handler/learner.go` 公开投影返回 `slug`。— 验收：`lijiehan→learner-01-lijiehan` 等派生映射测试、显式 `slug` 冲突 409 `learner_slug_conflict` 测试通过；内部 id 不作为 slug 命中。
+- [x] 新增 `GET /learners/{learnerSlug}/portfolios/{workSlug}`：解析学员 → 列作品 → 按 work slug 命中；注册路由 `cmd/server/router.go`。— 验收：handler 测试覆盖命中、未知 learner 404 `learner_not_found`、作品不存在/不属于该学员 404 `portfolio_not_found`、匿名裁剪、管理员全量、`Vary: Authorization`；`go test ./...` 绿。
+- [x] `cmd/migrate` 新增 `portfolio-slugs`：17 件作品显式 slug 对照表 + 初始 `link_status=unknown`；默认 dry-run 打印逐条建议，`-apply` 幂等写回，已有非空 slug/link_status 不覆盖；`-apply` 可写在子命令前后。— 位置：`cmd/migrate/main.go`、`internal/migrate/portfolioslug.go` + `_test.go`。— 验收：对快照副本跑两次 `-apply` 结果一致；迁移前备份 `artifact.json`、部署支持新字段版本后再执行的顺序写入 PR 说明。
+- [x] `docs/api-references/provider.md` 把两级作品档案端点从「规划中」移入正式章节，补托管字段、公开/管理字段边界与错误码 `portfolio_not_found`/`learner_slug_conflict`；`src/provider/README.md` 路由与迁移命令同步。
 
-**迭代上限**：本組不实现 check-links 真实探测、不实现快照抓取、不改 terraform。若发现必须动 toolkit 发版，先交付不依赖该改动的 slug 映射+端点测试，toolkit 升级拆下一单。
+**迭代上限**：本组不实现 check-links 真实探测、不实现快照抓取、不改 terraform、不动 toolkit 发版。
 
 ## `0.1.1-alpha.2`（标题级，待 alpha.1 验收后细化）
 
-- 作品 slug 唯一性守卫（同一 learner 下冲突返回 409 `artifact_slug_conflict`）与 PUT/PATCH 合并语义测试。
-- 旧 `url` 与新 `source_url` 的兼容：写入双写/读时回退策略，迁移补 `source_url=url`。
+- 作品 slug 唯一性守卫：同一 learner 下冲突返回 409 `artifact_slug_conflict`，在 `LearnArtifactStore` 锁内校验（覆盖 PATCH 修改 `learner_id` 的边界）；同时补 slug 格式校验（小写字母/数字/连字符）。
+- 旧 `url` 与新 `source_url` 的兼容：写入双写/读时回退策略，迁移补 `source_url=url`；`url` 继续保持必填。
 
 ## `0.1.1-beta.1`（标题级）
 
-- [ ] `POST /admin/artifacts/check-links` + `internal/artifacthealth` 探测器（超时、并发上限、重定向、状态码、回写）。
-- [ ] `GET /admin/artifacts/health` 分组台账。
-- [ ] `POST /admin/artifacts/{id}/archive` 坐标登记。
-- [ ] 管理员鉴权与审计；探测不跟随到内网地址（SSRF 防护：拒绝回环/链路本地/RFC1918，除非显式允许）。
+- `POST /admin/artifacts/{id}/archive` 坐标登记（明确请求体、幂等覆盖与响应，不做真实抓取）。
+- `GET /admin/artifacts/health` 分组台账（死链/未固化/未接提案，明确响应结构与排序）。
+- 管理员鉴权复用现有 `authenticate` + `isAdmin`；补 401/403 与不存在 404 测试。
+
+## `0.1.1-beta.2`（标题级）
+
+- `POST /admin/artifacts/check-links` + `internal/artifacthealth` 探测器：单请求超时 3–5 秒、并发 4–6、整体预算 ≤45 秒（FC 与网关均 60 秒）；相对 URL `/works/...` 跳过并标记 `unknown`；只记录 HTTP 外壳结果，不承诺浏览器可玩；批量写回，避免逐条整表覆盖。
+- SSRF 防护：拒绝回环/链路本地/RFC1918 与重定向内网地址，HTTP transport/解析器可注入以便单测；探测不暴露匿名触发，返回本轮 alive/dead/unknown 计数。
+- 进程内 `check_links_in_progress` 防重入（409），单实例部署约束内执行。
 
 ## `0.1.1-rc.1` / `0.1.1`（标题级）
 
-- [ ] 网关路由登记（跨仓 `categories/quanttide-platform/scripts/api-gateway/deploy.sh`，另开生产变更任务）。
-- [ ] CI 发版 `provider/v0.1.1-rc.1` → 线上验收 → `provider/v0.1.1`（号由用户拍板，改 `internal/version/version.go` 与 CHANGELOG 同一轮）。
+- [ ] 网关路由登记（跨仓 `categories/quanttide-platform/scripts/api-gateway/deploy.sh`，另开生产变更任务）：新增 4 条路由（portfolio 公开读、archive、check-links、health），并补现有遗漏的 3 条 `PATCH` 路由；检查 `check-links` 在 60 秒 `ServiceTimeout` 内完成。
+- [ ] CI 发版 `provider/v0.1.1-rc.1` → 线上验收 → `provider/v0.1.1`（版本号由用户拍板，改 `internal/version/version.go` 与 CHANGELOG 同一轮）。
+- [ ] 迁移顺序验收：先部署支持新字段的版本 → 备份 `artifact.json` → 无旧实例写入时执行 `portfolio-slugs -apply` → 回读并验证后续 PUT/PATCH/重启不丢新字段。
+- [ ] 巡检调度器：cli（`v0.1.1`）或外部计划定时调用 `check-links`，否则“每日巡检/连续 3 次”验收无法完成。
 - [ ] 破坏性项（移除 `url` 双写、slug 改必需主键、收紧匿名投影、不兼容 schema）另开 `v0.2.0` 任务，不进入 `0.1.x`。
 - [ ] 备份/恢复演练：OSS 快照 + RDS（若 provider 后续用库）恢复一次。
 
 ## 明确不在自动任务内
 
 - 生产 `terraform apply`、网关脚本真跑、打任何 `provider/*` tag、修改 RDS/OSS 真实数据（迁移 `-apply` 到生产需用户当轮授权）。
-- 跨仓改动 `quanttide-learn-toolkit`、`quanttide-platform` 网关、`quanttide-gitea`。
+- 跨仓改动 `quanttide-platform` 网关、`quanttide-gitea`；`quanttide-learn-toolkit` 本阶段不改（如未来升入共享模型另开任务）。

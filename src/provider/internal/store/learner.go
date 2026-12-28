@@ -3,6 +3,7 @@ package store
 import (
 	"errors"
 	"sort"
+	"strings"
 	"sync"
 
 	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
@@ -16,6 +17,9 @@ var ErrLearnerExists = errors.New("learner already exists")
 // ErrLearnerUserIDExists 同一个 user_id 已绑定到另一个学习者（handler 回 409）。
 // 规格要求 user_id 非空时与学习者一一对应。
 var ErrLearnerUserIDExists = errors.New("learner user_id already exists")
+
+// ErrLearnerSlugExists 同一个公开 URL slug 已被另一个学习者占用（handler 回 409）。
+var ErrLearnerSlugExists = errors.New("learner slug already exists")
 
 // LearnerStore 是 Learner 的仓储（core repo.Collection + 可选快照持久化）。
 type LearnerStore struct {
@@ -39,6 +43,7 @@ func (s *LearnerStore) Create(l *domain.Learner) (*domain.Learner, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	clone := *l
+	clone.Slug = strings.TrimSpace(clone.Slug)
 	if clone.ID == "" {
 		id, err := nextID(s.col, "lea")
 		if err != nil {
@@ -50,10 +55,20 @@ func (s *LearnerStore) Create(l *domain.Learner) (*domain.Learner, error) {
 	} else if !errors.Is(err, corestorage.ErrNotFound) {
 		return nil, err
 	}
+	if clone.Slug == "" {
+		clone.Slug = clone.EffectiveSlug()
+	}
 	if clone.UserID != "" {
 		for _, row := range listAll(s.col) {
 			if row.UserID == clone.UserID {
 				return nil, ErrLearnerUserIDExists
+			}
+		}
+	}
+	if slug := clone.EffectiveSlug(); slug != "" {
+		for _, row := range listAll(s.col) {
+			if row.EffectiveSlug() == slug {
+				return nil, ErrLearnerSlugExists
 			}
 		}
 	}
@@ -78,11 +93,24 @@ func (s *LearnerStore) Update(l *domain.Learner) (*domain.Learner, error) {
 			}
 		}
 	}
+	updated := *l
+	updated.Slug = strings.TrimSpace(updated.Slug)
+	if updated.Slug == "" {
+		updated.Slug = updated.EffectiveSlug()
+	}
+	if slug := updated.EffectiveSlug(); slug != "" {
+		for _, row := range listAll(s.col) {
+			if row.ID != l.ID && row.EffectiveSlug() == slug {
+				return nil, ErrLearnerSlugExists
+			}
+		}
+	}
 	existing.UserID = l.UserID
 	existing.Name = l.Name
 	existing.Badge = l.Badge
 	existing.Bio = l.Bio
 	existing.Note = l.Note
+	existing.Slug = updated.Slug
 	if err := s.col.Put(l.ID, existing); err != nil {
 		return nil, err
 	}
@@ -94,6 +122,20 @@ func (s *LearnerStore) ListSorted() []*domain.Learner {
 	rows := listAll(s.col)
 	sort.Slice(rows, func(i, j int) bool { return rows[i].ID < rows[j].ID })
 	return rows
+}
+
+// FindBySlug 按公开 URL slug 查找学习者：显式 slug 优先，存量 learner-<n>-<slug> 派生兼容。
+func (s *LearnerStore) FindBySlug(slug string) (*domain.Learner, bool) {
+	slug = strings.TrimSpace(slug)
+	if slug == "" {
+		return nil, false
+	}
+	for _, l := range s.ListSorted() {
+		if l.EffectiveSlug() == slug {
+			return l, true
+		}
+	}
+	return nil, false
 }
 
 // FindByUserID 按 qtcloud-auth sub 查找学习者。
