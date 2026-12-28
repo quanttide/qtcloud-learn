@@ -1,6 +1,6 @@
 # 作品托管与公开档案（Portfolio Hosting）
 
-状态：**方案设计 + provider `0.1.1-alpha.1`/`alpha.2`/`alpha.3` 实现（2026-12-28）**。provider 侧已实现托管字段、两级 slug 作品档案端点、slug 迁移、slug 唯一性/格式校验与 `source_url` 双写，以及 archive/health 管理端点（model 落点为 provider 本地扩展，不改 toolkit）；lite 两级路由与 check-links 外链巡检仍待实现。文中「现状」一节描述线上已存在的事实，「目标设计」不得在实现前当作既有接口使用。
+状态：**方案设计 + provider `0.1.1-alpha.1`/`alpha.2`/`alpha.3`/`alpha.4` 实现（2026-12-28）**。provider 侧已实现托管字段、两级 slug 作品档案端点、slug 迁移、slug 唯一性/格式校验与 `source_url` 双写、archive/health 管理端点，以及 Gitea 只读接入与作品 `proposal_ref` 对齐（model 落点为 provider 本地扩展，不改 toolkit）；lite 两级路由与 check-links 外链巡检仍待实现。文中「现状」一节描述线上已存在的事实，「目标设计」不得在实现前当作既有接口使用。
 
 ## 1. 背景与问题
 
@@ -32,7 +32,7 @@
 
 - lite 由 `.github/workflows/deploy-lite.yml` 在 `lite/*` tag 时 `npm ci + build`，`ossutil cp dist/` 到桶 `qtcloud-learn-lite` 并刷新 CDN 域名 `lite.learn.cloud.quanttide.com`；IaC 在 `manifests/terraform/lite.tf`（含 `lite_root_rewrite`、私有回源、HTTPS 强制等）。
 
-### 2.4 Gitea 只读接入与作品对齐（代码已实现，待发版）
+### 2.4 Gitea 只读接入与作品对齐（已随 provider/v0.1.1-alpha.4 发布，2026-12-28）
 
 - 只读机器账号 `qtcloud-learn-bot` 属于 `quanttide-class` 组织只读团队 `readers`（permission=read，含全部仓库）；PAT 只授予 `read:repository`、`read:organization`、`read:user`，不授予写权限；token 与密码只存部署环境/本机 600 文件，不进仓库。
 - provider 识别三个环境变量：`GITEA_API_BASE`（课堂社区 Gitea 地址）、`GITEA_TOKEN`、`GITEA_ORG`（缺省 `quanttide-class`）；前两者同时非空才启用。适配层 `qtcloud-gitea` 网关落地前，provider 只做 `GET /api/v1/user` 与 `GET /api/v1/orgs/{org}/repos` 两个只读调用，属于显式临时缺口。

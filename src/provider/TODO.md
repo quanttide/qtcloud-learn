@@ -8,8 +8,8 @@
 
 ## 当前基线
 
-- 已发布 `provider/v0.1.0`（2026-12-22）、`provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）、`provider/v0.1.1-alpha.2`（2026-12-28，slug 唯一性/格式校验与 `source_url` 双写回退）与 `provider/v0.1.1-alpha.3`（2026-12-28，archive/health 管理端点）。
-- 当前路由 27 条，测试文件 17 个；持久化 file/OSS 整表快照。
+- 已发布 `provider/v0.1.0`（2026-12-22）、`provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）、`provider/v0.1.1-alpha.2`（2026-12-28，slug 唯一性/格式校验与 `source_url` 双写回退）、`provider/v0.1.1-alpha.3`（2026-12-28，archive/health 管理端点）与 `provider/v0.1.1-alpha.4`（2026-12-28，Gitea 只读接入与作品 `proposal_ref` 对齐）。
+- 当前路由 29 条，测试文件 19 个；持久化 file/OSS 整表快照。
 - 托管方案正本：`docs/dev-guide/portfolio-hosting.md`（第 5、7 节）。
 
 ---
@@ -38,7 +38,14 @@
 - [x] `GET /admin/artifacts/health` 分组台账：`total` 与 `dead`（`link_status=dead`，不区分大小写）/`unfixed`（`hosted_url` 空）/`no_proposal`（`proposal_ref` 空）的 `{count, items}`，items 为按 id 升序的全量作品模型；同一作品可属于多组。
 - [x] 管理员鉴权复用现有 `authenticate` + `isAdmin`；测试覆盖匿名 401、普通用户 403、不存在 404、请求体校验与分组计数。
 
-## `0.1.1-alpha.4`（标题级）
+## `0.1.1-alpha.4`（已发布 `provider/v0.1.1-alpha.4`）
+
+- [x] 只读接入课堂社区 Gitea：`internal/gitea` 只读客户端（`GITEA_API_BASE` / `GITEA_TOKEN` / `GITEA_ORG`），仅 `GET /api/v1/user` 与 `/api/v1/orgs/{org}/repos`；机器账号 `qtcloud-learn-bot` 属 `quanttide-class` 的 `readers` 只读团队，PAT 仅三个 read scope。
+- [x] `GET /admin/artifacts/gitea/health` 核对接入身份与仓库数；`POST /admin/artifacts/align-gitea` 按作品 id → 仓库名显式对照表写 `proposal_ref=quanttide-class/<repo>`（空值才写、已有值保留、幂等）；只读 Gitea。
+- [x] `cmd/migrate gitea-refs` 读取组织仓库回填 `proposal_ref`（缺省演练，`-apply` 写回）；生产快照 16 条已回填，官方版 1 条未映射。
+- [x] 单测覆盖只读客户端与迁移；文档更新 API 参考、作品托管开发指南、README 与 CHANGELOG；部署注入三个 Gitea 环境变量（token 走 GitHub secret）。
+
+## `0.1.1-alpha.5`（标题级）
 
 - `POST /admin/artifacts/check-links` + `internal/artifacthealth` 探测器：单请求超时 3–5 秒、并发 4–6、整体预算 ≤45 秒（FC 与网关均 60 秒）；相对 URL `/works/...` 跳过并标记 `unknown`；只记录 HTTP 外壳结果，不承诺浏览器可玩；批量写回，避免逐条整表覆盖。
 - SSRF 防护：拒绝回环/链路本地/RFC1918 与重定向内网地址，HTTP transport/解析器可注入以便单测；探测不暴露匿名触发，返回本轮 alive/dead/unknown 计数。

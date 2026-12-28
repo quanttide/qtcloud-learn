@@ -430,7 +430,7 @@
 
 ## 规划中：外链巡检
 
-> `0.1.1-alpha.1` 已实现托管字段、`GET /learners/{learnerSlug}/portfolios/{workSlug}` 与 `portfolio-slugs` 迁移，`0.1.1-alpha.2` 已实现 slug 唯一性/格式校验与 `source_url` 双写回退，`0.1.1-alpha.3` 已实现 `POST /admin/artifacts/{id}/archive` 与 `GET /admin/artifacts/health`（见上文正式章节）。下列巡检端点尚未在 provider 实现，属于后续 `0.1.1` alpha.4/rc 规划，代码路由合入前**不可调用**；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准。Gitea 只读接入与作品对齐（`GET /admin/artifacts/gitea/health`、`POST /admin/artifacts/align-gitea`、`migrate gitea-refs`）代码已在本仓实现，将在下一次 provider 版本发布后线上可用；按 `GITEA_API_BASE` / `GITEA_TOKEN` 是否配置决定启用。
+> `0.1.1-alpha.1` 已实现托管字段、`GET /learners/{learnerSlug}/portfolios/{workSlug}` 与 `portfolio-slugs` 迁移，`0.1.1-alpha.2` 已实现 slug 唯一性/格式校验与 `source_url` 双写回退，`0.1.1-alpha.3` 已实现 `POST /admin/artifacts/{id}/archive` 与 `GET /admin/artifacts/health`（见上文正式章节）。下列巡检端点尚未在 provider 实现，属于后续 `0.1.1` alpha.4/rc 规划，代码路由合入前**不可调用**；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准。Gitea 只读接入与作品对齐（`GET /admin/artifacts/gitea/health`、`POST /admin/artifacts/align-gitea`、`migrate gitea-refs`）已随 `provider/v0.1.1-alpha.4` 发布（2026-12-28）；按 `GITEA_API_BASE` / `GITEA_TOKEN` 是否配置决定启用。
 
 计划端点：
 
