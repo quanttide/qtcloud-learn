@@ -10,7 +10,7 @@
 
 | 端位 | 已发布基线 | 目标正式版 | 新预发布序列（beta 起点） | 当前状态 |
 |:--|:--|:--|:--|:--|
-| provider | 正式 `v0.1.0`；本线 alpha 终点 `v0.1.1-alpha.10` | **`v0.1.1`** | `v0.1.1-beta.1 → beta.2 → beta.3 → rc.1 → v0.1.1` | beta.1 待开发（公开作品集契约） |
+| provider | 正式 `v0.1.0`；本线 alpha 终点 `v0.1.1-alpha.10` | **`v0.1.1`** | `v0.1.1-beta.1 → beta.2 → beta.3 → rc.1 → v0.1.1` | **beta.1 已发布**（run 52297764070，FC 直连验收；网关路由待登记） |
 | lite | alpha 终点 `lite/v0.1.0-alpha.15`（无正式 tag） | **`lite/v0.1.0`** | `lite/v0.1.0-beta.1 → beta.2 → beta.3 → rc.1 → lite/v0.1.0` | beta.1 待开发（切公开契约） |
 
 > 两条线版本号独立、不强行同号；但 **lite beta.1 依赖 provider beta.1** 的 `/portfolios` 与档案新字段，发布顺序 provider beta.1 → lite beta.1。
@@ -28,7 +28,7 @@
 
 | Beta 批次 | provider `v0.1.1` 线 | lite `v0.1.0` 线 | 批次出口判据 |
 |:--|:--|:--|:--|
-| **beta.1（当前批）** | 公开 `GET /portfolios`（过滤/limit/匿名白名单）；档案补 `learner_slug/learner_name`；全公开只读路由 CORS+OPTIONS；统一错误体 | 切 `listPublicPortfolios`（`/portfolios` 优先、旧 `/artifacts`+join 回退），三 Tab 与类型收敛 | provider `go test ./...` 绿 + 线上 curl 三项；lite `lint/test/build` 绿 + 线上列表/详情回读 |
+| **beta.1（✅ provider 已发；lite 待发）** | 公开 `GET /portfolios`（过滤/limit/匿名白名单）；档案补 `learner_slug/learner_name`；全公开只读路由 CORS+OPTIONS；统一错误体 | 切 `listPublicPortfolios`（`/portfolios` 优先、旧 `/artifacts`+join 回退），三 Tab 与类型收敛 | provider `go test ./...` 绿 + FC 直连 curl 三项已验（**网关 `/portfolios` 404 待登记**）；lite `lint/test/build` 绿 + 线上列表/详情回读 |
 | beta.2（候选批） | 仓内相对依赖巡检 `check-content`（缺入口/缺依赖/ok）+ 可选 migrate | 封面/占位、筛选计数/空态、统一 `DeadOrMissingState`（对接缺失依赖态） | 缺依赖夹具判 `missing_dependency`；390px 无溢出、空态不白屏 |
 | beta.3（候选批） | 内容端点流式 `OpenRaw` + Range/206/HEAD + ETag/304 + 分类缓存 | 视频 Range 直连可拖动、图片按需 blob、弱网骨架/超时 | `curl -r` 见范围行为；真机视频拖动、图片正常 |
 

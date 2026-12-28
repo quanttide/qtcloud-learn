@@ -16,18 +16,22 @@
 
 ---
 
-## `v0.1.1-beta.1`：公开作品集契约 + 全公开读 CORS（当前可派发批次）
+## `v0.1.1-beta.1`：公开作品集契约 + 全公开读 CORS（✅ 已发布并经 FC 直连验收）
+
+> 发布：tag `provider/v0.1.1-beta.1`（commit `665eac6`），Deploy Provider run `52297764070` success（含 terraform apply）。
+> 线上回读（FC 直连 `https://qtcloudarn-prod-eqphqlhpoh.cn-hangzhou.fcapp.run`）：`GET /portfolios?limit=2` 200 且条目含 `learner_slug/learner_name`、无 `note`；`GET /learners/lijiehan/portfolios/lianliankan-onet` 200，`note_present=False`；`OPTIONS /portfolios` 204 带 ACAO/Methods/Headers；非法 limit 400 `invalid_query`。
+> **遗留**：经网关 `https://api.quanttide.com/qtcloud-learn/portfolios` 仍 404（网关未登记该逐条路由）；跨仓 `api-gateway/deploy.sh` 生产变更需用户授权，见根 TODO 待定。
 
 > 触发：下游 qtclass provider `v0.6.1` 聚合学习云时，缺干净公开列表、档案缺学员身份、第三方域 fetch 被 CORS 拦。本批只做**只读兼容增量**，不改 `/artifacts` 管理员/全量契约。**一次只派这一组**，做到测试绿 + 本地 curl 三项即发 beta.1。
 
-- [ ] 1. **新增 `GET /portfolios` 公开作品集列表**：handler `ListPortfolios`（位置 `internal/handler/artifact.go` 或新 `portfolio_list.go`），复用 `Store.ListFiltered` + `Learners` join；返回匿名安全投影数组（复用 `artifactPublic` 白名单）；支持 `class_id`、`learner_slug` 过滤与 `limit`（默认/上限给常量，防止一次拉全量大字段）；非法 `limit` 回 `400 invalid_query`；路由注册到 `cmd/server/router.go` 公开区。
+- [x] 1. **新增 `GET /portfolios` 公开作品集列表**：handler `ListPortfolios`（位置 `internal/handler/artifact.go` 或新 `portfolio_list.go`），复用 `Store.ListFiltered` + `Learners` join；返回匿名安全投影数组（复用 `artifactPublic` 白名单）；支持 `class_id`、`learner_slug` 过滤与 `limit`（默认/上限给常量，防止一次拉全量大字段）；非法 `limit` 回 `400 invalid_query`；路由注册到 `cmd/server/router.go` 公开区。
   - 验收：匿名 200 且响应不含 `note/user_id/artifact_refs/proposal_ref/check_detail/source_url`；`class_id`/`learner_slug` 过滤与 `limit` 生效；测试覆盖空列表、过滤、limit 裁剪、匿名白名单。
-- [ ] 2. **两级档案投影补学员身份**：`Portfolio` handler（`internal/handler/artifact_gitea.go`）当前只回 artifact。包一层 portfolioView 或在公开投影补可选 `learner_slug`（=路径 slug）与 `learner_name`（`Learner.Name`）；管理员投影保持全量。
+- [x] 2. **两级档案投影补学员身份**：`Portfolio` handler（`internal/handler/artifact_gitea.go`）当前只回 artifact。包一层 portfolioView 或在公开投影补可选 `learner_slug`（=路径 slug）与 `learner_name`（`Learner.Name`）；管理员投影保持全量。
   - 验收：`GET /learners/{ls}/portfolios/{ws}` 200 响应含 `learner_slug/learner_name`；未知 learner/work 仍 404 `learner_not_found`/`portfolio_not_found`；旧客户端忽略新字段不破坏；测试断言字段与匿名裁剪。
-- [ ] 3. **全公开只读路由 CORS + OPTIONS 预检**：当前仅内容端点写 `Access-Control-Allow-Origin: *`。在 `cmd/server` 加最小 CORS 中间件，覆盖公开 GET（`/portfolios`、两级档案、`/learners`、`/classes`、内容端点）并响应 `OPTIONS` 预检 204，允许 `Origin/Content-Type/Authorization` 与 `GET/OPTIONS`；**不得**借 CORS 放开管理写路由的鉴权。
+- [x] 3. **全公开只读路由 CORS + OPTIONS 预检**：当前仅内容端点写 `Access-Control-Allow-Origin: *`。在 `cmd/server` 加最小 CORS 中间件，覆盖公开 GET（`/portfolios`、两级档案、`/learners`、`/classes`、内容端点）并响应 `OPTIONS` 预检 204，允许 `Origin/Content-Type/Authorization` 与 `GET/OPTIONS`；**不得**借 CORS 放开管理写路由的鉴权。
   - 验收：`OPTIONS /portfolios` 204 且带 `Access-Control-Allow-Origin`/`Allow-Methods`/`Allow-Headers`；带 `Origin` 的公开 GET 回 ACAO；匿名访问 `/admin/*` 仍 401/403（测试锁定）。
-- [ ] 4. **错误体统一**：新端点沿用 `writeError` 的 `{error:{code,message}}`，与 qtclass `mapAPIError` 解析一致；补 `invalid_query` 错误码（如尚缺）并写入 API 参考。
-- [ ] 5. 文档：`docs/api-references/provider.md` 把 `GET /portfolios` 与档案新增字段、CORS 行为移入正式章节；README 路由表同步；CHANGELOG 在 `[Unreleased]` 预记 beta.1（发版轮再切版本节）。
+- [x] 4. **错误体统一**：新端点沿用 `writeError` 的 `{error:{code,message}}`，与 qtclass `mapAPIError` 解析一致；补 `invalid_query` 错误码（如尚缺）并写入 API 参考。
+- [x] 5. 文档：`docs/api-references/provider.md` 把 `GET /portfolios` 与档案新增字段、CORS 行为移入正式章节；README 路由表同步；CHANGELOG 在 `[Unreleased]` 预记 beta.1（发版轮再切版本节）。
 
 **beta.1 出口判据**：
 
