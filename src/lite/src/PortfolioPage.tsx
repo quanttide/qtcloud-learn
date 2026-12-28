@@ -1,24 +1,36 @@
 import { useEffect, useState } from 'react'
 import { fetchPortfolio, type Work } from './profile'
 
+async function fetchResolvedHtml(src: string, signal?: AbortSignal, hops = 0): Promise<{ src: string; text: string }> {
+  const resp = await fetch(src, { signal })
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+  const text = await resp.text()
+  if (hops >= 3) return { src, text }
+  // 兼容学员作品常见的“开场页 location.href='game.html'”与 meta refresh：
+  // FC 默认域名下顶层跳转会触发附件下载，因此在 lite 侧改取目标 HTML 后继续 srcdoc 渲染。
+  const match =
+    text.match(/location\.href\s*=\s*["']([^"'?#]+\.html)(?:[?#][^"']*)?["']/i) ??
+    text.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]+url=([^"'>]+\.html)/i)
+  if (!match?.[1]) return { src, text }
+  const next = new URL(match[1], src).href
+  if (next === src) return { src, text }
+  return fetchResolvedHtml(next, signal, hops + 1)
+}
+
 function HtmlFrame({ work, src }: { work: Work; src: string }) {
   const [html, setHtml] = useState<string | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(src, { signal: controller.signal })
-      .then(async (resp) => {
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
-        return resp.text()
-      })
-      .then((text) => {
-        // 相对资源（脚本/图片）仍从 provider 内容目录取；FC 默认域名的 attachment 只影响顶层导航，
+    fetchResolvedHtml(src, controller.signal)
+      .then((resolved) => {
+        // 相对资源（脚本/图片）仍从最终 HTML 所在目录取；FC 默认域名的 attachment 只影响顶层导航，
         // 所以把 HTML 取回后用 srcdoc 渲染，效果等同于按请求加载。
-        const base = new URL('.', src).href.replace(/"/g, '&quot;')
-        const withBase = /<head[^>]*>/i.test(text)
-          ? text.replace(/<head[^>]*>/i, (head) => `${head}<base href="${base}">`)
-          : `<base href="${base}">${text}`
+        const base = new URL('.', resolved.src).href.replace(/"/g, '&quot;')
+        const withBase = /<head[^>]*>/i.test(resolved.text)
+          ? resolved.text.replace(/<head[^>]*>/i, (head) => `${head}<base href="${base}">`)
+          : `<base href="${base}">${resolved.text}`
         setHtml(withBase)
       })
       .catch((err: unknown) => {

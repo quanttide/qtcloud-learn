@@ -1,6 +1,6 @@
 # 作品托管与公开档案（Portfolio Hosting）
 
-状态：**方案设计 + provider `0.1.1-alpha.1`/`alpha.2`/`alpha.3`/`alpha.4`/`alpha.5`/`alpha.6` 实现（2026-12-28）**。provider 侧已实现托管字段、两级 slug 作品档案端点、slug 迁移、slug 唯一性/格式校验与 `source_url` 双写、archive/check-links/health 管理端点、Gitea 只读接入与作品 `proposal_ref` 对齐，以及按请求从 Gitea 读取的公开内容端点（model 落点为 provider 本地扩展，不改 toolkit）；lite 两级路由与渲染仍待实现。文中「现状」一节描述线上已存在的事实，「目标设计」不得在实现前当作既有接口使用。
+状态：**方案设计 + provider `0.1.1-alpha.1`～`alpha.9`、lite `0.1.0-alpha.10` 已实现并上线（2026-12-28）**。provider 侧已实现托管字段、两级 slug 作品档案端点、slug 迁移、slug 唯一性/格式校验与 `source_url` 双写、archive/check-links/health 管理端点、Gitea 只读接入与作品 `proposal_ref` 对齐，以及按请求从 Gitea 读取的公开内容端点（model 落点为 provider 本地扩展，不改 toolkit）；lite 两级路由、学员页与作品档案页已上线，作品内容按请求从 provider 取（HTML 用 fetch+iframe `srcdoc`，图片/视频用 blob URL）。文中「现状」一节描述线上已存在的事实，「目标设计」不得在实现前当作既有接口使用。
 
 ## 1. 背景与问题
 
@@ -43,7 +43,7 @@
 
 - **作品是网站数据，不当静态资源预复制**：provider 负责按请求从 Gitea 读取源码并返回内容，不建作品静态 OSS/CDN，也不把文件落函数盘或对象存储。
 - provider 按 `proposal_ref`（`quanttide-class/<repo>`）用只读机器人账号读仓库 tree 与 raw 文件；每请求现取（可短缓存），`README.md`、`SOURCE.txt` 等元文件不通过内容端点暴露。
-- 新增公开内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}`：解析作品 → 定位 Gitea 仓 → 读 `path` 对应 raw 文件并返回正确 Content-Type；默认入口 `index.html`（html）；限制在仓内并防路径穿越；Gitea token 只留服务端。
+- 新增公开内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}`：解析作品 → 定位 Gitea 仓 → 读 `path` 对应 raw 文件并返回正确 Content-Type；默认入口 `index.html`（html）；限制在仓内并防路径穿越；Gitea token 只留服务端。**FC 默认域名所有响应强制 `Content-Disposition: attachment`**，故内容响应返回 `Access-Control-Allow-Origin: *` 且 HTML 严格 `text/html`，lite 用 fetch 取内容后以 `srcdoc`/blob 渲染；彻底解除需给 FC 配自定义域名（另行处理）。
 - 作品档案投影增加 `hosted_url`（指向 provider 内容端点，如 `.../portfolios/{workSlug}/content/index.html`）、`content_kind`（`html`/`image`/`video`/`link`，空值按 `link` 兜底）与可选 `entry_path`；`content_kind` 决定 lite 的渲染方式（iframe/图片/视频/外链）。
 - 启用前：备份后 `migrate portfolio-slugs -apply`（当前生产快照尚无 slug/link_status）；登记 API 网关作品档案与内容路由（多级路径若不支持，`hosted_url` 走 provider 直连域名）；`link_status` 由 alpha.5 巡检回写。无托管内容（如 #01/#08）或 `dead` 时 lite 走外链/占位，不伪造可玩。
 
@@ -98,7 +98,7 @@
 | :-- | :-- | :-- |
 | `slug` | string | 作品公开短名，同一 learner 下唯一 |
 | `hosted_url` | string | 可嵌入入口 URL（`html` 为入口页；`image`/`video` 为文件 URL；`version` 做缓存破坏） |
-| `content_kind` | enum 字符串 | 规划（alpha.6）：`html` / `image` / `video` / `link`，空值按 `link` 兜底 |
+| `content_kind` | enum 字符串 | 已实现（alpha.6）：`html` / `image` / `video` / `link`，空值按 `link` 兜底 |
 | `source_url` | string | 原始第三方地址（即现有 `url` 的出处语义，迁移期保留 `url`） |
 | `snapshot_at` | RFC3339 | 最近一次快照固化时间 |
 | `version` | string | 存档版本标签，如 `v1` |

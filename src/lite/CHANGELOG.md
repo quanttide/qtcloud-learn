@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-alpha.11] - 2026-12-28
+
+### Fixed
+
+- HTML 作品在 lite 侧识别开场页的 `location.href="game.html"` / meta refresh 跳转并自动改取目标 HTML（最多 3 跳），多页面作品无需改源码即可在档案内打开；补全 kza 作品镜像遗漏的 `engine.mjs` / `feedback.mjs` / `decor.mjs`
+
 ## [0.1.0-alpha.10] - 2026-12-28
 
 ### Fixed
