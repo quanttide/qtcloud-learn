@@ -1,8 +1,8 @@
 # provider ROADMAP
 
-qtcloud-learn 服务端（`src/provider/`，Go）。当前版本 `0.1.0`（tag `provider/v0.1.0`，2026-12-22 契约冻结）：Class / Enrollment / Learner / LearnArtifact 四实体根路径 REST、Bearer 鉴权与管理员校验、匿名公开投影、JSON/OSS 整表快照持久化、`cmd/migrate` 迁移体检。下一版 `v0.2.0` 增加**学生作品托管与健康台账**：slug 寻址 → 快照坐标 → 外链巡检 → 管理台账，调用链为 `lite 作品页 → GET /learners/{l}/portfolios/{w}` 与 `教师/运营 → /admin/artifacts/*`。接口与模块见 [API 参考](../../docs/api-references/provider.md)，方案正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)。
+qtcloud-learn 服务端（`src/provider/`，Go）。当前版本 `0.1.0`（tag `provider/v0.1.0`，2026-12-22 契约冻结）：Class / Enrollment / Learner / LearnArtifact 四实体根路径 REST、Bearer 鉴权与管理员校验、匿名公开投影、JSON/OSS 整表快照持久化、`cmd/migrate` 迁移体检。下一版 `v0.1.1` 以**向后兼容增量**增加**学生作品托管与健康台账**（破坏性收口留 `v0.2.0`）：slug 寻址 → 快照坐标 → 外链巡检 → 管理台账，调用链为 `lite 作品页 → GET /learners/{l}/portfolios/{w}` 与 `教师/运营 → /admin/artifacts/*`。接口与模块见 [API 参考](../../docs/api-references/provider.md)，方案正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)。
 
-## v0.2.0：作品托管坐标、两级档案端点与外链健康
+## v0.1.1：作品托管坐标、两级档案端点与外链健康（兼容增量）
 
 这一版不改变四实体主契约，在 `LearnArtifact` 管理模型上以**增量可选字段**承载托管信息，并新增按两级 slug 的公开读与管理员巡检/台账端点；旧 `/artifacts`、`/artifacts/{id}` 与 `url` 必填契约保持不变，现有 JSON/OSS 快照零值兼容。
 
@@ -32,7 +32,7 @@ qtcloud-learn 服务端（`src/provider/`，Go）。当前版本 `0.1.0`（tag `
 - 错误沿用 `{"error":{"code","message"}}` 与既有 HTTP 状态档位；新错误码用稳定 snake_case（`portfolio_not_found`、`artifact_slug_conflict`、`check_links_in_progress` 等），写入 API 参考。
 - 鉴权沿用 `internal/handler/auth.go` 的 Bearer + 身份云 `/userinfo`、`role=admin` 判定；公开读无效凭据按匿名处理并带 `Vary: Authorization`。
 - 持久化兼容：新字段全部 `omitempty`/零值；OSS/JSON 快照整表覆盖写的现状不变；迁移前备份 state/快照。
-- 版本节奏：先出 `provider/v0.2.0-alpha.N`（契约+迁移+只读），再 beta（管理动作+巡检）、rc、正式 `v0.2.0`；**版本号与 tag 由用户拍板**，不改 `internal/version/version.go` 直到发布轮。
+- 版本节奏（2026-12-28 拍板）：本版全部为可选字段与新增端点，属兼容增量，走 `provider/v0.1.1-alpha.N`（契约+迁移+只读）→ `beta.1`（管理动作+巡检）→ `rc.1` → 正式 `v0.1.1`；范围过大可顺延 `v0.1.2`，不跳 minor。**版本号与 tag 由用户拍板**，发布轮才改 `internal/version/version.go`。删除双写、收紧投影、slug 改必需主键等破坏性动作不在本版，统一积压到 `v0.2.0`（见文末）。
 - 若 slug 字段决定进 `quanttide-learn-toolkit`，必须先改 toolkit 三语言模型并发版，再升级 `go.mod`，不得在 provider 单独分叉共享模型。
 
 ## 验证
@@ -52,7 +52,15 @@ go run ./cmd/migrate portfolio-slugs -apply     # 显式授权后
 - 导入种子后 `GET /learners/lijiehan/portfolios/lianliankan-onet` 返回 200 与安全投影；未知 slug 为 404；
 - 无 token `POST /admin/artifacts/check-links` → 401/403；带管理员 token 返回计数并可在 `GET /artifacts` 看到回写的 `link_status`。
 
-线上验收（`provider/v0.2.0-rc.1` 经 CI 部署、网关路由登记后）：
+线上验收（`provider/v0.1.1-rc.1` 经 CI 部署、网关路由登记后）：
 
 - `https://api.quanttide.com/qtcloud-learn/learners/lijiehan/portfolios/lianliankan-onet` 经网关 200（若该路径需网关新增逐条路由，未登记前会空体 404，属跨仓待办）；
 - 一次真实 `check-links` 能把已知死链（原 `a0d8cbf...workbuddy.host` 复刻版）标为 `dead`，其余误报可解释。
+
+## v0.2.0 破坏性变更边界（本版不做）
+
+- 移除旧 `url` 与新 `source_url` 的双写/回退兼容层，收口字段语义。
+- slug 从可选映射收紧为作品必需公开主键，改变 `/artifacts/{id}` 按内部 id 寻址的旧行为。
+- 收紧匿名公开投影，移除当前仍下发的字段；不兼容的持久化 schema 升级且无自动迁移。
+
+> 以上任一项启动前需用户确认并发 `v0.2.0`；新增可选字段、端点、巡检与迁移均在 `v0.1.x`。

@@ -6,7 +6,7 @@
 
 ## 当前位置（2026-12-28）
 
-- provider：**`v0.1.0` 已正式发布**（tag `provider/v0.1.0`，契约冻结）；托管能力是下一条 `0.2.0` 线，尚在设计（`docs/dev-guide/portfolio-hosting.md`）。
+- provider：**`v0.1.0` 已正式发布**（tag `provider/v0.1.0`，契约冻结）；托管能力作为兼容增量走 `provider/v0.1.1`（设计见 `docs/dev-guide/portfolio-hosting.md`），破坏性收口才留 `0.2.0`。
 - lite：**`0.1.0-alpha.6`**（未发 `lite/v0.1.0`）；单学习者档案 + 四区骨架，产出接真实 API；两级路由与作品托管未开始。
 - studio：历史 tag `studio/v0.1.0`、`v0.1.1`，`pubspec` 标 `1.0.0+1`；Unreleased 有成果仓库只读页（未发版）。
 - cli：`0.0.1` 骨架重写，仅 `version` + `learner` 命令组，无 tag、无 release 流水线。
@@ -55,33 +55,33 @@
 
 ---
 
-## 主线 B：provider 托管能力 `0.1.0 → 0.2.0`
+## 主线 B：provider 托管能力 `0.1.0 → 0.1.1`（兼容增量；破坏性收口留 `0.2.0`）
 
-> 详细任务见 [src/provider/TODO.md](src/provider/TODO.md)。这里只放晋级门槛。
+> 详细任务见 [src/provider/TODO.md](src/provider/TODO.md)。这里只放晋级门槛。托管字段全部可选新增、旧 `/artifacts` 契约不变，因此走 `v0.1.1` 而非 minor；删除双写/收紧投影等 breaking 项统一积压到文末「v0.2 破坏性积压」。
 
-### `0.2.0-alpha.1..N`（契约 + 迁移 + 只读端点）
+### `0.1.1-alpha.1..N`（契约 + 迁移 + 只读端点）
 
 - [ ] 托管字段方案落定：`slug/hosted_url/source_url/snapshot_at/version/link_status/last_checked_at/check_detail/proposal_ref/publish_ref`；确认字段进 toolkit 还是 provider view model（**共享契约改动需先改 `quanttide-learn-toolkit` 并三语言对齐**）。
 - [ ] `cmd/migrate` 新增幂等子命令：为 17 件作品补 slug 与初始 `link_status`（默认 dry-run，`-apply` 写回），兼容旧 JSON/OSS 快照零值。
 - [ ] `GET /learners/{l}/portfolios/{w}` 公开端点 + 测试；公开投影只下发安全字段。
 
-### `0.2.0-beta.1`（管理动作 + 巡检）
+### `0.1.1-beta.1`（管理动作 + 巡检）
 
 - [ ] `POST /admin/artifacts/{id}/archive`、`POST /admin/artifacts/check-links`、`GET /admin/artifacts/health`（管理员鉴权沿用现有 Bearer + `role=admin`）。
 - [ ] 巡检器：超时/并发上限/跟随跳转/区分「外壳可达」与「浏览器验收」；探测结果回写。
 - [ ] Go 测试：slug 唯一与寻址、死链回写、匿名投影裁剪、迁移幂等；`go test ./...` 与 `go vet` 绿。
 
-### `0.2.0-rc.1` → `0.2.0`
+### `0.1.1-rc.1` → `0.1.1`
 
 - [ ] 经网关 `https://api.quanttide.com/qtcloud-learn/...` 验收（新增管理端点若需网关路由，按范畴仓 `api-gateway/deploy.sh` 流程，**跨仓生产网关变更另开任务并由用户发令**）。
-- [ ] CHANGELOG 折版本、打 `provider/v0.2.0-rc.1` → 验证 → `provider/v0.2.0`（版本号由用户拍板）。
+- [ ] CHANGELOG 折版本、打 `provider/v0.1.1-rc.1` → 验证 → `provider/v0.1.1`（版本号由用户拍板；若本兼容单范围过大可顺延 `v0.1.2`，不跳 minor）。
 
 ---
 
 ## 主线 C：studio / cli（独立节奏，不阻塞 lite 正式版）
 
-- studio `0.2.0`：成果仓库只读页发版；规划托管健康台账视图（死链/未固化/授权）。任务见 [src/studio/TODO.md](src/studio/TODO.md)。
-- cli `0.1.0`：对齐四实体，先 `learner` + `artifact` 只读/巡检运维命令与 release 流水线。任务见 [src/cli/TODO.md](src/cli/TODO.md)。
+- studio `v0.1.2`（兼容）：成果仓库只读页发版 + 托管健康台账视图（死链/未固化/授权，字段缺失可降级）；破坏性口径统一留 `v0.2.0`。任务见 [src/studio/TODO.md](src/studio/TODO.md)。
+- cli `v0.1.0`：`learner` + `artifact` 只读核心与 release 流水线；`v0.1.1` 增加巡检运维命令。任务见 [src/cli/TODO.md](src/cli/TODO.md)。
 
 ---
 
@@ -99,10 +99,21 @@
 - lite `rc.1` 后至少 **3 天**真实使用，自举链路：从合集 → 学员页 → 作品页 → 试玩 →（反馈入口）完整走一遍，并在手机移动网络验证打开率。
 - provider `rc.1` 后至少一个巡检周期（建议每日一次 check-links，连续 3 次结果稳定、误报可解释）。
 
+## v0.2 破坏性积压（本期不做，启动前需用户发令）
+
+以下动作明确**不进 `v0.1.x`**，在 `v0.1.x` 期间用兼容/双写/保留旧入口过渡；汇总自各端 ROADMAP 的「v0.2.0 破坏性边界」：
+
+- provider：移除 `url`/`source_url` 双写兼容层并收口字段语义；slug 从可选映射收紧为必需公开主键、调整 `/artifacts/{id}` 寻址；收紧匿名投影移除仍下发字段；不可逆的存储 schema 升级。
+- lite：删除 `?learner=<id>` 旧入口与单页合集兼容层，两级嵌套路由成为唯一形态（提供重定向/失效提示）。
+- cli：首个正式 `v0.1.0` 发布后的命令/参数/退出码不兼容重命名或删除。
+- studio：`pubspec 1.0.0+1` 与 `studio/v0.1.x` tag 的发布线/版本口径重置（若需要）。
+
+判据：任一删除/强制切换/不兼容 schema 即归入 `v0.2.0`；新增可选字段、新端点/命令/页面、修复与文档一律留 `v0.1.x`。
+
 ## 待定（需用户拍板，写成可选项）
 
-1. **lite 版本号**：续 `lite/v0.1.0`（alpha.7→正式，推荐）还是托管能力整体作为 `lite/v0.2.0`？
-2. **作品 slug 契约落点**：扩展 `quanttide-learn-toolkit` 共享模型（三语言同步、重）还是 provider 自有托管 view model + 映射（快、但模型分两处）？
+1. **lite 版本号**：已按策略定为 `lite/v0.1.0`（alpha.7→正式，承载两级路由+样板）→ `lite/v0.1.1`（托管对接等兼容增量）；仅删除 `?learner=` 兼容层这类 breaking 才进 `lite/v0.2.0`。确认无异议即可。
+2. **作品 slug 契约落点**：扩展 `quanttide-learn-toolkit` 共享模型（三语言同步、重）还是 provider 自有托管 view model + 映射（快、但模型分两处）？两种都属兼容增量，不影响版本线。
 3. **OSS 桶命名**：prod 是否从现桶 `qtcloud-learn-lite` / `qtcloud-gitea-data` 风格统一为带环境后缀（`qtcloud-learn-works-prod`），还是沿用现桶不重命名？
 4. **学员授权**：17 件真实作品（含姓名）批量镜像与未来 GitHub 开源发布，由谁、以什么形式取得学员/课程方授权；未授权作品的公开范围。
 5. **反馈入口一期形态**：只放 Gitea 外链（对应作品仓未建时置灰），还是本期就由教师在云端 Gitea 批量建 `learn-lab/<learner>-<work>` 仓？

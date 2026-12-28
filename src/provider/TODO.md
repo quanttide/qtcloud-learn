@@ -1,6 +1,8 @@
 # provider TODO（执行任务单）
 
-> 直接可派的任务，按预发布段分组。**当前只把 `0.2.0-alpha.1` 写成可勾选条目**；后续段留标题级，前一段验收后再细化。版本号未拍板前不改 `internal/version/version.go`、不打 tag；生产 `terraform apply` 与 CI 发版不在自动任务内。
+> 版本策略（2026-12-28）：兼容增量（可选字段/新端点/巡检/迁移）走 `0.1.1-alpha.1` 起；破坏性收口统一留 `0.2.0`。
+
+> 直接可派的任务，按预发布段分组。**当前只把 `0.1.1-alpha.1` 写成可勾选条目**；后续段留标题级，前一段验收后再细化。版本号未拍板前不改 `internal/version/version.go`、不打 tag；生产 `terraform apply` 与 CI 发版不在自动任务内。
 
 ## 当前基线
 
@@ -10,7 +12,7 @@
 
 ---
 
-## `0.2.0-alpha.1`：托管字段 + slug 只读端点 + 迁移（建议第一个可独立验收组）
+## `0.1.1-alpha.1`：托管字段 + slug 只读端点 + 迁移（建议第一个可独立验收组）
 
 > 一次只派这一组；做到 `go test ./...` 绿、本地冒烟通过即停，不与巡检/管理端点混在同一单。
 
@@ -23,22 +25,23 @@
 
 **迭代上限**：本組不实现 check-links 真实探测、不实现快照抓取、不改 terraform。若发现必须动 toolkit 发版，先交付不依赖该改动的 slug 映射+端点测试，toolkit 升级拆下一单。
 
-## `0.2.0-alpha.2`（标题级，待 alpha.1 验收后细化）
+## `0.1.1-alpha.2`（标题级，待 alpha.1 验收后细化）
 
 - 作品 slug 唯一性守卫（同一 learner 下冲突返回 409 `artifact_slug_conflict`）与 PUT/PATCH 合并语义测试。
 - 旧 `url` 与新 `source_url` 的兼容：写入双写/读时回退策略，迁移补 `source_url=url`。
 
-## `0.2.0-beta.1`（标题级）
+## `0.1.1-beta.1`（标题级）
 
 - [ ] `POST /admin/artifacts/check-links` + `internal/artifacthealth` 探测器（超时、并发上限、重定向、状态码、回写）。
 - [ ] `GET /admin/artifacts/health` 分组台账。
 - [ ] `POST /admin/artifacts/{id}/archive` 坐标登记。
 - [ ] 管理员鉴权与审计；探测不跟随到内网地址（SSRF 防护：拒绝回环/链路本地/RFC1918，除非显式允许）。
 
-## `0.2.0-rc.1` / `0.2.0`（标题级）
+## `0.1.1-rc.1` / `0.1.1`（标题级）
 
 - [ ] 网关路由登记（跨仓 `categories/quanttide-platform/scripts/api-gateway/deploy.sh`，另开生产变更任务）。
-- [ ] CI 发版 `provider/v0.2.0-rc.1` → 线上验收 → `provider/v0.2.0`（号由用户拍板，改 `internal/version/version.go` 与 CHANGELOG 同一轮）。
+- [ ] CI 发版 `provider/v0.1.1-rc.1` → 线上验收 → `provider/v0.1.1`（号由用户拍板，改 `internal/version/version.go` 与 CHANGELOG 同一轮）。
+- [ ] 破坏性项（移除 `url` 双写、slug 改必需主键、收紧匿名投影、不兼容 schema）另开 `v0.2.0` 任务，不进入 `0.1.x`。
 - [ ] 备份/恢复演练：OSS 快照 + RDS（若 provider 后续用库）恢复一次。
 
 ## 明确不在自动任务内

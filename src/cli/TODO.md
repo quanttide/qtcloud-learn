@@ -1,6 +1,8 @@
 # cli TODO（执行任务单）
 
-> Rust CLI 可派发任务。当前只细化 `0.1.0-alpha.1`（learner + artifact 只读）；运维巡检命令依赖 provider `0.2.0`，列标题级。版本号未拍板前不改 `Cargo.toml` 的 `version`、不打 `cli/*` tag。
+> 版本策略（2026-12-28）：只读核心随首个正式 `v0.1.0` 发布；巡检/archive 等新增命令走兼容的 `v0.1.1`；命令面 breaking 重构留 `v0.2.0`。
+
+> Rust CLI 可派发任务。当前只细化 `0.1.0-alpha.1`（learner + artifact 只读）；运维巡检命令依赖 provider `0.1.1`，列标题级。版本号未拍板前不改 `Cargo.toml` 的 `version`、不打 `cli/*` tag。
 
 ## 当前基线
 
@@ -27,16 +29,17 @@
 - [ ] 输出格式统一：`--json`/`--jq`（或外部 jq 约定）、分页/limit（若 provider 支持）、字段缺失容错。
 - [ ] README 命令示例与 `docs/api-references/provider.md` 对齐；补 shell completion 评估。
 
-## `0.1.0-beta.1`：托管运维（依赖 provider 0.2.0-beta）
-
-- [ ] `artifact check-links [--id ID]` → `POST /admin/artifacts/check-links`（需管理员 token），输出 alive/dead/unknown 表与 `last_checked_at`；404 时提示需 provider ≥0.2.0。
-- [ ] `artifact archive <id>` → `POST /admin/artifacts/{id}/archive`。
-- [ ] 401/403 引导设置 `QTCLOUD_LEARN_TOKEN`；不回显 token。
-
 ## `0.1.0-rc.1` / `0.1.0`（标题级，需用户拍板）
 
 - [ ] 三平台矩阵构建、`release-cli.yml`（tag `cli/v*`）、CHANGELOG 版本节与 `Cargo.toml`/`Cargo.lock` 同批改号。
 - [ ] 线上对 `api.quanttide.com/qtcloud-learn` 冒烟（5 学员/17 作品）。
+
+## `0.1.1-beta.1` / `0.1.1`（标题级，兼容增量，依赖 provider `0.1.1-beta`）
+
+- [ ] `artifact check-links [--id ID]` → `POST /admin/artifacts/check-links`（需管理员 token），输出 alive/dead/unknown 表与 `last_checked_at`；404 时提示需 provider ≥0.1.1。
+- [ ] `artifact archive <id>` → `POST /admin/artifacts/{id}/archive`。
+- [ ] 401/403 引导设置 `QTCLOUD_LEARN_TOKEN`；不回显 token。
+- [ ] 命令/参数/退出码的不兼容重构统一另开 `cli/v0.2.0`，不进入 `0.1.x`。
 
 ## 明确不在自动任务内
 

@@ -1,5 +1,7 @@
 # lite TODO（执行任务单）
 
+> 版本策略（2026-12-28）：两级路由+样板属于首个正式 `lite/v0.1.0`；托管对接等兼容增强走 `v0.1.1`；删除旧入口的破坏性收口留 `v0.2.0`。
+
 > 前端可直接派发的任务。**当前只细化 `0.1.0-alpha.7` 一个可独立验收组（本地样板）**；后续 alpha 批与 rc 待样板确认后展开。版本号未拍板前不改 `package.json` 的 `version`、不打 `lite/*` tag、不跑生产 terraform/部署。
 
 ## 当前基线
@@ -22,14 +24,14 @@
 
 **迭代上限**：本組不接 provider 新端点（端点未实现）、不批量固化、不改 terraform、不发版；若镜像连连看遇到强后端/鉴权无法离线，降级选 `chuzhou-night-skewers` 单页作品并在 PR 说明偏差。
 
-## `0.1.0-alpha.8..N`（标题级，每批一个勾选组）
+## `0.1.0-alpha.8..N`（`lite/v0.1.0` 线，标题级，每批一个勾选组）
 
 - [ ] 第二批作品固化（每件独立一组 + 浏览器验收）。
 - [ ] 图片/漫画 portfolio 布局（`/works/*.jpg`，支持竖版多图）。
-- [ ] 第三方外链健康角标（先用构建期静态探测结果，运行时健康接 provider `0.2.0`）。
+- [ ] 第三方外链健康角标（先用构建期静态探测结果，运行时健康接 provider `0.1.1`）。
 - [ ] 死链作品状态页（不伪造快照）。
 
-## `beta.1`（标题级）
+## `beta.1`（`lite/v0.1.0` 线，标题级）
 
 - [ ] 切公开投影契约；清理 slug 临时映射；可访问性/移动端/署名与授权复核。
 
@@ -37,6 +39,13 @@
 
 - [ ] terraform `lite.tf` SPA fallback（另起 infra 变更与 apply）。
 - [ ] `lite/v0.1.0-rc.1` tag → 线上深链验收 → `lite/v0.1.0`（版本号用户拍板，同步 `package.json`/CHANGELOG 同一发布轮）。
+
+## `lite/v0.1.1`（标题级，v0.1.0 发布后）
+
+- [ ] 作品页接 provider `GET /learners/{l}/portfolios/{w}` 的 `hosted_url/link_status/snapshot_at/version`，死链自动切存档并显示角标（保留 `?learner=` 与旧链接兼容）。
+- [ ] 第二批作品批量固化与图片/漫画布局；视频走 OSS+CDN。
+- [ ] 反馈带接 `proposal_ref`、定稿展示 `publish_ref`（只做引用，不实现流程）。
+- [ ] breaking 项（删除 `?learner=` 兼容层、路由唯一化）另开 `lite/v0.2.0`，不在 `v0.1.x` 执行。
 
 ## 明确不在自动任务内
 

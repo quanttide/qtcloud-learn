@@ -1,6 +1,6 @@
 # lite ROADMAP
 
-qtcloud-learn 公开只读档案站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前版本 `0.1.0-alpha.6`（无 `lite/v0.1.0` 正式 tag）：单学习者公开档案、四区骨架、产出接 `GET /learners/{id}` + `GET /artifacts`，地址用 `?learner=<id>`。下一版先收口 **`lite/v0.1.0`：两级 URL 的学员主页与作品档案页 + 一件可玩固化样板**，调用链为 `浏览器 → /learners/<slug>/portfolios/<work-slug> → slug 映射/profile API → /works 静态快照`。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
+qtcloud-learn 公开只读档案站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前版本 `0.1.0-alpha.6`（无 `lite/v0.1.0` 正式 tag）：单学习者公开档案、四区骨架、产出接 `GET /learners/{id}` + `GET /artifacts`，地址用 `?learner=<id>`。当前线先收口 **`lite/v0.1.0`：两级 URL 的学员主页与作品档案页 + 一件可玩固化样板**；托管对接等兼容增强随后走 `lite/v0.1.1`，破坏性路由收口（删除 `?learner=` 兼容层）留 `lite/v0.2.0`，调用链为 `浏览器 → /learners/<slug>/portfolios/<work-slug> → slug 映射/profile API → /works 静态快照`。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
 
 ## v0.1.0（建议）：两级公开档案 + 样板作品托管
 
@@ -31,9 +31,9 @@ qtcloud-learn 公开只读档案站（`src/lite/`，React + Vite，部署 `lite.
 - 只读守卫延续现有测试精神：lite 不出现管理动作；公开字段只用 `id/name/badge/bio` 与作品公开投影，不读 `note/user_id/artifact_refs`。
 - 静态资源缓存：`/assets/` 带 hash 长缓存，`index.html` no-cache；`/works/` 快照按版本目录存放，更新用新 `version` 目录或刷新策略。
 - 深链生产可用依赖 CDN/OSS SPA fallback（`manifests/terraform/lite.tf`，当前嵌套路径刷新 404）；terraform 变更与 `lite/*` 发版分开，且生产 apply 需用户发令。
-- 版本节奏：`0.1.0-alpha.6` 后续 `alpha.7..N → beta.1 → rc.1 → lite/v0.1.0`；若托管 provider 端点先行且前端直接消费，版本号是否跳到 `lite/v0.2.0` 由用户在根 TODO 待定项拍板，**不改 `package.json` version 直到发布轮**。
+- 版本节奏（2026-12-28 拍板）：`0.1.0-alpha.6` 续 `alpha.7..N → beta.1 → rc.1 → lite/v0.1.0`（两级路由+样板）；托管字段对接、批量固化等**向后兼容**增强走 `lite/v0.1.1`。只有删除 `?learner=<id>` 旧入口/单页兼容层这类 breaking 才进 `lite/v0.2.0`（见文末）。**不改 `package.json` version 直到发布轮**。
 
-## v0.2.0（规划）：托管作品页接 provider 托管能力
+## v0.1.1（规划，兼容增量）：托管作品页接 provider 托管能力
 
 - 作品页从 `GET /learners/{l}/portfolios/{w}` 读 `hosted_url/link_status/snapshot_at/version`，死链自动切存档并显示状态角标。
 - 第二批作品批量固化（每件独立验收组）；图片/漫画用画廊布局；视频走 OSS+CDN。
@@ -56,3 +56,10 @@ npm run preview     # 本地手工：深链刷新、样板游戏试玩、390px
 - `curl -o /dev/null -w '%{http_code}' https://lite.learn.cloud.quanttide.com/learners/lijiehan/` → 200；
 - `…/portfolios/lianliankan-onet/` 浏览器直接刷新不 404，游戏可玩；
 - 合集成页 → 学员页 → 作品页全链路可点，手机移动网络可打开。
+
+## v0.2.0 破坏性变更边界（本线不做）
+
+- 删除 `?learner=<id>` 入口、默认取第一位学员的合集逻辑与单页兼容层，两级嵌套路由成为唯一形态；旧书签依赖重定向或失效提示。
+- 任何移除公开字段/改变托管 URL 结构且不保留重定向的改版。
+
+> 新增路由、新作品页、快照与健康角标均为兼容增量，在 `v0.1.x` 发布。
