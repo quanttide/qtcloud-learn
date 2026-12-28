@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { fetchPortfolio, type Work } from './profile'
+import { fetchContentWithRetry } from './contentFetch'
 
 async function fetchResolvedHtml(src: string, signal?: AbortSignal, hops = 0): Promise<{ src: string; text: string }> {
-  const resp = await fetch(src, { signal })
+  const resp = await fetchContentWithRetry(src, { signal })
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
   const text = await resp.text()
   if (hops >= 3) return { src, text }
@@ -78,7 +79,7 @@ function MediaFrame({ work, kind, src }: { work: Work; kind: 'image' | 'video'; 
   useEffect(() => {
     const controller = new AbortController()
     let objectUrl = ''
-    fetch(src, { signal: controller.signal })
+    fetchContentWithRetry(src, { signal: controller.signal })
       .then(async (resp) => {
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
         return resp.blob()

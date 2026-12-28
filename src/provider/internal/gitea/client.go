@@ -172,6 +172,7 @@ func (c *Client) ListRepoTree(ctx context.Context, owner, repo, ref string) ([]T
 }
 
 // RawFile 读取仓库内文件内容（只读，走 raw API）；文件不存在返回 ErrNotFound。
+// Gitea FC 冷启动或瞬时网关错误时，对 5xx 做有限重试；路径与内容不变，GET 可安全重试。
 func (c *Client) RawFile(ctx context.Context, owner, repo, filePath string) ([]byte, error) {
 	filePath = strings.TrimPrefix(strings.TrimSpace(filePath), "/")
 	if filePath == "" {
@@ -180,35 +181,54 @@ func (c *Client) RawFile(ctx context.Context, owner, repo, filePath string) ([]b
 	p := fmt.Sprintf("/api/v1/repos/%s/%s/raw/%s",
 		url.PathEscape(owner), url.PathEscape(repo), escapeRepoPath(filePath))
 	u := c.BaseURL + p
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return nil, fmt.Errorf("gitea request: %w", err)
-	}
-	req.Header.Set("Authorization", "token "+c.Token)
-	httpClient := c.HTTP
-	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 15 * time.Second}
-	}
-	resp, err := httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("gitea request: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotFound {
-		return nil, ErrNotFound
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
-	if err != nil {
-		return nil, fmt.Errorf("gitea response: %w", err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		msg := strings.TrimSpace(string(body))
-		if len(msg) > 300 {
-			msg = msg[:300]
+
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(time.Duration(attempt*300) * time.Millisecond):
+			}
 		}
-		return nil, fmt.Errorf("gitea GET raw %s: status %d: %s", filePath, resp.StatusCode, msg)
+
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return nil, fmt.Errorf("gitea request: %w", err)
+		}
+		req.Header.Set("Authorization", "token "+c.Token)
+		httpClient := c.HTTP
+		if httpClient == nil {
+			httpClient = &http.Client{Timeout: 15 * time.Second}
+		}
+		resp, err := httpClient.Do(req)
+		if err != nil {
+			lastErr = fmt.Errorf("gitea request: %w", err)
+			continue
+		}
+		body, readErr := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
+		_ = resp.Body.Close()
+		if readErr != nil {
+			lastErr = fmt.Errorf("gitea response: %w", readErr)
+			continue
+		}
+		if resp.StatusCode == http.StatusNotFound {
+			return nil, ErrNotFound
+		}
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			msg := strings.TrimSpace(string(body))
+			if len(msg) > 300 {
+				msg = msg[:300]
+			}
+			lastErr = fmt.Errorf("gitea GET raw %s: status %d: %s", filePath, resp.StatusCode, msg)
+			if resp.StatusCode >= 500 && resp.StatusCode <= 599 {
+				continue
+			}
+			return nil, lastErr
+		}
+		return body, nil
 	}
-	return body, nil
+	return nil, lastErr
 }
 
 func escapeRepoPath(p string) string {
