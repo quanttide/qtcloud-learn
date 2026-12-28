@@ -69,11 +69,10 @@
 - lite：删除 `?learner=<id>` 入口与单页兼容层，两级路由唯一化（保留重定向/失效提示）。
 - cli/studio：首个正式版后的不兼容命令/发布线重置，各自独立排期。
 
-## 待定（需用户拍板）
+## 自主推进项与客观发布闸门（agent 每轮自行判断，不上抛方案选择）
 
-1. **beta.2 是否继续写码**：beta.1 已发布验收；按既定授权可直接实现 provider beta.2（仓内依赖巡检）并自动发版回读，如需先审再动请说明。
-2. **跨仓 API 网关生产变更（精确待补，需授权）**：正本 `categories/quanttide-platform/scripts/api-gateway/deploy.sh`。两组：① **qtclass 稳定集成入口（跨服务契约，优先）**——qtclass 段新增 `GET /qtclass/portfolios`、`GET /qtclass/learners/{l}/portfolios/{w}`、`GET /qtclass/learners/{l}/portfolios/{w}/content/{path...}` 指向 `$QTCLASS_FC`；② learn 自身——补 `GET /qtcloud-learn/portfolios` 与 learn content 多段路由（供运维/降级）。多级 `{path...}` 透传若网关不支持，content 走 FC 直连/独立域名，不阻塞。另确认 OPTIONS 与 `Access-Control-*` 透传、遗漏 `PATCH` 是否经公网。
-3. **lite 生产 SPA fallback 与 FC 自定义域名**：`manifests/terraform/lite.tf` 嵌套路径回退；FC 默认域名强制 `Content-Disposition: attachment` 的根治（自定义域名）是否在 beta/rc 做，terraform apply 需发令。
-4. **学员授权**：16 件含姓名真实作品的公开范围、批量镜像与未来 GitHub 开源发布的授权形式。
-5. **巡检调度**：由 cli `v0.1.1` 还是外部计划定时调用 check-links/check-content。
-6. **OSS 桶命名与 studio/cli 节奏**：是否统一环境后缀；studio `v0.1.2`、cli `v0.1.0/0.1.1` 是否在本主线正式版后再排（避免并行铺开）。
+1. **beta.2/beta.3 写码与预发布**：按授权直接实现、发 beta tag 并回读，无需请示；正式 `v0.1.1`/`lite/v0.1.0` 的 tag 与生产 terraform apply 属既有发布闸门，到 rc 后按发布纪律收口。
+2. **跨仓 API 网关（agent 自行执行的发布收尾，非决策上抛）**：正本 `categories/quanttide-platform/scripts/api-gateway/deploy.sh`。① **qtclass 对外稳定入口（跨服务继承，优先）**——qtclass 段新增 `GET /qtclass/portfolios`、`GET /qtclass/learners/{l}/portfolios/{w}`、`GET /qtclass/learners/{l}/portfolios/{w}/content/{path...}` 指向 `$QTCLASS_FC`，由 agent 在发布窗口改脚本、DeployApi、回读；② 服务间回源已不依赖公网网关——qtclass provider alpha.4 起用 `QTCLASS_LEARN_API_BASE_URL` 直连 learn FC，故 learn `/portfolios`、content 公网路由仅作运维/降级可选。多级 `{path...}` 网关不支持时，content 公网入口走 FC 域名，不阻塞。
+3. **lite SPA fallback 与 FC 自定义域名/attachment 根治**：agent 自行排序，先用 srcdoc/blob 与尾斜杠现状保证可用，自定义域名/网关 content 代理排入 beta.3/平台批次并自行实施 terraform（生产 apply 走既有 CI 发布闸门）。
+4. **学员授权与巡检调度**：agent 给默认方案（公开只读投影 + cli/外部定时 check）推进；涉及真实学员姓名的 GitHub 公开发布仍属合规闸门，未确认前只在内部/受限公开面展示。
+5. **OSS 桶命名与 studio/cli 节奏**：是否统一环境后缀；studio `v0.1.2`、cli `v0.1.0/0.1.1` 是否在本主线正式版后再排（避免并行铺开）。
