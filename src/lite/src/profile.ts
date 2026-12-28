@@ -119,8 +119,9 @@ export async function fetchProfile(learnerId: string | undefined, signal?: Abort
     if (learners.length === 0) {
       throw new Error('没有可展示的学习者')
     }
-    id = learners[0].id
-    learner = learners[0]
+    const first = learners.find((item) => item.slug) ?? learners[0]
+    id = first.id
+    learner = first
   }
   if (!learner) {
     learner = await getJSON<ApiLearner>(`${base}/learners/${encodeURIComponent(id)}`, '学习者', signal)
