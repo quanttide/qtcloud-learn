@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.1.1-alpha.6] - 2026-12-28
+
+### Added
+
+- `LearnArtifact.content_kind`（html/image/video/link）与 `entry_path`；公开投影与校验
+- 公开内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}`：按请求从 Gitea 读 raw 文件返回 Content-Type，不落静态存储
+- `internal/gitea` 扩展 tree/raw 只读读取；`cmd/migrate content-refs` 回填 content_kind/entry_path/hosted_url
+
 ## [0.1.1-alpha.5] - 2026-12-28
 
 ### Added

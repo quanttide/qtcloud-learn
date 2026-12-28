@@ -9,6 +9,7 @@ package gitea
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -17,6 +18,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
+)
+
+var (
+	// ErrNotFound 表示 Gitea 目标仓库/文件不存在（HTTP 404）。
+	ErrNotFound = errors.New("gitea not found")
 )
 
 const (
@@ -138,4 +144,77 @@ func (c *Client) getJSON(ctx context.Context, path string, query url.Values, out
 		return fmt.Errorf("gitea decode %s: %w", path, err)
 	}
 	return nil
+}
+
+// TreeEntry 是 git tree 的一个条目（文件/目录）。
+type TreeEntry struct {
+	Path string `json:"path"`
+	Type string `json:"type"`
+	Size int64  `json:"size"`
+}
+
+// ListRepoTree 读取仓库指定 ref（缺省 main）的递归文件树。
+func (c *Client) ListRepoTree(ctx context.Context, owner, repo, ref string) ([]TreeEntry, error) {
+	if strings.TrimSpace(ref) == "" {
+		ref = "main"
+	}
+	p := fmt.Sprintf("/api/v1/repos/%s/%s/git/trees/%s",
+		url.PathEscape(owner), url.PathEscape(repo), url.PathEscape(ref))
+	q := url.Values{}
+	q.Set("recursive", "1")
+	var resp struct {
+		Tree []TreeEntry `json:"tree"`
+	}
+	if err := c.getJSON(ctx, p, q, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Tree, nil
+}
+
+// RawFile 读取仓库内文件内容（只读，走 raw API）；文件不存在返回 ErrNotFound。
+func (c *Client) RawFile(ctx context.Context, owner, repo, filePath string) ([]byte, error) {
+	filePath = strings.TrimPrefix(strings.TrimSpace(filePath), "/")
+	if filePath == "" {
+		return nil, ErrNotFound
+	}
+	p := fmt.Sprintf("/api/v1/repos/%s/%s/raw/%s",
+		url.PathEscape(owner), url.PathEscape(repo), escapeRepoPath(filePath))
+	u := c.BaseURL + p
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, fmt.Errorf("gitea request: %w", err)
+	}
+	req.Header.Set("Authorization", "token "+c.Token)
+	httpClient := c.HTTP
+	if httpClient == nil {
+		httpClient = &http.Client{Timeout: 15 * time.Second}
+	}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("gitea request: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, ErrNotFound
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
+	if err != nil {
+		return nil, fmt.Errorf("gitea response: %w", err)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		msg := strings.TrimSpace(string(body))
+		if len(msg) > 300 {
+			msg = msg[:300]
+		}
+		return nil, fmt.Errorf("gitea GET raw %s: status %d: %s", filePath, resp.StatusCode, msg)
+	}
+	return body, nil
+}
+
+func escapeRepoPath(p string) string {
+	parts := strings.Split(p, "/")
+	for i, part := range parts {
+		parts[i] = url.PathEscape(part)
+	}
+	return strings.Join(parts, "/")
 }

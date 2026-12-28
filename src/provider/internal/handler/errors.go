@@ -61,6 +61,9 @@ const (
 
 	codeGiteaNotConfigured = "gitea_not_configured"
 	codeGiteaUnavailable   = "gitea_unavailable"
+	codeContentNotFound    = "content_not_found"
+	codeInvalidContentKind = "invalid_content_kind"
+	codeInvalidEntryPath   = "invalid_entry_path"
 )
 
 // validationCodes 把 crud 校验文案映射到稳定错误码；未登记文案落到 invalid_request。
@@ -79,6 +82,8 @@ var validationCodes = map[string]string{
 	"artifact class not found":                    codeArtifactClassMissing,
 	"artifact_refs must not contain empty values": codeInvalidArtifactRef,
 	"slug is invalid":                             codeInvalidSlug,
+	"content_kind is invalid":                     codeInvalidContentKind,
+	"entry_path is invalid":                       codeInvalidEntryPath,
 }
 
 // validationCode 返回校验文案对应的稳定错误码。

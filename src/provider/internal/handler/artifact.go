@@ -133,6 +133,8 @@ type artifactPublic struct {
 	Version       string `json:"version,omitempty"`
 	LinkStatus    string `json:"link_status,omitempty"`
 	LastCheckedAt string `json:"last_checked_at,omitempty"`
+	ContentKind   string `json:"content_kind,omitempty"`
+	EntryPath     string `json:"entry_path,omitempty"`
 }
 
 func artifactView(a *domain.LearnArtifact, admin bool) any {
@@ -155,6 +157,8 @@ func artifactView(a *domain.LearnArtifact, admin bool) any {
 		Version:       a.Version,
 		LinkStatus:    a.LinkStatus,
 		LastCheckedAt: a.LastCheckedAt,
+		ContentKind:   a.ContentKind,
+		EntryPath:     a.EntryPath,
 	}
 }
 
@@ -270,5 +274,22 @@ func validateArtifact(a *domain.LearnArtifact) string {
 	if a.SourceURL == "" {
 		a.SourceURL = a.URL
 	}
+	a.ContentKind = strings.ToLower(strings.TrimSpace(a.ContentKind))
+	if a.ContentKind != "" && !validContentKind(a.ContentKind) {
+		return "content_kind is invalid"
+	}
+	a.EntryPath = strings.TrimSpace(a.EntryPath)
+	if a.EntryPath != "" && (strings.HasPrefix(a.EntryPath, "/") || strings.Contains(a.EntryPath, "..")) {
+		return "entry_path is invalid"
+	}
 	return ""
+}
+
+func validContentKind(k string) bool {
+	switch k {
+	case "html", "image", "video", "link":
+		return true
+	default:
+		return false
+	}
 }

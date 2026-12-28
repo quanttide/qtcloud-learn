@@ -1,6 +1,6 @@
 # 作品托管与公开档案（Portfolio Hosting）
 
-状态：**方案设计 + provider `0.1.1-alpha.1`/`alpha.2`/`alpha.3`/`alpha.4`/`alpha.5` 实现（2026-12-28）**。provider 侧已实现托管字段、两级 slug 作品档案端点、slug 迁移、slug 唯一性/格式校验与 `source_url` 双写、archive/check-links/health 管理端点，以及 Gitea 只读接入与作品 `proposal_ref` 对齐（model 落点为 provider 本地扩展，不改 toolkit）；lite 两级路由与作品内容端点仍待实现。文中「现状」一节描述线上已存在的事实，「目标设计」不得在实现前当作既有接口使用。
+状态：**方案设计 + provider `0.1.1-alpha.1`/`alpha.2`/`alpha.3`/`alpha.4`/`alpha.5`/`alpha.6` 实现（2026-12-28）**。provider 侧已实现托管字段、两级 slug 作品档案端点、slug 迁移、slug 唯一性/格式校验与 `source_url` 双写、archive/check-links/health 管理端点、Gitea 只读接入与作品 `proposal_ref` 对齐，以及按请求从 Gitea 读取的公开内容端点（model 落点为 provider 本地扩展，不改 toolkit）；lite 两级路由与渲染仍待实现。文中「现状」一节描述线上已存在的事实，「目标设计」不得在实现前当作既有接口使用。
 
 ## 1. 背景与问题
 
@@ -39,7 +39,7 @@
 - 管理员端点：`GET /admin/artifacts/gitea/health` 核对只读接入身份与组织仓库数；`POST /admin/artifacts/align-gitea` 按作品 id → 仓库名对照表（`src/provider/internal/gitea/legacy.go`，16 个学生仓；官方版 `learner-04-mengjinman-02` 不映射）把空 `proposal_ref` 写为 `quanttide-class/<repo>`，已有非空值保留、幂等。
 - 存量回填走 `cmd/migrate gitea-refs`（读取 Gitea 组织仓库、默认演练，`-apply` 写回）。16 个仓与作品的对照表固化在代码中；学员身份 ↔ Gitea 账号映射按要求暂缓（学员暂无注册账号）。
 
-### 2.5 可渲染作品合同（规划，provider `0.1.1-alpha.6`）
+### 2.5 可渲染作品合同（已发布 provider/v0.1.1-alpha.6，2026-12-28）
 
 - **作品是网站数据，不当静态资源预复制**：provider 负责按请求从 Gitea 读取源码并返回内容，不建作品静态 OSS/CDN，也不把文件落函数盘或对象存储。
 - provider 按 `proposal_ref`（`quanttide-class/<repo>`）用只读机器人账号读仓库 tree 与 raw 文件；每请求现取（可短缓存），`README.md`、`SOURCE.txt` 等元文件不通过内容端点暴露。

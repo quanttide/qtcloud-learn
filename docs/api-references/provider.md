@@ -276,6 +276,8 @@
 | `artifact_refs` | array | 否 | 办公云作品实体 id 列表，可关联多个；仅管理员可见 |
 | `slug` | string | 否 | 作品公开 URL slug；由 `portfolio-slugs` 迁移写入，供两级作品档案端点寻址；只允许小写字母、数字与连字符（不以连字符开头或结尾），格式非法返回 400 `invalid_slug`；同一 `learner_id` 下唯一，冲突 409 `artifact_slug_conflict` |
 | `hosted_url` | string | 否 | 量潮作品内容入口（provider 内容端点 URL，请求时从 Gitea 读取；不是静态快照） |
+| `content_kind` | string | 否 | 作品内容类型：`html` / `image` / `video` / `link`，空值按 `link` 兜底；非法返回 400 `invalid_content_kind` |
+| `entry_path` | string | 否 | 作品入口在仓库内的相对路径（如 `index.html` 或图片文件名）；不得以 `/` 开头或含 `..` |
 | `source_url` | string | 否 | 原始来源地址；写入时为空则复制 `url` 的值，读/迁移缺省回退 `url`；仅管理员可见 |
 | `snapshot_at` | string | 否 | 最近一次快照固化时间（RFC3339），空表示未固化 |
 | `version` | string | 否 | 快照存档版本标签，如 `v1` |
@@ -289,7 +291,7 @@
 
 公开。返回作品数组，按 `id` 升序排列。查询参数 `learner_id`、`class_id`、`class_name` 做精确匹配筛选，可组合使用，缺省不过滤。
 
-匿名请求返回公开投影：保留原有公开字段（`id`、`learner_id`、`class_id`、`class_name`、`title`、`note`、`state`、`url`、`action`），并增加 `slug`、`hosted_url`、`snapshot_at`、`version`、`link_status`、`last_checked_at`（空值省略）；不含 `artifact_refs`、`source_url`、`check_detail`、`proposal_ref`、`publish_ref`。带管理员身份返回全量模型。响应带 `Vary: Authorization`。
+匿名请求返回公开投影：保留原有公开字段（`id`、`learner_id`、`class_id`、`class_name`、`title`、`note`、`state`、`url`、`action`），并增加 `slug`、`hosted_url`、`content_kind`、`entry_path`、`snapshot_at`、`version`、`link_status`、`last_checked_at`（空值省略）；不含 `artifact_refs`、`source_url`、`check_detail`、`proposal_ref`、`publish_ref`。带管理员身份返回全量模型。响应带 `Vary: Authorization`。
 
 ### GET /artifacts/{id}
 
@@ -413,6 +415,12 @@
 
 `source_url` 为空时回退 `url`；相对 URL（`/works/...`）跳过并记 `unknown`；单请求 3–5 秒、并发 4–6、整体预算 ≤45 秒；SSRF 防护拒绝回环/链路本地/RFC1918 与重定向内网地址；只记录 HTTP 外壳可达性，不保证浏览器可玩。进程内防重入，重复触发返回 409 `check_links_in_progress`。请求体非法 400 `invalid_body`，指定作品不存在 404 `artifact_not_found`，空 id 400 `id_required`。
 
+### GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}
+
+公开作品内容入口：按请求从 Gitea 的 `proposal_ref` 仓库读取 raw 文件并返回。解析流程：workspace `learnerSlug` → 学员 → `workSlug` → 作品 → `proposal_ref`（`quanttide-class/<repo>`）→ Gitea raw `path`。`path` 为空时取 `entry_path`（缺省 `index.html`）。响应带按扩展名确定的 `Content-Type`、`Cache-Control: public, max-age=30` 与 `X-Content-Type-Options: nosniff`；不落 OSS/CDN/函数盘，不暴露 `README.md`/`SOURCE.txt`，拒绝 `..` 路径。
+
+学员/作品不存在 404 `learner_not_found` / `portfolio_not_found`；作品无合法 Gitea 坐标、文件不存在或为禁止路径 404 `content_not_found`；Gitea 未配置 503 `gitea_not_configured`；Gitea 不可用 502 `gitea_unavailable`。
+
 ## 健康检查
 
 ### GET /healthz
@@ -432,17 +440,12 @@
 
 `OSS_BUCKET` 与 `DATA_DIR` 都为空时使用纯内存存储，进程重启后数据丢失。持久化按单实例部署设计：快照表是进程内缓存、整表覆盖写，多实例之间不共享实时状态，不要以多实例同时读写同一批数据。
 
-存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）、初始 `link_status=unknown` 与 `source_url=url` 镜像（已有非空值不覆盖；字段为空或旧快照安全兼容），`gitea-refs` 读取 `GITEA_API_BASE` / `GITEA_TOKEN` 所列组织仓库并把作品 `proposal_ref` 对齐为 `quanttide-class/<repo>`（缺省演练，`-apply` 写回；已有非空值保留；仓库缺失/未映射在报告中计数），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
+存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）、初始 `link_status=unknown` 与 `source_url=url` 镜像（已有非空值不覆盖；字段为空或旧快照安全兼容），`gitea-refs` 读取 `GITEA_API_BASE` / `GITEA_TOKEN` 所列组织仓库并把作品 `proposal_ref` 对齐为 `quanttide-class/<repo>`（缺省演练，`-apply` 写回；已有非空值保留；仓库缺失/未映射在报告中计数），`content-refs` 读取 Gitea 仓库树并回填 `content_kind`/`entry_path`/`hosted_url`（需 `CONTENT_BASE_URL`，缺省演练），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
 
-## 规划中：作品可渲染合同
+## 可渲染作品合同（已随 provider/v0.1.1-alpha.6 发布）
 
-> `provider/v0.1.1-alpha.4` 已发布 Gitea 只读接入与 `proposal_ref` 对齐；`alpha.5` 计划实现外链巡检。作品可渲染合同（`content_kind` + `hosted_url` 入口语义）为后续 `alpha.6` 规划，代码未合入前不可调用；当前生产快照的 `slug` / `hosted_url` / `link_status` 尚未回填。
-
-计划增量：
-
-- `LearnArtifact.content_kind`：可选 `html` / `image` / `video` / `link`，空值兼容旧快照（lite 按 `link` 兜底）；进入公开投影，管理员可写，非法值 400 `invalid_content_kind`。
-- `hosted_url` 固定为可嵌入入口 URL：`html` 为入口页，`image`/`video` 为文件 URL；`version` 用于缓存破坏；`link_status=dead` 或无 `hosted_url` 时 lite 走外链/占位回退。
-- provider 新增公开内容端点：`GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}` 按 `proposal_ref` 从 Gitea 读仓库 raw 文件并返回 Content-Type；每请求现取、可短缓存，不复制/不落 OSS/CDN；`hosted_url` 指向该端点，`content_kind`/`entry_path` 决定 lite 的渲染方式。
+- `LearnArtifact.content_kind`（`html`/`image`/`video`/`link`）与 `entry_path`；`hosted_url` 指向 provider 内容端点。
+- 内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}` 按请求从 Gitea 读取文件返回，不复制/不落 OSS/CDN；详见上文正式章节。
 
 ## 规划中：后续巡检增强
 

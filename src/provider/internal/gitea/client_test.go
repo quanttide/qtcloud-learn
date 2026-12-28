@@ -2,6 +2,7 @@ package gitea_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -74,5 +75,37 @@ func TestClientErrorStatus(t *testing.T) {
 	c := gitea.NewFromEnv()
 	if _, err := c.ListOrgRepos(context.Background()); err == nil {
 		t.Fatal("expected error on non-2xx response")
+	}
+}
+
+func TestClientTreeAndRawFile(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "token test-token" {
+			t.Errorf("Authorization = %q", r.Header.Get("Authorization"))
+		}
+		switch r.URL.Path {
+		case "/api/v1/repos/quanttide-class/demo/git/trees/main":
+			_, _ = w.Write([]byte(`{"tree":[{"path":"index.html","type":"blob"},{"path":"assets","type":"tree"}]}`))
+		case "/api/v1/repos/quanttide-class/demo/raw/index.html":
+			_, _ = w.Write([]byte("<html>ok</html>"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	t.Setenv("GITEA_API_BASE", srv.URL)
+	t.Setenv("GITEA_TOKEN", "test-token")
+	t.Setenv("GITEA_ORG", "quanttide-class")
+	c := gitea.NewFromEnv()
+	tree, err := c.ListRepoTree(context.Background(), "quanttide-class", "demo", "")
+	if err != nil || len(tree) != 2 || tree[0].Path != "index.html" {
+		t.Fatalf("tree = %+v err=%v", tree, err)
+	}
+	body, err := c.RawFile(context.Background(), "quanttide-class", "demo", "index.html")
+	if err != nil || string(body) != "<html>ok</html>" {
+		t.Fatalf("raw = %q err=%v", body, err)
+	}
+	if _, err := c.RawFile(context.Background(), "quanttide-class", "demo", "missing.js"); !errors.Is(err, gitea.ErrNotFound) {
+		t.Fatalf("missing raw err = %v, want ErrNotFound", err)
 	}
 }

@@ -55,4 +55,6 @@ type LearnArtifact struct {
 	CheckDetail   string `json:"check_detail,omitempty"`
 	ProposalRef   string `json:"proposal_ref,omitempty"`
 	PublishRef    string `json:"publish_ref,omitempty"`
+	ContentKind   string `json:"content_kind,omitempty"`
+	EntryPath     string `json:"entry_path,omitempty"`
 }
