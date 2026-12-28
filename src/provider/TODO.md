@@ -8,8 +8,8 @@
 
 ## 当前基线
 
-- 已发布 `provider/v0.1.0`（2026-12-22）与 `provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）。
-- 当前工作区 `0.1.1-alpha.2` 已实现（未发版）：路由 25 条，测试文件 16 个；持久化 file/OSS 整表快照。
+- 已发布 `provider/v0.1.0`（2026-12-22）、`provider/v0.1.1-alpha.1`（2026-12-28，托管字段、两级作品档案端点与 `portfolio-slugs` 迁移）与 `provider/v0.1.1-alpha.2`（2026-12-28，slug 唯一性/格式校验与 `source_url` 双写回退）。
+- 当前路由 25 条，测试文件 16 个；持久化 file/OSS 整表快照。
 - 托管方案正本：`docs/dev-guide/portfolio-hosting.md`（第 5、7 节）。
 
 ---
@@ -27,7 +27,7 @@
 
 **迭代上限**：本组不实现 check-links 真实探测、不实现快照抓取、不改 terraform、不动 toolkit 发版。
 
-## `0.1.1-alpha.2`（已实现，未发版）
+## `0.1.1-alpha.2`（已发布 `provider/v0.1.1-alpha.2`）
 
 - [x] 作品 slug 唯一性守卫：同一 learner 下冲突返回 409 `artifact_slug_conflict`，在 `LearnArtifactStore` 创建/更新锁内校验（覆盖 PATCH 修改 `learner_id` 的边界）；补 slug 格式校验（小写字母/数字/连字符，非法 400 `invalid_slug`）。
 - [x] 旧 `url` 与新 `source_url` 的兼容：创建/更新时 `source_url` 为空则复制 `url`；读/巡检缺省回退 `url`；`portfolio-slugs` 迁移补 `source_url=url`（已有非空值不覆盖）；`url` 继续保持必填。
