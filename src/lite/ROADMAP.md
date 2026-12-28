@@ -1,6 +1,6 @@
 # lite ROADMAP
 
-qtcloud-learn 公开只读作品集站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前版本 `0.1.0-alpha.14`（无 `lite/v0.1.0` 正式 tag）：微信式底部三 Tab——**班级**、**作品**（默认首页，全部作品集清单）、**我的**（本机选择学员身份，学员账号未开通前不做登录）；学员档案与作品详情是压入页。作品内容调用 provider 公开端点并按请求从 Gitea 读取，不做静态作品快照。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
+qtcloud-learn 公开只读作品集站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前预发布终点 `0.1.0-alpha.15`（无 `lite/v0.1.0` 正式 tag；**alpha 序列已终止，下一预发布为 `beta.1`**）：微信式底部三 Tab——**班级**、**作品**（默认首页，全部作品集清单）、**我的**（本机选择学员身份，学员账号未开通前不做登录）；学员档案与作品详情是压入页。作品内容调用 provider 公开端点并按请求从 Gitea 读取，不做静态作品快照。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
 
 ## v0.1.0（建议）：两级公开档案 + 样板作品托管
 
@@ -31,7 +31,7 @@ qtcloud-learn 公开只读作品集站（`src/lite/`，React + Vite，部署 `li
 - 只读守卫延续现有测试精神：lite 不出现管理动作；公开字段只用 `id/name/badge/bio` 与作品公开投影，不读 `note/user_id/artifact_refs`。
 - 静态资源缓存：`/assets/` 带 hash 长缓存，`index.html` no-cache；`/works/` 快照按版本目录存放，更新用新 `version` 目录或刷新策略。
 - 深链生产可用依赖 CDN/OSS SPA fallback（`manifests/terraform/lite.tf`，当前嵌套路径刷新 404）；terraform 变更与 `lite/*` 发版分开，且生产 apply 需用户发令。
-- 版本节奏（2026-12-28 拍板）：`0.1.0-alpha.6` 续 `alpha.7..N → beta.1 → rc.1 → lite/v0.1.0`（两级路由+样板）；托管字段对接、批量固化等**向后兼容**增强走 `lite/v0.1.1`。只有删除 `?learner=<id>` 旧入口/单页兼容层这类 breaking 才进 `lite/v0.2.0`（见文末）。**不改 `package.json` version 直到发布轮**。
+- 版本节奏（2026-12-28 拍板，当晚改为 beta 起点）：alpha 序列已发到 **`lite/v0.1.0-alpha.15` 并终止**（两级路由、三 Tab、作品 srcdoc/blob 渲染与重试均已上线，详见 CHANGELOG）；未完成项不再续 alpha，编入 **`lite/v0.1.0-beta.1`（切公开 `/portfolios` 契约，依赖 provider beta.1）→ `beta.2`（封面/空态/统一缺失状态）→ `beta.3`（视频 Range/弱网）→ `rc.1` → `lite/v0.1.0`**，执行细单见 [TODO.md](TODO.md)。beta 批次完成即默认发 beta tag 并回读；**`rc.1`/正式 tag、生产 terraform/CDN 仍由用户发令**，发布轮才改 `package.json` version。托管反馈对接等增强在正式版后的 `lite/v0.1.1`；只有删除 `?learner=<id>` 旧入口/单页兼容层这类 breaking 才进 `lite/v0.2.0`（见文末）。
 
 ## v0.1.1（规划，兼容增量）：托管作品页接 provider 托管能力
 

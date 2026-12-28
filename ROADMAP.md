@@ -24,21 +24,25 @@
 | 2026-12-22 | `lite/v0.1.0-alpha.6` | 合集页收敛为「单学习者公开档案 + 四区骨架」，产出接真实作品，其余三区空态 |
 | 2026-12-28 | 文档（未发版） | `docs/` 补齐 intro/user-guide/api-references，新增作品托管与公开档案方案 `docs/dev-guide/portfolio-hosting.md` |
 
-当前各端版本基线（磁盘）：provider `0.1.0`（已发正式 tag）、lite `0.1.0-alpha.6`（无 `lite/v0.1.0` tag）、studio `1.0.0+1`（历史 tag `studio/v0.1.1`，Unreleased 有成果仓库页）、cli `0.0.1`（骨架重写，无 tag）。
+| 2026-12-28 凌晨→晚 | provider `v0.1.1-alpha.1..10`、lite `v0.1.0-alpha.7..15` | 作品托管全链路上线：slug 与两级档案、archive/health、Gitea 只读对齐与外链巡检、内容端点按请求读 Gitea raw、CORS 与 5xx 重试；lite 两级路由、微信式三 Tab、作品 srcdoc/blob 渲染与开场跳转解析（线上验收“可以了”） |
 
-### 下一阶段主线：作品托管与公开档案（`v0.1.x` 兼容增量，破坏性收口留 `v0.2`）
+当前各端版本基线（磁盘/tag）：provider 正式 `v0.1.0` + 本线预发布终点 **`v0.1.1-alpha.10`**；lite **`0.1.0-alpha.15`**（无 `lite/v0.1.0` 正式 tag）；studio `1.0.0+1`（历史 tag `studio/v0.1.1`，Unreleased 有成果仓库页）；cli `0.0.1`（骨架重写，无 tag）。
 
-核心是把 17 件已上线作品从「第三方临时链接合集」升级为「量潮拥有的稳定托管 + 两级 URL + 外链健康台账」，并让 lite 从 alpha.6 的单页档案走到正式 `lite/v0.1.0` 公开档案。拆成可独立验收的阶段：
+> **2026-12-28 晚版本决定**：alpha 序列到此终止，未完成功能**从 beta 重新编排**（详见 [TODO.md](TODO.md) 与两端位 TODO）。下面“下一阶段”只列 beta 起的计划；上表 alpha 行是已上线事实，不重打 tag。
+
+### 下一阶段主线：beta 收口到正式（`v0.1.x` 兼容增量，破坏性收口留 `v0.2`）
+
+核心是把已上线的作品/三 Tab 能力补上**干净公开契约、仓内依赖巡检、流式视频与缺失态体验**，并经 beta/rc 走到 provider `v0.1.1`、lite `v0.1.0` 正式；作品仍是按请求从 Gitea 读取的网站数据，不做静态快照桶/CDN。
 
 | 建议版本段 | 主题 | 主要端位 | 独立验收标志 |
 | :-- | :-- | :-- | :-- |
-| `lite/v0.1.0-alpha.7` → `lite/v0.1.0` | 两级路由 + 一件作品本地样板 → 首个正式 lite | lite | `/learners/<slug>/portfolios/<slug>/` 深链刷新 200，样板作品浏览器实测可玩，`npm test/build` 绿 |
-| `provider/v0.1.1-alpha.1..N` → `provider/v0.1.1` | 托管字段（全部可选新增）、两级 slug 公开端点、archive/check-links/health、巡检迁移；不删改既有契约 | provider | 17 件作品有 slug 与健康状态；死链被标 `dead`；新端点有契约测试与线上验收，旧 `/artifacts` 行为不变 |
-| `provider/v0.1.1-alpha.6` + `lite/v0.1.0-alpha.8` | 作品可渲染合同（`content_kind` + `hosted_url`）与 provider 按请求从 Gitea 读取内容 | provider + lite + infra | provider 新增内容端点（`/learners/{l}/portfolios/{w}/content/{path...}`）按请求读 Gitea raw 返回；lite 用 `hosted_url` 嵌入 html/image/video，空/死链有回退 |
-| `lite/v0.1.1`（`lite/v0.1.0` 发布之后） | 作品页接托管端点、快照内嵌、健康角标、反馈/提案引用；保留 `?learner=` 旧入口兼容 | lite | 死链作品展示量潮存档而非 404；作品页稳定 URL 可分享，旧链接不失效 |
-| 紧随其后 | 作品内容端点缓存与视频流式优化（作品内容仍按请求从 Gitea 读，不静态化） | provider + lite | 嵌套 URL 经 `lite.learn.cloud.quanttide.com` 刷新不 404；视频经 provider 内容端点可播放 |
+| `provider/v0.1.1-beta.1` → `lite/v0.1.0-beta.1` | 公开 `GET /portfolios`、档案补学员身份、全公开读 CORS；lite 切公开契约（旧路径回退） | provider → lite | 线上 `/portfolios` 安全投影、档案含 `learner_name`、OPTIONS 204；lite 三 Tab 与详情回读正常 |
+| `provider/v0.1.1-beta.2` → `lite/v0.1.0-beta.2` | 仓内相对依赖完整性巡检 `check-content`；封面/空态/统一“缺失待补”状态 | provider + lite | 缺模块夹具判 `missing_dependency`；空班级/死链/缺文件不白屏，390px 无溢出 |
+| `provider/v0.1.1-beta.3` → `lite/v0.1.0-beta.3` | 内容流式/Range/HEAD/ETag；视频 206 拖动、图片按需 blob、弱网体验 | provider + lite | `curl -r` 见范围行为；真机视频可拖动、图片正常 |
+| `provider/v0.1.1-rc.1` → `v0.1.1`；`lite/v0.1.0-rc.1` → `lite/v0.1.0` | 冻结回归、网关/SPA fallback 生产变更、观察期后发正式（需用户发令） | 全部 + infra | 干净浏览器/手机走通合集→班级/学员→作品→试玩；CI/部署/回读一致 |
+| `lite/v0.1.1`（正式版之后） | 反馈/提案引用、封面与图片/漫画布局增强、批量作品校验 | lite | 作品页稳定可分享，反馈仅引用 Gitea/GitHub 坐标 |
 
-> 版本号说明（按 2026-12-28 策略重排）：provider `0.1.0` 已发布，托管能力全部是可选字段与新增端点，属兼容增量，落在 **`v0.1.1`**（范围大时兼容增量可顺延 `v0.1.2`，不跳 minor）；lite 首个正式版 `lite/v0.1.0`（`alpha.7..N → beta → rc`）承载两级路由与样板，对接托管字段、批量固化等兼容增强放 **`lite/v0.1.1`**；studio 历史 `studio/v0.1.1` tag 已占用，兼容的成果托管视图建议 **`v0.1.2`**；cli `0.0.1` 未发布，只读核心作为首个 **`v0.1.0`**，依赖 provider 管理端点的巡检命令放 **`v0.1.1`**。只有真正的破坏性收口（见下「v0.2.0 破坏性变更边界」）才进各端 `v0.2.0`。
+> 版本号说明：provider 托管能力均为可选字段/新端点，属兼容增量，落在 **`v0.1.1`**（范围大可顺延 `v0.1.2`，不跳 minor），其预发布从 **beta.1** 起；lite 首个正式版 **`lite/v0.1.0`** 从 **beta.1** 起（不再续 alpha），托管反馈等增强放正式后的 **`lite/v0.1.1`**；studio 历史 `studio/v0.1.1` tag 已占用，兼容视图建议 **`v0.1.2`**；cli `0.0.1` 未发布，只读核心作为首个 **`v0.1.0`**，巡检命令放 **`v0.1.1`**。只有破坏性收口（见下「v0.2.0 破坏性变更边界」）才进各端 `v0.2.0`。beta 批次完成即默认发布验证；rc/正式 tag 与网关、terraform 生产变更仍由用户发令。
 
 ### 1.0 远景（方向，不承诺时间）
 

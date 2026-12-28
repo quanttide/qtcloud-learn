@@ -42,7 +42,7 @@ qtcloud-learn 服务端（`src/provider/`，Go）。当前版本 `0.1.0`（tag `
 - 错误沿用 `{"error":{"code","message"}}` 与既有 HTTP 状态档位；新错误码用稳定 snake_case（`portfolio_not_found`、`learner_slug_conflict`、`artifact_slug_conflict`、`invalid_slug`、`check_links_in_progress` 等），写入 API 参考。
 - 鉴权沿用 `internal/handler/auth.go` 的 Bearer + 身份云 `/userinfo`、`role=admin` 判定；公开读无效凭据按匿名处理并带 `Vary: Authorization`。
 - 持久化兼容：新字段全部 `omitempty`/零值；OSS/JSON 快照整表覆盖写的现状不变；迁移前备份 `artifact.json`。
-- 版本节奏（2026-12-28 拍板）：`0.1.1-alpha.1`（模型+slug+只读端点+迁移）→ `alpha.2`（作品 slug 唯一性+`source_url` 双写/回退）→ `alpha.3`（archive+health）→ `alpha.4`（Gitea 只读接入与作品对齐）→ `alpha.5`（check-links+SSRF）→ `alpha.6`（作品可渲染合同 `content_kind`/`hosted_url`）→ `beta`/`rc.1` → 正式 `0.1.1`；范围过大或时间不足可把后续 alpha/beta/巡检顺延 `0.1.2`，不跳 minor。**版本号与 tag 由用户拍板**，发布轮才改 `internal/version/version.go`。删除双写、收紧投影、slug 改必需主键等破坏性动作不在本版，统一积压到 `v0.2.0`（见文末）。
+- 版本节奏（2026-12-28 拍板，当晚改为 beta 起点）：alpha 序列已发到 **`v0.1.1-alpha.10` 并终止**（alpha.1 模型+slug+只读端点+迁移 … alpha.6 可渲染合同、alpha.9 CORS、alpha.10 5xx 重试，详见 CHANGELOG）；未完成功能不再续 alpha，统一编入 **`v0.1.1-beta.1`（公开 `GET /portfolios` + 档案学员身份 + 全公开读 CORS）→ `beta.2`（仓内依赖巡检）→ `beta.3`（内容流式/Range/ETag）→ `rc.1` → 正式 `0.1.1`**，执行细单见 [TODO.md](TODO.md)；范围过大可顺延 `0.1.2`，不跳 minor。beta 批次完成即默认发 beta tag 并回读；**`rc.1`/正式号与 tag、网关生产变更仍由用户发令**，发布轮才改 `internal/version/version.go`。删除双写、收紧投影、slug 改必需主键等破坏性动作不在本版，统一积压到 `v0.2.0`（见文末）。
 - `cmd/migrate` 子命令各自解析参数，支持 `migrate -apply portfolio-slugs` 与 `migrate portfolio-slugs -apply` 两种写法；迁移必须在支持新字段的 provider 部署后、备份后、无旧实例写入时执行。
 
 ## 验证
