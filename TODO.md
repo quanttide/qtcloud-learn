@@ -10,8 +10,8 @@
 
 | 端位 | 已发布基线 | 目标正式版 | 新预发布序列（beta 起点） | 当前状态 |
 |:--|:--|:--|:--|:--|
-| provider | 正式 `v0.1.0`；本线 alpha 终点 `v0.1.1-alpha.10` | **`v0.1.1`** | `v0.1.1-beta.1→beta.2✅→beta.3✅ → rc.1 → v0.1.1` | **beta.3 已发布**：内容流式 `OpenRaw`、Range/206、HEAD、ETag/304、分类缓存；全量 go 测试绿 |
-| lite | alpha 终点 `lite/v0.1.0-alpha.15`（无正式 tag） | **`lite/v0.1.0`** | `lite/v0.1.0-beta.1→beta.2✅→beta.3✅ → rc.1 → lite/v0.1.0` | **beta.3 已发布**：视频 Range 直连可拖动、弱网缓冲提示；5 files/19 tests 绿 |
+| provider | **正式 `v0.1.1`（2026-12-28）**；历史 `v0.1.0` / alpha.10 | **`v0.1.1` 已发布** | `beta.1✅→beta.2✅→beta.3✅→v0.1.1✅`（跳过 RC，用户发令） | tag `provider/v0.1.1`，run `52339264423` success；FC `/healthz`、`/portfolios` 200，Range 稳定 206（冷启动首次 502 重试恢复） |
+| lite | **正式 `lite/v0.1.0`（2026-12-28）**；历史 alpha.15 | **`lite/v0.1.0` 已发布** | `beta.1✅→beta.2✅→beta.3✅→lite/v0.1.0✅`（跳过 RC，用户发令） | tag `lite/v0.1.0`，run `52339878459` success；线上 bundle `index-CtUujlB0.js` 200，`/works/` 200 |
 
 > 两条线版本号独立、不强行同号；但 **lite beta.1 依赖 provider beta.1** 的 `/portfolios` 与档案新字段，发布顺序 provider beta.1 → lite beta.1。
 
@@ -33,6 +33,8 @@
 | beta.3（候选批） | 内容端点流式 `OpenRaw` + Range/206/HEAD + ETag/304 + 分类缓存 | 视频 Range 直连可拖动、图片按需 blob、弱网骨架/超时 | `curl -r` 见范围行为；真机视频拖动、图片正常 |
 
 - **Beta 出口判据（→ rc）**：三批承诺能力代码闭环并已发 beta 验证；关键路径（合集 → 班级/学员 → 作品详情 → 试玩）在手机与干净浏览器可用；阻塞缺陷清零或书面降级；匿名投影无内部字段泄漏。
+
+> **2026-12-28：用户直接发令正式版，跳过 RC**：`provider/v0.1.1`（commit `c33c7e0`，run `52339264423`）与 `lite/v0.1.0`（commit `cf0f8d3`，run `52339878459`）均已部署并线上回读。
 
 ## ② RC — 冻结 + 完整回归（需用户发令）
 

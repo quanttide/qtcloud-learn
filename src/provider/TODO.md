@@ -83,6 +83,7 @@ go test ./... -count=1
 - [x] 跳过 `rc.1`：beta.1..3 已覆盖公开契约、巡检、流式 Range 三批能力，全量 `gofmt/vet/test` 绿，线上 FC 回读通过；用户 2026-12-28 直接发令正式版。
 - 版本源 `internal/version/version.go` = `0.1.1`，CHANGELOG 出 `[0.1.1]` 汇总正式节；打并推 `provider/v0.1.1`，盯 Deploy Provider 并线上回读。
 - 发布证据（commit/run/回读）在发布后回填本文件与私有报告。
+- 发布：commit `c33c7e0`，tag `provider/v0.1.1`，Deploy Provider run `52339264423` success；FC `/healthz=ok`、`/portfolios?limit=1` 200；`curl -r 0-7` 冷启动首次 502（Gitea 冷启动），重试连续 `206` + `<!DOCTYP` 分片。
 
 ## `v0.1.1-rc.1` → `v0.1.1`（历史标题，已由上面的正式发布取代）
 

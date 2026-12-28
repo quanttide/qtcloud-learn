@@ -76,6 +76,7 @@ npm run build     # tsc -b + vite build
 - [x] 跳过 `rc.1`：beta.1..3 覆盖公开契约接入、封面/筛选/缺失态、视频 Range；`lint / 5 files·19 tests / build` 绿，线上手机视口回读通过。
 - 版本源 `package.json` + `package-lock.json` = `0.1.0`，CHANGELOG 出 `[0.1.0]`；打并推 `lite/v0.1.0`，盯 Deploy Lite 并线上回读。
 - 发布证据在发布后回填。
+- 发布：commit `cf0f8d3`，tag `lite/v0.1.0`，Deploy Lite run `52339878459` success；线上 index/bundle `assets/index-CtUujlB0.js` 200、`/works/` 200（正式 tag 相对 beta.3 仅版本/文档变化，bundle 哈希一致）。
 
 ## `lite/v0.1.0-rc.1` → `lite/v0.1.0`（历史标题，已由正式发布取代）
 
