@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.1.0-alpha.12] - 2026-12-28
+
+### Changed
+
+- 主入口从单个学员档案改为**作品集清单**：根路径 `/` 与 `/works` 展示全部作品并按班级分组
+- 新增微信式底部三 Tab：**班级**（`/classes`、班级详情 `/classes/<id>/`）、**作品**（`/works`）、**我的**（`/me`）
+- 「我的」在学员账号开通前使用本机选择的学员身份（localStorage 记忆），展示该学员作品与完整档案入口；不做登录/授权
+- 学员档案与作品详情作为压入页，不显示底部 Tab；保留 `/learners/<slug>/...` 与旧 `?learner=` 兼容入口
+- 拆出 `CatalogPages` / `ProfileViews` / `BottomNav` / `WorkCard` 模块；测试改为覆盖三 Tab、班级压入页、身份选择与旧档案兼容
+
 ## [0.1.0-alpha.11] - 2026-12-28
 
 ### Fixed

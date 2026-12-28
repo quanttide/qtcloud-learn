@@ -6,9 +6,8 @@
 
 ## 当前基线
 
-- `package.json` version `0.1.0-alpha.6`；最新 tag `lite/v0.1.0-alpha.5`（alpha.6 已提交 CHANGELOG 但未见对应 tag，发版节奏由用户定）。
-- 单页 `src/App.tsx`（121 行）+ `src/profile.ts`（API 与类型）+ `App.test.tsx`；无 router 依赖；构建产物 `dist/`。
-- 线上 `lite.learn.cloud.quanttide.com` 为 alpha.6 形态；嵌套深链当前 404（OSS/CDN 只 rewrite 根）。
+- `package.json` version `0.1.0-alpha.12`；最新 tag `lite/v0.1.0-alpha.12`。
+- 主入口已是微信式三 Tab：`/works` 作品集清单（默认 `/`）、`/classes` 班级列表与 `/classes/<id>/`、`/me` 本机学员身份；学员档案与作品详情为压入页。
 
 ---
 

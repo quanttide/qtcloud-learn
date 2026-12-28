@@ -1,6 +1,6 @@
 # lite ROADMAP
 
-qtcloud-learn 公开只读档案站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前版本 `0.1.0-alpha.6`（无 `lite/v0.1.0` 正式 tag）：单学习者公开档案、四区骨架、产出接 `GET /learners/{id}` + `GET /artifacts`，地址用 `?learner=<id>`。当前线先收口 **`lite/v0.1.0`：两级 URL 的学员主页与作品档案页 + 一件可玩固化样板**；托管对接等兼容增强随后走 `lite/v0.1.1`，破坏性路由收口（删除 `?learner=` 兼容层）留 `lite/v0.2.0`，调用链为 `浏览器 → /learners/<slug>/portfolios/<work-slug> → GET /learners/{l}/portfolios/{w}（或 slug 映射/profile API 兼容）→ hosted_url 内容（content_kind 决定 iframe/图片/视频）`。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
+qtcloud-learn 公开只读作品集站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前版本 `0.1.0-alpha.12`（无 `lite/v0.1.0` 正式 tag）：微信式底部三 Tab——**班级**、**作品**（默认首页，全部作品集清单）、**我的**（本机选择学员身份，学员账号未开通前不做登录）；学员档案与作品详情是压入页。作品内容调用 provider 公开端点并按请求从 Gitea 读取，不做静态作品快照。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
 
 ## v0.1.0（建议）：两级公开档案 + 样板作品托管
 

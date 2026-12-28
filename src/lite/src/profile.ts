@@ -1,45 +1,46 @@
 /**
- * 学习者公开档案：一个地址只对应一位学习者。
+ * 学习云 Lite 的公开数据层：作品清单、班级、学习者与本机身份选择。
  *
- * 数据来自学习云 provider 的公开读接口：`GET /learners`、`GET /learners/{id}`、
- * `GET /artifacts?learner_id={id}` 与 `GET /learners/{learnerSlug}/portfolios/{workSlug}`。
- * 公开学员卡只展示公开字段；Learner.note 属内部备注，不在这里呈现。
+ * 数据来自 provider 公开读接口：`GET /learners`、`GET /classes`、`GET /artifacts`、
+ * `GET /learners/{learnerSlug}/portfolios/{workSlug}`。学员尚未有账号，「我的」只在本机选择身份。
  */
 
 export interface Work {
-  /** 作品标识 */
   id: string
-  /** 作品名 */
   title: string
-  /** 一句话说明 */
   note: string
-  /** 状态文案：自由文本，不是枚举，也不参与公开判定 */
   state: string
-  /** 所属班级展示名 */
   className: string
-  /** 原始出处地址 */
+  classId: string
+  learnerId: string
   url: string
-  /** 链接文案，缺省按是否有档案链接决定 */
   action?: string
-  /** 作品公开 slug */
   slug?: string
-  /** provider 作品内容入口（按请求从 Gitea 读取；不是静态快照） */
   hostedUrl?: string
-  /** html / image / video / link */
   contentKind?: string
-  /** 仓库内的入口路径 */
   entryPath?: string
-  /** 外链健康状态：alive / dead / archived / unknown */
   linkStatus?: string
+  learnerSlug?: string
+  learnerName?: string
 }
 
-/** 公开学员卡投影：只含公开字段 */
 export interface PublicLearner {
   id: string
   name: string
   badge: string
   bio: string
   slug?: string
+}
+
+export interface ClassInfo {
+  id: string
+  course?: string
+  name: string
+  status?: string
+  start?: string
+  apply?: string
+  window?: string
+  quota?: string
 }
 
 export interface PublicProfile {
@@ -53,6 +54,17 @@ interface ApiLearner {
   badge?: string
   bio?: string
   slug?: string
+}
+
+interface ApiClass {
+  id: string
+  course?: string
+  name?: string
+  status?: string
+  start?: string
+  apply?: string
+  window?: string
+  quota?: string
 }
 
 interface ApiArtifact {
@@ -87,13 +99,16 @@ async function getJSON<T>(url: string, what: string, signal?: AbortSignal): Prom
   return (await resp.json()) as T
 }
 
-function workFromApi(artifact: ApiArtifact): Work {
+function workFromApi(artifact: ApiArtifact, learners: ApiLearner[] = []): Work {
+  const learner = learners.find((item) => item.id === artifact.learner_id)
   return {
     id: artifact.id,
     title: artifact.title,
     note: artifact.note,
     state: artifact.state,
     className: artifact.class_name ?? artifact.class_id,
+    classId: artifact.class_id,
+    learnerId: artifact.learner_id,
     url: artifact.url,
     ...(artifact.action ? { action: artifact.action } : {}),
     ...(artifact.slug ? { slug: artifact.slug } : {}),
@@ -101,13 +116,48 @@ function workFromApi(artifact: ApiArtifact): Work {
     ...(artifact.content_kind ? { contentKind: artifact.content_kind } : {}),
     ...(artifact.entry_path ? { entryPath: artifact.entry_path } : {}),
     ...(artifact.link_status ? { linkStatus: artifact.link_status } : {}),
+    ...(learner?.slug ? { learnerSlug: learner.slug } : {}),
+    ...(learner?.name ? { learnerName: learner.name } : {}),
   }
+}
+
+export async function fetchLearners(signal?: AbortSignal): Promise<PublicLearner[]> {
+  const rows = await getJSON<ApiLearner[]>(`${learnApiBase()}/learners`, '学习者', signal)
+  return rows.map((learner) => ({
+    id: learner.id,
+    name: learner.name ?? learner.id,
+    badge: learner.badge ?? '',
+    bio: learner.bio ?? '',
+    ...(learner.slug ? { slug: learner.slug } : {}),
+  }))
+}
+
+export async function fetchClasses(signal?: AbortSignal): Promise<ClassInfo[]> {
+  const rows = await getJSON<ApiClass[]>(`${learnApiBase()}/classes`, '班级', signal)
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name ?? row.id,
+    ...(row.course ? { course: row.course } : {}),
+    ...(row.status ? { status: row.status } : {}),
+    ...(row.start ? { start: row.start } : {}),
+    ...(row.apply ? { apply: row.apply } : {}),
+    ...(row.window ? { window: row.window } : {}),
+    ...(row.quota ? { quota: row.quota } : {}),
+  }))
+}
+
+export async function fetchAllWorks(signal?: AbortSignal): Promise<Work[]> {
+  const [artifacts, learners] = await Promise.all([
+    getJSON<ApiArtifact[]>(`${learnApiBase()}/artifacts`, '作品', signal),
+    getJSON<ApiLearner[]>(`${learnApiBase()}/learners`, '学习者', signal),
+  ])
+  return artifacts.map((artifact) => workFromApi(artifact, learners))
 }
 
 /**
  * 取单个学习者的公开档案。
  *
- * 未指定 learnerId 时，从学习者列表取第一位，保证静态站直接打开也有内容；
+ * 未指定 learnerId 时，从学习者列表取第一位有公开 slug 的学员，保证旧链接仍有内容；
  * 指定时按 id 读取，对应地址参数 `?learner=<id>`。
  */
 export async function fetchProfile(learnerId: string | undefined, signal?: AbortSignal): Promise<PublicProfile> {
@@ -116,9 +166,7 @@ export async function fetchProfile(learnerId: string | undefined, signal?: Abort
   let learner: ApiLearner | undefined
   if (!id) {
     const learners = await getJSON<ApiLearner[]>(`${base}/learners`, '学习者', signal)
-    if (learners.length === 0) {
-      throw new Error('没有可展示的学习者')
-    }
+    if (learners.length === 0) throw new Error('没有可展示的学习者')
     const first = learners.find((item) => item.slug) ?? learners[0]
     id = first.id
     learner = first
@@ -139,7 +187,7 @@ export async function fetchProfile(learnerId: string | undefined, signal?: Abort
       bio: learner.bio ?? '',
       ...(learner.slug ? { slug: learner.slug } : {}),
     },
-    works: artifacts.map(workFromApi),
+    works: artifacts.map((artifact) => workFromApi(artifact)),
   }
 }
 
@@ -148,9 +196,7 @@ export async function fetchProfileBySlug(learnerSlug: string, signal?: AbortSign
   const base = learnApiBase()
   const learners = await getJSON<ApiLearner[]>(`${base}/learners`, '学习者', signal)
   const row = learners.find((item) => item.slug === learnerSlug)
-  if (!row) {
-    throw new Error(`找不到学习者 ${learnerSlug}`)
-  }
+  if (!row) throw new Error(`找不到学习者 ${learnerSlug}`)
   return fetchProfile(row.id, signal)
 }
 
@@ -169,4 +215,24 @@ export async function fetchPortfolio(
   return workFromApi(raw)
 }
 
-export type { ApiLearner }
+const IDENTITY_KEY = 'qtcloud-learn.lite.learnerId'
+
+/** 读取本机选择的学员身份；仅用于「我的」Tab，不构成登录或服务端身份。 */
+export function getSelectedLearnerId(): string {
+  try {
+    return window.localStorage.getItem(IDENTITY_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function setSelectedLearnerId(id: string): void {
+  try {
+    if (id) window.localStorage.setItem(IDENTITY_KEY, id)
+    else window.localStorage.removeItem(IDENTITY_KEY)
+  } catch {
+    // 隐私模式等场景下 localStorage 不可用，当前页状态仍可工作。
+  }
+}
+
+export type { ApiLearner, ApiClass, ApiArtifact }

@@ -205,3 +205,218 @@ footer {
   color: var(--muted);
   line-height: 1.7;
 }
+
+/* 微信式移动端框架：Tab 页留出底部导航；压入页不显示底部栏。 */
+.appShell {
+  min-height: 100vh;
+}
+
+.tabShell {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 18px 14px calc(86px + env(safe-area-inset-bottom));
+}
+
+.tabPage {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.heroCard {
+  background: linear-gradient(135deg, #4f46e5, #6d5df0);
+  color: #fff;
+  border-radius: 18px;
+  padding: 22px 20px;
+  box-shadow: 0 14px 34px rgba(79, 70, 229, 0.22);
+}
+
+.heroCard.compact {
+  padding: 18px 20px;
+}
+
+.heroCard h2 {
+  font-size: 25px;
+  letter-spacing: -0.02em;
+}
+
+.heroCard .sub {
+  color: rgba(255, 255, 255, 0.82);
+  margin-top: 8px;
+}
+
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 8px;
+}
+
+.listGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.groupHead h3 {
+  font-size: 18px;
+}
+
+.groupHead a {
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.classList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.classCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.classCard h3 {
+  font-size: 17px;
+}
+
+.classCard p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.countPill {
+  flex: none;
+  font-size: 12px;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.pushPage {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pushShell {
+  padding-top: 18px;
+}
+
+.backLink {
+  align-self: flex-start;
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.pushHeader h1 {
+  font-size: clamp(25px, 6vw, 34px);
+}
+
+.classApply {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--accent-soft);
+  border-radius: 12px;
+  color: var(--accent-ink);
+  font-size: 14px;
+}
+
+.bottomNav {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  backdrop-filter: blur(14px);
+}
+
+.navItem {
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.navItem.active {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.navIcon {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.identitySelect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+}
+
+.identitySelect select {
+  max-width: 190px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  padding: 7px 10px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+}
+
+.identityHint {
+  margin-top: 10px;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 12px;
+}
+
+/* 手机窄屏：作品卡单列，底部栏保持微信式高度。 */
+@media (max-width: 560px) {
+  .tabShell {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .works {
+    grid-template-columns: 1fr;
+  }
+  .classCard {
+    align-items: flex-start;
+  }
+}
