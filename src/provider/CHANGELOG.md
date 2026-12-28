@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## [0.1.1] - 2026-12-28
+
+### Added（相对正式基线 `v0.1.0`）
+
+- 公开作品集契约：`GET /portfolios`（`class_id` / `learner_slug` / `limit` 过滤，非法 limit 400）；两级作品档案 `GET /learners/{learnerSlug}/portfolios/{workSlug}` 补 `learner_slug/learner_name`；公开只读路由统一 CORS（`Access-Control-Allow-Origin: *` + OPTIONS 204）；匿名投影剔除 `note` 等内部字段。
+- 仓内依赖完整性巡检：`POST /admin/artifacts/check-content` 从入口 HTML/JS/CSS 静态提取相对依赖（import/动态 import/fetch/CSS url），对照 Gitea 文件树判定 `ok / missing_entry / missing_dependency / unreadable / skipped`，回写可选 `content_check`（不进匿名投影）；防重入 409。
+- 内容端点流式化：`OpenRaw` 流式读取 + `Content` `io.Copy`，支持 `GET/HEAD`、`Range/206`、`ETag/If-None-Match/304`、`Accept-Ranges`，分类 `Cache-Control`（HTML 30s / 媒体 300s / 其它 60s），保留 `Content-Disposition: inline` 与 CORS。
+- 既有能力：Gitea 只读接入与 `proposal_ref` 对齐、`/artifacts` 托管字段与 slug 迁移、`check-links` 外链巡检、`/admin/artifacts/{id}/archive`、健康台账。
+
+### 验证
+
+- `gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1` 全绿（8 包）。
+- 线上 FC 回读：`/portfolios` 200 且无内部字段泄漏；内容 `HEAD` 200、`curl -r 0-15` 稳定 206 + `Content-Range`；check-content 匿名 401（管理员巡检待真实账号回读）。
+
+### 已知非阻塞
+
+- FC 默认域名边缘层对顶层 HTML 导航附加 `Content-Disposition: attachment`（应用层已设 inline）；lite 以 fetch+srcdoc/blob 绕行，根治需自定义域名/网关。
+- 真实 16 仓 check-content 管理员巡检与视频真机起播留观察期；`cmd/migrate check-content` 离线批量巡检留后续。
+
 ## [0.1.1-beta.3] - 2026-12-28
 
 ### Added

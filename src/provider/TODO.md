@@ -78,7 +78,13 @@ go test ./... -count=1
 
 ---
 
-## `v0.1.1-rc.1` → `v0.1.1`（标题级，需用户发令）
+## `v0.1.1`（✅ 已发布正式版，2026-12-28 用户发令跳过 RC）
+
+- [x] 跳过 `rc.1`：beta.1..3 已覆盖公开契约、巡检、流式 Range 三批能力，全量 `gofmt/vet/test` 绿，线上 FC 回读通过；用户 2026-12-28 直接发令正式版。
+- 版本源 `internal/version/version.go` = `0.1.1`，CHANGELOG 出 `[0.1.1]` 汇总正式节；打并推 `provider/v0.1.1`，盯 Deploy Provider 并线上回读。
+- 发布证据（commit/run/回读）在发布后回填本文件与私有报告。
+
+## `v0.1.1-rc.1` → `v0.1.1`（历史标题，已由上面的正式发布取代）
 
 - [ ] **RC 冻结**：只修阻塞缺陷；`go test ./...` + `go vet` + 线上回读全绿；发布 `provider/v0.1.1-rc.1` 需用户发令。
 - [ ] 网关路由登记（跨仓 `categories/quanttide-platform/scripts/api-gateway/deploy.sh`，**另开生产变更任务**）：补 `GET /portfolios`、CORS/OPTIONS 网关透传、archive/check-links/health 等管理路由（管理路由是否经公网网关按安全口径定），以及现有遗漏的 `PATCH` 路由；确认 `check-links`/`check-content` 在网关 60s `ServiceTimeout` 内。
