@@ -85,6 +85,7 @@ jobs:
       TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       TF_VAR_jwt_public_key: ${{ secrets.JWT_PUBLIC_KEY }}
+      TF_VAR_gitea_token: ${{ secrets.GITEA_LEARN_READONLY_TOKEN }}
 
     steps:
       - name: Checkout

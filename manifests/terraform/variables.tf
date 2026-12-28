@@ -60,3 +60,22 @@ variable "oss_lite_bucket" {
   type        = string
   default     = "qtcloud-learn-lite"
 }
+
+variable "gitea_api_base" {
+  description = "qtcloud-learn 只读访问课堂社区 Gitea 的基址（FC 环境变量 GITEA_API_BASE）"
+  type        = string
+  default     = "https://qtcloudtea-prod-eqpmuyoyoh.cn-hangzhou.fcapp.run"
+}
+
+variable "gitea_token" {
+  description = "qtcloud-learn-bot 只读 PAT（FC 环境变量 GITEA_TOKEN；未设置时该能力关闭）"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "gitea_org" {
+  description = "课堂社区 Gitea 组织名（FC 环境变量 GITEA_ORG）"
+  type        = string
+  default     = "quanttide-class"
+}

@@ -81,6 +81,10 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /admin/artifacts/{id}/archive", artifacth.Archive)
 	mux.HandleFunc("GET /admin/artifacts/health", artifacth.Health)
 
+	// Gitea 只读接入与作品对齐（管理员）
+	mux.HandleFunc("GET /admin/artifacts/gitea/health", artifacth.GiteaHealth)
+	mux.HandleFunc("POST /admin/artifacts/align-gitea", artifacth.AlignGitea)
+
 	// 健康检查
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)

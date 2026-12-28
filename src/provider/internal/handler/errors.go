@@ -57,6 +57,9 @@ const (
 	codeArtifactLearnerMissing = "artifact_learner_not_found"
 	codeArtifactClassMissing   = "artifact_class_not_found"
 	codeInvalidArtifactRef     = "invalid_artifact_ref"
+
+	codeGiteaNotConfigured = "gitea_not_configured"
+	codeGiteaUnavailable   = "gitea_unavailable"
 )
 
 // validationCodes 把 crud 校验文案映射到稳定错误码；未登记文案落到 invalid_request。

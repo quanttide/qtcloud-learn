@@ -12,12 +12,15 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
 	"sort"
 	"strings"
+	"time"
 
+	"github.com/quanttide/qtcloud-learn-provider/internal/gitea"
 	"github.com/quanttide/qtcloud-learn-provider/internal/migrate"
 	"github.com/quanttide/qtcloud-learn-provider/internal/store"
 )
@@ -41,6 +44,10 @@ func main() {
 	case "portfolio-slugs":
 		if err := runPortfolioSlugs(persister, apply); err != nil {
 			log.Fatalf("portfolio-slugs: %v", err)
+		}
+	case "gitea-refs":
+		if err := runGiteaRefs(persister, apply); err != nil {
+			log.Fatalf("gitea-refs: %v", err)
 		}
 	case "user-ids":
 		if err := runUserIDs(persister); err != nil {
@@ -79,7 +86,7 @@ func parseArgs(args []string) (cmd string, apply bool) {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "用法: migrate [-apply] artifact-refs | migrate [-apply] portfolio-slugs | migrate user-ids")
+	fmt.Fprintln(os.Stderr, "用法: migrate [-apply] artifact-refs | migrate [-apply] portfolio-slugs | migrate [-apply] gitea-refs | migrate user-ids")
 }
 
 func runArtifactRefs(p store.Persister, apply bool) error {
@@ -133,6 +140,53 @@ func runPortfolioSlugs(p store.Persister, apply bool) error {
 			row.ID, row.Slug, row.SlugAction, row.LinkStatus, row.LinkStatusAction, row.SourceURL, row.SourceURLAction)
 	}
 	if report.Changed == 0 {
+		fmt.Println("无需写回")
+		return nil
+	}
+	if !apply {
+		fmt.Println("演练模式未写回；确认无误后加 -apply 执行（写回前请先备份 artifact.json）")
+		return nil
+	}
+	if err := p.Store("artifact.json", out); err != nil {
+		return err
+	}
+	fmt.Println("已写回 artifact.json")
+	return nil
+}
+
+// runGiteaRefs 读取 Gitea 课堂社区组织仓库列表，把作品 proposal_ref 对齐为 org/repo。
+// 只读远端；默认演练，-apply 才写回 artifact.json。
+func runGiteaRefs(p store.Persister, apply bool) error {
+	client := gitea.NewFromEnv()
+	if client == nil {
+		return fmt.Errorf("需要设置 GITEA_API_BASE 与 GITEA_TOKEN（GITEA_ORG 默认 quanttide-class）")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	repos, err := client.ListOrgRepos(ctx)
+	if err != nil {
+		return err
+	}
+	raw, err := p.Load("artifact.json")
+	if err != nil {
+		return err
+	}
+	if len(raw) == 0 {
+		fmt.Println("artifact.json 不存在或为空，无需迁移")
+		return nil
+	}
+	out, report, err := migrate.MigrateGiteaRefs(raw, client.Org, migrate.RepoSet(repos))
+	if err != nil {
+		return err
+	}
+	fmt.Printf("作品 %d 条，组织仓库 %d 个：写入 proposal_ref %d 条，已对齐保留 %d 条，已有不同值保留 %d 条，仓库缺失 %d 条，未映射 %d 条\n",
+		report.Records, len(repos), report.Updated, report.AlreadySet, report.Preserved, report.RepoMissing, report.Unmapped)
+	for _, row := range report.Rows {
+		if row.Action == "assigned" || row.Action == "repo_missing" {
+			fmt.Printf("- %s → %s: %s\n", row.ID, row.Ref, row.Action)
+		}
+	}
+	if report.Updated == 0 {
 		fmt.Println("无需写回")
 		return nil
 	}

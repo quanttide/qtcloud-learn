@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [未发布]
+
+### Added
+
+- Gitea 只读接入：`internal/gitea` 只读客户端（`GITEA_API_BASE` / `GITEA_TOKEN` / `GITEA_ORG`），仅 GET `/api/v1/user` 与组织仓库列表
+- `GET /admin/artifacts/gitea/health` 管理员核对只读 Gitea 接入（身份、组织仓库数）
+- `POST /admin/artifacts/align-gitea` 管理员按作品 id → 仓库名对照表把 `proposal_ref` 写为 `quanttide-class/<repo>`（空值才写、已有值保留、幂等）
+- `cmd/migrate gitea-refs` 读取 Gitea 组织仓库并回填作品 `proposal_ref`（缺省演练，`-apply` 写回）
+
+### Changed
+
+- FC 部署环境新增 `GITEA_API_BASE` / `GITEA_TOKEN` / `GITEA_ORG`（terraform 变量 + provider 部署 workflow，token 走 GitHub secret `GITEA_LEARN_READONLY_TOKEN`）
+
 ## [0.1.1-alpha.3] - 2026-12-28
 
 ### Added

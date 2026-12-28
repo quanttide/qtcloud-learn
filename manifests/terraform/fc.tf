@@ -43,6 +43,9 @@ resource "alicloud_fcv3_function" "this" {
     ALIYUN_ACCESS_KEY_ID     = var.oss_access_key_id
     ALIYUN_ACCESS_KEY_SECRET = var.oss_access_key_secret
     JWT_PUBLIC_KEY           = var.jwt_public_key
+    GITEA_API_BASE           = var.gitea_api_base
+    GITEA_TOKEN              = var.gitea_token
+    GITEA_ORG                = var.gitea_org
   }
 
   tags = {

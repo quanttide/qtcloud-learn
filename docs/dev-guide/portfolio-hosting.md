@@ -32,6 +32,13 @@
 
 - lite 由 `.github/workflows/deploy-lite.yml` 在 `lite/*` tag 时 `npm ci + build`，`ossutil cp dist/` 到桶 `qtcloud-learn-lite` 并刷新 CDN 域名 `lite.learn.cloud.quanttide.com`；IaC 在 `manifests/terraform/lite.tf`（含 `lite_root_rewrite`、私有回源、HTTPS 强制等）。
 
+### 2.4 Gitea 只读接入与作品对齐（代码已实现，待发版）
+
+- 只读机器账号 `qtcloud-learn-bot` 属于 `quanttide-class` 组织只读团队 `readers`（permission=read，含全部仓库）；PAT 只授予 `read:repository`、`read:organization`、`read:user`，不授予写权限；token 与密码只存部署环境/本机 600 文件，不进仓库。
+- provider 识别三个环境变量：`GITEA_API_BASE`（课堂社区 Gitea 地址）、`GITEA_TOKEN`、`GITEA_ORG`（缺省 `quanttide-class`）；前两者同时非空才启用。适配层 `qtcloud-gitea` 网关落地前，provider 只做 `GET /api/v1/user` 与 `GET /api/v1/orgs/{org}/repos` 两个只读调用，属于显式临时缺口。
+- 管理员端点：`GET /admin/artifacts/gitea/health` 核对只读接入身份与组织仓库数；`POST /admin/artifacts/align-gitea` 按作品 id → 仓库名对照表（`src/provider/internal/gitea/legacy.go`，16 个学生仓；官方版 `learner-04-mengjinman-02` 不映射）把空 `proposal_ref` 写为 `quanttide-class/<repo>`，已有非空值保留、幂等。
+- 存量回填走 `cmd/migrate gitea-refs`（读取 Gitea 组织仓库、默认演练，`-apply` 写回）。16 个仓与作品的对照表固化在代码中；学员身份 ↔ Gitea 账号映射按要求暂缓（学员暂无注册账号）。
+
 ## 3. 目标信息架构：两级稳定 URL
 
 ```text

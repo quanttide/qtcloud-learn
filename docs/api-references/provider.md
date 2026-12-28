@@ -41,6 +41,7 @@
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
 - 学生作品：`GET /artifacts`、`GET /artifacts/{id}` 公开只读，列表支持按学员或班级筛选；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；写接口需管理员。
 - 作品托管管理：`POST /admin/artifacts/{id}/archive` 管理员登记快照坐标；`GET /admin/artifacts/health` 管理员读取托管健康台账。
+- Gitea 只读接入与作品对齐（管理员）：`GET /admin/artifacts/gitea/health` 核对只读接入；`POST /admin/artifacts/align-gitea` 把 `proposal_ref` 对齐为 `quanttide-class/<repo>`。
 - 健康检查：`GET /healthz`。
 
 ## 班级
@@ -376,6 +377,36 @@
 
 相关错误码：`learner_not_found`、`portfolio_not_found`。
 
+### GET /admin/artifacts/gitea/health
+
+管理员核对只读 Gitea 接入。未登录 401 `authorization_required`；非管理员 403 `admin_required`。provider 用环境变量 `GITEA_API_BASE` / `GITEA_TOKEN` / `GITEA_ORG`（默认 `quanttide-class`）访问课堂社区 Gitea 的只读接口（`GET /api/v1/user` 与 `GET /api/v1/orgs/{org}/repos`）；不创建或修改远端仓库。
+
+未配置凭据返回 503 `gitea_not_configured`；Gitea 不可达或 token 无效返回 502 `gitea_unavailable`。成功返回 200：
+
+```json
+{
+  "configured": true,
+  "org": "quanttide-class",
+  "login": "qtcloud-learn-bot",
+  "is_admin": false,
+  "repo_count": 16
+}
+```
+
+### POST /admin/artifacts/align-gitea
+
+管理员对齐作品与课堂社区 Gitea 仓库。未登录 401 `authorization_required`；非管理员 403 `admin_required`。provider 读取组织仓库列表，按显式对照表（`src/provider/internal/gitea/legacy.go`：作品 id → 仓库名）把空 `proposal_ref` 写为 `quanttide-class/<repo>`；已有非空值一律保留，不改远端。显式对照表未覆盖的作品列入 `unmapped`，仓库不存在的列入 `repo_missing`，已有不同 `proposal_ref` 的列入 `preserved`。幂等可重复调用；未配置凭据 503 `gitea_not_configured`，Gitea 不可访问 502 `gitea_unavailable`。
+
+```json
+{
+  "org": "quanttide-class",
+  "repos": 16,
+  "updated": 16,
+  "already_linked": 0,
+  "unmapped": ["learner-04-mengjinman-02"]
+}
+```
+
 ## 健康检查
 
 ### GET /healthz
@@ -391,14 +422,15 @@
 - `OSS_BUCKET`：非空时使用 OSS 持久化，适配不持久化实例盘的生产环境。
 - `OSS_ENDPOINT`、`OSS_KEY_PREFIX`、`ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET`：OSS 后端使用的端点、键前缀与凭证。
 - `DATA_DIR`：`OSS_BUCKET` 为空且此项非空时使用本地 JSON 文件持久化，适用于开发与测试。
+- `GITEA_API_BASE`、`GITEA_TOKEN`、`GITEA_ORG`：课堂社区 Gitea 只读接入；前两者同时非空才启用，`GITEA_ORG` 缺省 `quanttide-class`。只读机器账号为 `qtcloud-learn-bot`（组织只读团队 `readers`），PAT 仅含 `read:repository`、`read:organization`、`read:user`；凭据由部署环境变量注入，不进仓库。适配层 `qtcloud-gitea` 网关落地前，这是显式的临时直连缺口。
 
 `OSS_BUCKET` 与 `DATA_DIR` 都为空时使用纯内存存储，进程重启后数据丢失。持久化按单实例部署设计：快照表是进程内缓存、整表覆盖写，多实例之间不共享实时状态，不要以多实例同时读写同一批数据。
 
-存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）、初始 `link_status=unknown` 与 `source_url=url` 镜像（已有非空值不覆盖；字段为空或旧快照安全兼容），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
+存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）、初始 `link_status=unknown` 与 `source_url=url` 镜像（已有非空值不覆盖；字段为空或旧快照安全兼容），`gitea-refs` 读取 `GITEA_API_BASE` / `GITEA_TOKEN` 所列组织仓库并把作品 `proposal_ref` 对齐为 `quanttide-class/<repo>`（缺省演练，`-apply` 写回；已有非空值保留；仓库缺失/未映射在报告中计数），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
 
 ## 规划中：外链巡检
 
-> `0.1.1-alpha.1` 已实现托管字段、`GET /learners/{learnerSlug}/portfolios/{workSlug}` 与 `portfolio-slugs` 迁移，`0.1.1-alpha.2` 已实现 slug 唯一性/格式校验与 `source_url` 双写回退，`0.1.1-alpha.3` 已实现 `POST /admin/artifacts/{id}/archive` 与 `GET /admin/artifacts/health`（见上文正式章节）。下列巡检端点尚未在 provider 实现，属于后续 `0.1.1` alpha.4/rc 规划，代码路由合入前**不可调用**；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准。
+> `0.1.1-alpha.1` 已实现托管字段、`GET /learners/{learnerSlug}/portfolios/{workSlug}` 与 `portfolio-slugs` 迁移，`0.1.1-alpha.2` 已实现 slug 唯一性/格式校验与 `source_url` 双写回退，`0.1.1-alpha.3` 已实现 `POST /admin/artifacts/{id}/archive` 与 `GET /admin/artifacts/health`（见上文正式章节）。下列巡检端点尚未在 provider 实现，属于后续 `0.1.1` alpha.4/rc 规划，代码路由合入前**不可调用**；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准。Gitea 只读接入与作品对齐（`GET /admin/artifacts/gitea/health`、`POST /admin/artifacts/align-gitea`、`migrate gitea-refs`）代码已在本仓实现，将在下一次 provider 版本发布后线上可用；按 `GITEA_API_BASE` / `GITEA_TOKEN` 是否配置决定启用。
 
 计划端点：
 
