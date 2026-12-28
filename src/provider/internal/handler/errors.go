@@ -12,6 +12,7 @@ import (
 const (
 	codeInvalidBody          = "invalid_body"
 	codeInvalidRequest       = "invalid_request"
+	codeInvalidQuery         = "invalid_query"
 	codeInvalidSlug          = "invalid_slug"
 	codeAdminRequired        = "admin_required"
 	codeAuthUnavailable      = "auth_unavailable"

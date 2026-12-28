@@ -39,7 +39,7 @@
 - 报名：`POST /classes/{id}/enrollments` 由登录用户报名自己；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由管理员导入既有报名。
 - 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限报名本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
-- 学生作品：`GET /artifacts`、`GET /artifacts/{id}` 公开只读，列表支持按学员或班级筛选；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；写接口需管理员。
+- 学生作品：`GET /portfolios` 匿名作品集清单（支持 `class_id`/`learner_slug`/`limit`，带学员身份）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员或班级筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
 - 作品托管管理：`POST /admin/artifacts/{id}/archive` 管理员登记快照坐标；`POST /admin/artifacts/check-links` 管理员触发外链巡检；`GET /admin/artifacts/health` 管理员读取托管健康台账。
 - Gitea 只读接入与作品对齐（管理员）：`GET /admin/artifacts/gitea/health` 核对只读接入；`POST /admin/artifacts/align-gitea` 把 `proposal_ref` 对齐为 `quanttide-class/<repo>`。
 - 健康检查：`GET /healthz`。
@@ -351,25 +351,67 @@
 }
 ```
 
+### GET /portfolios
+
+公开。返回匿名安全的作品集清单（数组），供作品集 Gallery 与下游只读聚合（如 qtclass provider）使用；**不要求鉴权**。
+
+查询参数：
+
+| 参数 | 说明 |
+| :-- | :-- |
+| `class_id` | 按班级内部 id 过滤（精确匹配） |
+| `learner_slug` | 按学员公开 slug 过滤；slug 不存在时返回 `200 []`（空清单，不返回 404） |
+| `limit` | 正整数，默认 `100`、上限 `500`；非法值（非数字/≤0）返回 400 `invalid_query`，超过上限截断为 `500` |
+
+每件作品的投影**不含** `note`（内部备注）与 `source_url/check_detail/proposal_ref/publish_ref/artifact_refs`，并在作品字段外补充学员身份 `learner_slug`（学员公开 slug）与 `learner_name`（学员姓名），调用方无需再请求 `/learners` join。响应带 `Vary: Authorization`；携带有效管理员身份时返回全量模型（含内部字段）。
+
+```json
+[
+  {
+    "id": "learner-01-lijiehan-06",
+    "learner_id": "learner-01-lijiehan",
+    "learner_slug": "lijiehan",
+    "learner_name": "学员 learner-01-lijiehan",
+    "class_id": "ai-programming-1",
+    "class_name": "AI编程班",
+    "title": "连连看 ONET · 量潮 2.0",
+    "state": "已完成",
+    "url": "https://example.com/lianliankan",
+    "slug": "lianliankan-onet",
+    "hosted_url": "/learners/lijiehan/portfolios/lianliankan-onet/content/index.html",
+    "content_kind": "html",
+    "entry_path": "index.html",
+    "link_status": "alive"
+  }
+]
+```
+
+跨域：所有公开只读路由（含本端点、两级档案、`/learners`、`/classes` 与内容端点）均返回 `Access-Control-Allow-Origin: *`，并对 `OPTIONS` 预检返回 `204` 与 `Access-Control-Allow-Methods: GET, OPTIONS`、`Access-Control-Allow-Headers: Content-Type, Authorization`。CORS 只放宽浏览器跨域读取，不替代鉴权；`/admin/*` 与写路由仍需管理员令牌。
+
+相关错误码：`invalid_query`。
+
 ### GET /learners/{learnerSlug}/portfolios/{workSlug}
 
 公开。按学员公开 slug（`Learner.slug` 或存量 `learner-<序号>-<slug>` 派生值）与作品公开 slug 读取单件作品档案。学员 slug 未知或传入内部 id 返回 404 `learner_not_found`；作品 slug 不存在或不属于该学员返回 404 `portfolio_not_found`。
 
-匿名返回与 `GET /artifacts` 相同的公开投影；带管理员身份返回全量模型；响应带 `Vary: Authorization`。
+匿名返回与 `GET /portfolios` 相同的作品集投影（**不含 `note` 等内部字段**，并带 `learner_slug`/`learner_name`）；带管理员身份返回全量模型；响应带 `Vary: Authorization` 与公开读 CORS 头。
 
 ```json
 {
   "id": "learner-01-lijiehan-06",
   "learner_id": "learner-01-lijiehan",
+  "learner_slug": "lijiehan",
+  "learner_name": "学员 learner-01-lijiehan",
   "class_id": "ai-programming-1",
   "class_name": "AI编程班",
   "title": "连连看 ONET · 量潮 2.0",
-  "note": "宝石版连连看",
   "state": "已完成",
   "url": "https://example.com/lianliankan",
   "action": "打开作品 →",
   "slug": "lianliankan-onet",
-  "hosted_url": "/works/lijiehan/lianliankan-onet/",
+  "hosted_url": "/learners/lijiehan/portfolios/lianliankan-onet/content/index.html",
+  "content_kind": "html",
+  "entry_path": "index.html",
   "snapshot_at": "2026-12-28T00:00:00Z",
   "version": "v1",
   "link_status": "alive",

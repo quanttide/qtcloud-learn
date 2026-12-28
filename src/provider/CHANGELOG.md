@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.1.1-beta.1] - 2026-12-28
+
+### Added
+
+- `GET /portfolios` 匿名作品集清单：支持 `class_id` / `learner_slug` / `limit`（默认 100、上限 500，非法 `limit` 返回 400 `invalid_query`，未知 `learner_slug` 返回空数组）
+- 作品集投影补充学员身份 `learner_slug` / `learner_name`，下游无需再调 `/learners` join
+- 公开只读路由统一 CORS 中间件：`Access-Control-Allow-Origin: *` 与 `OPTIONS` 预检 204（`GET, OPTIONS` + `Content-Type, Authorization`）；不影响 `/admin/*` 鉴权
+
+### Changed
+
+- 两级作品档案 `GET /learners/{l}/portfolios/{w}` 与 `GET /portfolios` 的匿名投影改为独立的作品集投影：**不再下发 `note`（内部备注）**，并带学员身份；管理员仍返回全量模型
+
 ## [0.1.1-alpha.10] - 2026-12-28
 
 ### Fixed

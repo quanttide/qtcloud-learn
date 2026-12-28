@@ -48,7 +48,7 @@ func TestPortfolioHandler_PublicAndAdminProjection(t *testing.T) {
 			t.Errorf("public portfolio missing %s: %v", field, pub)
 		}
 	}
-	for _, hidden := range []string{"artifact_refs", "source_url", "check_detail", "proposal_ref", "publish_ref"} {
+	for _, hidden := range []string{"artifact_refs", "source_url", "check_detail", "proposal_ref", "publish_ref", "note"} {
 		if _, leaked := pub[hidden]; leaked {
 			t.Errorf("public portfolio leaked %s: %v", hidden, pub)
 		}
