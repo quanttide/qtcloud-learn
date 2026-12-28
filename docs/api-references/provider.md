@@ -330,8 +330,26 @@
 
 存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。
 
+## 规划中：作品托管与两级档案端点
+
+> 本节描述 **2026-12-28 已完成方案设计、尚未在 provider 实现** 的增量，落在 [../dev-guide/portfolio-hosting.md](../dev-guide/portfolio-hosting.md)。下列路径与字段在代码路由合入前**不可调用**，也不属于上面的现行契约；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准，再把本节转为正式章节。
+
+计划在 `LearnArtifact` 管理模型上增加托管字段（匿名公开投影仅下发 `slug`、`hosted_url`、`snapshot_at`、`version`、`link_status`）：`slug`、`hosted_url`、`source_url`、`snapshot_at`、`version`、`link_status(alive|dead|archived|unknown)`、`last_checked_at`、`check_detail`、`proposal_ref`、`publish_ref`。
+
+计划端点：
+
+- `GET /learners/{learnerSlug}/portfolios/{workSlug}` — 公开，按两级 slug 返回作品档案投影；区别于现行按内部 id 的 `GET /artifacts/{id}`。
+- `POST /admin/artifacts/{id}/archive` — 管理员，登记/触发一次快照固化。
+- `POST /admin/artifacts/check-links` — 管理员，批量探测 `source_url` 并回写 `link_status / last_checked_at / check_detail`。
+- `GET /admin/artifacts/health` — 管理员，托管台账：死链、未固化、未接提案的作品汇总。
+
+约束：`link_status` 是系统探测的技术状态，与自由文案 `state`、发布授权（规划的 `LearnerProfile`）正交；新增字段对旧 JSON/OSS 快照以零值兼容，并通过 `cmd/migrate` 幂等补字段。
+
 ## 相关文档
 
+- [产品介绍](../intro/index.md)
+- [用户指南](../user-guide/index.md)
+- [开发指南 · 作品托管与公开档案](../dev-guide/portfolio-hosting.md)
 - [README.md](../../src/provider/README.md) — 服务端说明与目录结构
 - [CHANGELOG.md](../../src/provider/CHANGELOG.md) — 接口变更记录
 - [class-management.md](../dev-guide/class-management.md) — 班级与学习管理规划

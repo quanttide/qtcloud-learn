@@ -22,6 +22,14 @@ src/
 └── lite/      # 学习者公开档案站（React + Vite 静态站）
 ```
 
+## 文档
+
+- [产品介绍](docs/intro/index.md) — 定位、产品构成、领域模型与边界
+- [用户指南](docs/user-guide/index.md) — 外部观众 / 学员 / 教师运营怎么用
+- [开发指南](docs/dev-guide/index.md) — 本地开发、契约约定与重点设计
+- [API 参考](docs/api-references/provider.md) — provider 现行 HTTP 接口
+- 重点方案：[作品托管与公开档案](docs/dev-guide/portfolio-hosting.md)（两级 URL、快照托管、外链巡检，规划中能力已显式标注）
+
 ## 开发
 
 见 [docs/dev-guide/index.md](docs/dev-guide/index.md)。
