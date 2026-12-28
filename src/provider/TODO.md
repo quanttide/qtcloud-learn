@@ -74,7 +74,7 @@ go test ./... -count=1
 **beta.3 出口/发布**：
 
 - [x] 本地门禁绿（`gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1`）→ 发 `provider/v0.1.1-beta.3`。
-- [ ] 线上对真实内容 `curl -r 0-1023` 验证 206（部署后回读）。
+- [x] 线上回读：commit `f1e7228`，tag `provider/v0.1.1-beta.3`，Deploy Provider run `52334327235` success；`HEAD .../content/index.html` → 200、`Content-Length: 49418`、`accept-ranges: bytes`；`curl -r 0-15` 首次遇 Gitea 冷启动 502（已知瞬时），重试连续 3 次 `206`、`Content-Range: bytes 0-15/49418`、分片 16 字节为 `<!DOCTYPE html>`。
 
 ---
 

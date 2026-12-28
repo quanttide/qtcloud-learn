@@ -67,6 +67,8 @@ npm run build     # tsc -b + vite build
 
 **beta.3 出口/发布**：provider beta.3 已发布并支持 Range/206 → 发 `lite/v0.1.0-beta.3`，线上回读视频起播/拖动与图片显示。
 
+> 发布：commit `cf8a2b9`，tag `lite/v0.1.0-beta.3`，Deploy Lite run `52334402873` success；线上 bundle `assets/index-CtUujlB0.js` 200 且含「视频缓冲中，网络较慢时请稍候」，`/works/` 200。真实视频作品当前未入库，视频拖动以组件测试 + provider 线上 206 回读为准。
+
 ---
 
 ## `lite/v0.1.0-rc.1` → `lite/v0.1.0`（标题级，需用户发令）
