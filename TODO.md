@@ -4,13 +4,25 @@
 >
 > 纪律：版本号未拍板前，**不改** `package.json` / `Cargo.toml` / `pubspec.yaml` / `version.go` 的版本字段，**不打 tag**；生产 `terraform apply` 与发版 tag 不在自动任务内，需用户明确发令。
 
-## 当前位置（2026-12-28）
+## 当前位置（2026-12-28 晚更新）
 
-- provider：**`v0.1.0` 已正式发布**（tag `provider/v0.1.0`，契约冻结）；托管能力作为兼容增量走 `provider/v0.1.1`（设计见 `docs/dev-guide/portfolio-hosting.md`）：`0.1.1-alpha.1` 已发布（托管字段、两级 slug 作品档案端点与作品 slug/learner slug 迁移）；`0.1.1-alpha.2` 已发布（slug 唯一性/格式校验与 `source_url` 双写/回退）；`0.1.1-alpha.3` 已发布（archive/health 管理端点）；`0.1.1-alpha.4` 已发布（Gitea 只读接入与作品对齐）；`0.1.1-alpha.5` 已发布（check-links 外链巡检）；`0.1.1-alpha.6` 已发布（作品可渲染合同与公开内容端点），破坏性收口才留 `0.2.0`。
-- lite：**`0.1.0-alpha.9`**（未发 `lite/v0.1.0`）；两级路由 + 作品档案页已上线（provider 内容渲染、iframe/图片/视频），产出接真实 API。
-- studio：历史 tag `studio/v0.1.0`、`v0.1.1`，`pubspec` 标 `1.0.0+1`；Unreleased 有成果仓库只读页（未发版）。
-- cli：`0.0.1` 骨架重写，仅 `version` + `learner` 命令组，无 tag、无 release 流水线。
-- 云端：`lite.learn.cloud.quanttide.com` 已上线 alpha.6 形态；provider 经 `api.quanttide.com/qtcloud-learn` 可达；作品第三方外链 13 个中 1 个已死。
+- provider：**`v0.1.0` 已正式**；托管/作品集能力走兼容线 **`v0.1.1`，已发到 `v0.1.1-alpha.10`**：alpha.1 托管字段+两级档案+slug 迁移；alpha.2 slug 唯一/格式校验+source_url 双写；alpha.3 archive/health 台账；alpha.4 Gitea 只读接入+`proposal_ref` 对齐；alpha.5 外链 `check-links` 巡检；alpha.6 可渲染合同+公开内容端点；alpha.7 内容 `Content-Disposition:inline` 尝试；alpha.8 HTML 严格 `text/html` 绕 FC attachment；alpha.9 内容端点 CORS；alpha.10 Gitea raw 与 lite 内容 fetch 的瞬时 502 重试。
+- lite：最新 **`lite/v0.1.0-alpha.15`**（package 同号）：微信式三 Tab（`/works` 作品集清单默认首页、`/classes`+`/classes/<id>`、`/me` 本机身份）、学员/作品压入页、`srcdoc`/blob 渲染、开场页跳转解析、502 重试、班级展示名修正。
+- 下游消费者：qtclass（`~/repos/quanttide/defaults/quanttide-tech/apps/qtclass`）正按其 `provider v0.6.1` / `lite v0.7.3` 规划接入学习云作品集（其 TODO 已按 alpha 预发布规范分解，alpha.1 客户端/服务已本地完成）。
+- 云端：`lite.learn.cloud.quanttide.com` 线上为 alpha.15 形态；provider 经 `api.quanttide.com/qtcloud-learn` 可达；Gitea 组织 `quanttide-class` 16 个作品仓（kza 缺模块已补推 `engine/feedback/decor.mjs`）。
+
+## 2026-12-28 缺口补录：下一批预发布（来自 qtclass 接入与线上 502/缺依赖复盘）
+
+> 详细勾选在 [src/provider/TODO.md](src/provider/TODO.md) 与 [src/lite/TODO.md](src/lite/TODO.md)；按“预发布完成即发布验证”的授权，每批本地闸门绿后发对应 `-alpha.N` 并线上回读；**正式 `v0.1.1`/`lite/v0.1.0` 与跨仓网关生产变更仍需用户发令**。
+
+| 批次 | 缺口（为什么补） | 主要交付 |
+|:--|:--|:--|
+| provider `alpha.11` | 缺干净公开 `GET /portfolios`；档案不带 `learner_slug/name` 逼下游二次 join；CORS 只覆盖内容端点，第三方域/本地 fetch 其它公开路由会被拦 | 公开作品集列表（过滤/limit/匿名白名单）、档案补学员身份、全公开只读路由 CORS+OPTIONS、统一错误体 |
+| provider `alpha.12` | kza 卡加载根因＝镜像漏推相对模块，`check-links` 只查第三方外链发现不了仓内缺依赖 | 依赖静态提取 + `POST /admin/artifacts/check-content`（缺入口/缺依赖/ok）+ 可选 migrate 离线巡检 |
+| provider `alpha.13` | `Content` 整文件 `RawFile` 入内存，视频/大图不支持 Range、无 ETag/304 | `OpenRaw` 流式 + Range/206/HEAD + ETag 条件请求 + 分类型缓存 |
+| lite `alpha.16` | 列表仍调管理员向 `/artifacts` 再 join `/learners`，依赖全量字段与二次请求 | 切 `listPublicPortfolios`（`/portfolios` 优先、旧路径回退），三 Tab 统一，类型收敛 |
+| lite `alpha.17` | 无封面、空班级空网格、死链/缺依赖无统一状态 | 封面/占位、筛选 chips/计数/空态、`DeadOrMissingState`（对接 alpha.12） |
+| lite `alpha.18` | 视频整段 blob 下载、不可拖动（等 provider alpha.13 的 Range） | 视频直连 Range（206 拖动）、图片按需 blob、弱网骨架/超时 |
 
 ---
 

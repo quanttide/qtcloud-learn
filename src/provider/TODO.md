@@ -61,12 +61,45 @@
 - [x] 前置（跨仓）：API 网关登记作品档案与内容路由；`artifacts` 补 `learner_id` 参数透传；未登记时线上仍 `I404NF`。
 - [x] 文档与测试：API 参考、portfolio-hosting 补 content_kind/hosted_url/内容端点合同；测试覆盖 404、路径穿越、Content-Type 与缓存头。
 
+## `0.1.1-alpha.11`（计划：下游 qtclass 接入暴露的公开读缺口，下一批可派发）
+
+> 触发：qtclass provider `v0.6.1` 聚合学习云作品时发现以下契约缺口；本批只做**只读兼容增量**，不改既有 `/artifacts` 管理员/全量契约。
+
+- [ ] 1. **新增公开作品集列表端点** `GET /portfolios`：返回匿名安全投影数组（复用 `artifactPublic` 白名单），仅含可公开作品；支持 `class_id` / `learner_slug` 过滤与 `?limit`（默认上限，防止一次拉全量大字段）；路由注册到 `cmd/server/router.go` 公开区。— 位置：`internal/handler/artifact.go`（新增 `ListPortfolios`，复用 `Store.ListFiltered` + `Learners` join slug）。— 验收：匿名 200 且 grep 无 `note/user_id/artifact_refs/proposal_ref/check_detail`；`class_id` 过滤生效；测试覆盖空列表、过滤、匿名裁剪。
+- [ ] 2. **portfolio 档案投影补学员身份**：`GET /learners/{ls}/portfolios/{ws}` 当前只回 artifact（无 `learner_slug/learner_name`），下游 qtclass 需再调 `/learners` join。在公开投影增加可选 `learner_slug`（=路径 slug）与 `learner_name`（`Learner.Name`）；管理员投影保持全量。— 位置：`artifact_gitea.go` 的 `Portfolio` + `artifactPublic`（或包一层 portfolioView）。— 验收：档案响应含 `learner_slug/learner_name`；旧客户端忽略新字段不破坏；测试断言。
+- [ ] 3. **CORS 覆盖全部公开读路由 + OPTIONS 预检**：当前只有内容端点写了 `Access-Control-Allow-Origin: *`，`/portfolios`、档案、`/learners` 等经第三方域（qtclass lite 直连降级、本地 preview）fetch 时会被浏览器拦。在 `cmd/server` 加最小 CORS 中间件（公开 GET + `OPTIONS` 204，允许 `Content-Type/Authorization`，按路由或全局只读安全口径），与 toolkit/qtclass 既有 `httpx.CORS` 对齐。— 验收：`OPTIONS /portfolios` 204 且带 ACAO/Allow-Methods；带 Origin 的 GET 回 `Access-Control-Allow-Origin`；带凭据的管理写路由不被错误放开（鉴权仍在）。
+- [ ] 4. **错误体统一**：新端点错误沿用 `writeError` 的 `{error:{code,message}}`，与 qtclass `mapAPIError` 解析一致；补 `invalid_query`（非法 limit/过滤参数）码（如缺）。
+
+**批次验收（alpha.11 出口）**：`gofmt -l .` 空、`go vet ./...`、`go test ./... -count=1` 全绿；本地起服务 curl `/portfolios`、档案、OPTIONS 三项符合预期。完成后按默认规则发 `provider/v0.1.1-alpha.11` 并线上回读（用户已授权“预发布按计划完成即发布验证”）。
+
+## `0.1.1-alpha.12`（计划：仓内作品依赖完整性巡检）
+
+> 触发：kza 作品线上卡在“正在支起摊位…”，根因是镜像漏推 `engine.mjs/feedback.mjs/decor.mjs` 三个相对依赖；现有 `check-links` 只探第三方外链 HTTP 外壳，**发现不了仓内相对资源缺失**。
+
+- [ ] 1. `internal/gitea` 增加依赖提取：从作品入口 HTML/JS/CSS 静态解析相对引用（`<script src>`、`<link href>`、`<img src>`、ES `import ... from './x.mjs'`、`url(...)`、`fetch(` 模板），去重并跳过 `http(s):`/`data:`/`#`/`mailto:`。
+- [ ] 2. 新增 `POST /admin/artifacts/check-content`（管理员，复用 `authenticate+isAdmin`、防重入 409、60s 预算与并发上限）：对每个 `proposal_ref` 仓先 `ListRepoTree` 建路径集合，再校验入口与全部相对依赖存在；区分 `missing_entry` / `missing_dependency`（列出缺失路径，最多 N 条）/ `ok` / `unreadable`；结果写入 `check_detail` 或独立 `content_check` 字段（可选字段 + 迁移/零值兼容）。
+- [ ] 3. 单测：用内存 tree/raw 夹具覆盖“缺模块”“多段 `assets/x.svg`”“query/hash 剥离”“外链跳过”；handler 覆盖匿名 401、普通用户 403、防重入、结果回写。
+- [ ] 4. （可选）`cmd/migrate check-content` 离线批量巡检子命令（dry-run 默认，`-apply` 才回写），便于不经过 FC 60s 限制全量扫 16 仓。
+
+**批次验收**：故意缺一个依赖的夹具被判 `missing_dependency`；线上对 16 仓跑一次（管理端点或 migrate），kza 三模块补齐后应全 `ok`；`go test ./...` 绿后发 `alpha.12`。
+
+## `0.1.1-alpha.13`（计划：内容端点 Range/流式与短缓存增强）
+
+> 触发：当前 `Content` 用 `RawFile` 把整个文件读进内存再一次性写（视频/大图费内存、不支持拖动），且固定 `Cache-Control: max-age=30` 无 ETag；FC 单实例 + 大文件有超时/OOM 风险。
+
+- [ ] 1. `internal/gitea` 增加 `OpenRaw(ctx, owner, repo, path) (io.ReadCloser, http.Header, error)` 流式版本（带 token 的 `http.Client`，不 `ReadAll`），保留 `RawFile` 供需要字节的巡检/迁移用。
+- [ ] 2. `Content` handler 改流式 `io.Copy`，透传上游 `Content-Length/Last-Modified/ETag`；支持 `HEAD`（路由同 pattern 加 HEAD 或在 handler 内分派）与 `Range`（若 Gitea raw 支持则透传 `Range`/`Content-Range`/206；不支持时至少保证大文件不整读、视频可顺序播放）。
+- [ ] 3. 条件请求：基于 ETag/`If-None-Match` 回 304；缓存策略按类型区分（带 `version`/不可变资源 `max-age` 较长，入口 HTML 短缓存），继续保留 `Access-Control-Allow-Origin: *` 与 `Content-Disposition: inline`。
+- [ ] 4. 测试：`httptest` 上游校验 Range 透传/206、HEAD 无 body、304、流式复制字节一致、取消 `ctx` 关闭上游 body；不引入真实大文件。
+
+**批次验收**：`go test ./... -count=1` 绿；线上对一个图片/视频作品 `curl -r 0-1023` 行为符合预期，内容首字节耗时与内存不恶化；发 `alpha.13` 并回读。
+
 ## `0.1.1-rc.1` / `0.1.1`（标题级）
 
 - [ ] 网关路由登记（跨仓 `categories/quanttide-platform/scripts/api-gateway/deploy.sh`，另开生产变更任务）：新增 4 条路由（portfolio 公开读、archive、check-links、health），并补现有遗漏的 3 条 `PATCH` 路由；检查 `check-links` 在 60 秒 `ServiceTimeout` 内完成。
 - [ ] CI 发版 `provider/v0.1.1-rc.1` → 线上验收 → `provider/v0.1.1`（版本号由用户拍板，改 `internal/version/version.go` 与 CHANGELOG 同一轮）。
 - [ ] 迁移顺序验收：先部署支持新字段的版本 → 备份 `artifact.json` → 无旧实例写入时执行 `portfolio-slugs -apply` → 回读并验证后续 PUT/PATCH/重启不丢新字段。
-- [ ] 巡检调度器：cli（`v0.1.1`）或外部计划定时调用 `check-links`，否则“每日巡检/连续 3 次”验收无法完成。
+- [ ] 巡检调度器：cli（`v0.1.1`）或外部计划定时调用 `check-links`/`check-content`，否则“每日巡检/连续 3 次”验收无法完成。
 - [ ] 破坏性项（移除 `url` 双写、slug 改必需主键、收紧匿名投影、不兼容 schema）另开 `v0.2.0` 任务，不进入 `0.1.x`。
 - [ ] 备份/恢复演练：OSS 快照 + RDS（若 provider 后续用库）恢复一次。
 

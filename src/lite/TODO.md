@@ -4,10 +4,38 @@
 
 > 前端可直接派发的任务。**当前只细化 `0.1.0-alpha.7` 一个可独立验收组（本地样板）**；后续 alpha 批与 rc 待样板确认后展开。版本号未拍板前不改 `package.json` 的 `version`、不打 `lite/*` tag、不跑生产 terraform/部署。
 
-## 当前基线
+## 当前基线（2026-12-28 更新）
 
-- `package.json` version `0.1.0-alpha.14`；最新 tag `lite/v0.1.0-alpha.14`。
-- 主入口已是微信式三 Tab：`/works` 作品集清单（默认 `/`）、`/classes` 班级列表与 `/classes/<id>/`、`/me` 本机学员身份；学员档案与作品详情为压入页。
+- `package.json` version `0.1.0-alpha.15`；最新 tag `lite/v0.1.0-alpha.15`（线上作品集三 Tab 形态）。
+- 已上线：根 `/` 与 `/works/` 作品集清单（按班级分组）、`/classes/` 与 `/classes/<id>/`、`/me/` 本机学员身份；`/learners/<slug>/` 与 `/learners/<slug>/portfolios/<work>/` 为压入页。
+- 作品内容：`PortfolioPage` 用 `fetchContentWithRetry`（502/503/504 退避重试）+ HTML `srcdoc`（注入 `<base>`、解析开场页跳转）/ 图片视频 blob；provider 已到 `v0.1.1-alpha.10`（内容 CORS、502 重试、inline）。
+- 已知待补：① 列表仍调管理员向 `GET /artifacts` 再 join `/learners`，依赖全量字段与二次请求；② 无作品封面，Gallery 卡片只有文字；③ 班级页对“0 作品班级”直接空网格；④ 死链/缺依赖缺统一的“存档待补”状态组件。
+
+---
+
+## `0.1.0-alpha.16`（计划：对齐 provider `alpha.11` 公开作品集契约）
+
+> 触发：qtclass lite 作为第二消费者接入，要求学习云提供干净的公开 `/portfolios` 与带学员名的档案；本批让本仓 lite 切换到该契约并简化取数。**依赖 provider `v0.1.1-alpha.11` 先发布；未就绪时保留 `/artifacts`+`/learners` 回退。**
+
+- [ ] 1. `src/profile.ts` 新增 `listPublicPortfolios(signal)`：优先 `GET /portfolios`（provider alpha.11，支持 `class_id`/`learner_slug`），返回已含 `learner_slug/learner_name` 的公开投影；失败/404 回退现有 `fetchAllWorks()`（`/artifacts` + `/learners` join）。
+- [ ] 2. `WorksPage`/`ClassesPage`/`MePage` 统一改用 `listPublicPortfolios`，删除前端对 `learner-01-*` 内部 id 的直接依赖；`MePage` 的本机身份选择仍保留（账号映射是 R3，不在本批）。
+- [ ] 3. 类型收敛：`Work` 与 provider alpha.11 投影对齐（`learnerSlug?/learnerName?/className` 必有，内部字段不进前端模型）；补 `portfolios` 服务单测（新端点 200、404 回退、过滤参数）。
+- [ ] 4. 全量 `npm test`（当前约 132+，只增不减）、`npm run lint`、`npm run build`；本地 mock `/portfolios` 验证三 Tab 列表与详情。
+- **批次验收/发布**：本地闸门绿后按默认规则发 `lite/v0.1.0-alpha.16`（CHANGELOG + package 版本 + tag 一条一推），线上回读作品集与一件详情；若 provider alpha.11 未发，则本批只本地提交不发 tag，避免线上切到不存在的端点（保留回退虽安全，但按“完成即发布验证”需整条闭环）。
+
+## `0.1.0-alpha.17`（候选：作品封面与 Gallery 体验）
+
+- [ ] 1. 封面来源：优先 provider 后续提供的 `cover_url`（从仓内提取首帧/封面文件）；未提供前，HTML 作品用轻量占位（标题首字/班级色），图片作品用带尺寸约束的缩略加载（避免 Gallery 直接拉 1.5MB 原图，可用 `<img loading=lazy decoding=async>` + 固定宽高比容器）。
+- [ ] 2. `PortfolioGallery`（当前在 qtclass 侧规划，本仓已有 `WorksPage` 分组）补：班级/学员筛选 chips、结果计数、空班级友好态（“该班作品整理中”而非空网格）。
+- [ ] 3. 统一 `DeadOrMissingState` 组件：`link_status=dead`、`content_not_found`、`missing_dependency`（provider alpha.12）三类显示“存档待补/原链失效/作品文件不完整”，给原始出处与重试，不白屏。
+- [ ] 验收：390px 无横向溢出、图片卡片不抖动（CLS）、封面/占位可访问（alt/对比度）；`npm test/build` 绿后发 `alpha.17`。
+
+## `0.1.0-alpha.18`（候选：视频/大文件体验，依赖 provider alpha.13）
+
+- [ ] 视频作品改用支持 Range 的内容 URL（`content_kind=video` 直接 `<video src={hostedUrl}>`，provider alpha.13 支持 206），移除整文件 blob 下载（当前 `MediaFrame` 对所有 image/video 都 `fetch→blob`，视频会整段下载且不可拖动）。
+- [ ] 图片保留 blob（绕 FC attachment 与跨域）或在自定义域名/同源网关就绪后改直连；按真实流量决定。
+- [ ] 弱网：封面/内容加载骨架与超时提示；真机移动网络验证首屏。
+- [ ] 验收：视频可拖动/分段加载（Network 见 206），图片正常；发 `alpha.18`。
 
 ---
 
