@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.1-alpha.8] - 2026-12-28
+
+### Fixed
+
+- HTML 内容响应头改为严格 `text/html`（不带 charset），绕过 FC 默认域名 `Content-Disposition: attachment`；避免 iframe 变下载、页面空白
+
 ## [0.1.1-alpha.7] - 2026-12-28
 
 ### Fixed

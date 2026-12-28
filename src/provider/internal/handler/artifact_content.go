@@ -105,7 +105,8 @@ func cleanContentPath(raw string) (string, bool) {
 func contentTypeForPath(filePath string) string {
 	switch strings.ToLower(path.Ext(filePath)) {
 	case ".html", ".htm":
-		return "text/html; charset=utf-8"
+		// 必须严格为 text/html（不带 charset）：FC 默认域名仅在此精确值时不再强制补 attachment。
+		return "text/html"
 	case ".css":
 		return "text/css; charset=utf-8"
 	case ".js", ".mjs":
