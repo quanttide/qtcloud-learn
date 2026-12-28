@@ -71,7 +71,13 @@ npm run build     # tsc -b + vite build
 
 ---
 
-## `lite/v0.1.0-rc.1` → `lite/v0.1.0`（标题级，需用户发令）
+## `lite/v0.1.0`（✅ 已发布正式版，2026-12-28 用户发令跳过 RC）
+
+- [x] 跳过 `rc.1`：beta.1..3 覆盖公开契约接入、封面/筛选/缺失态、视频 Range；`lint / 5 files·19 tests / build` 绿，线上手机视口回读通过。
+- 版本源 `package.json` + `package-lock.json` = `0.1.0`，CHANGELOG 出 `[0.1.0]`；打并推 `lite/v0.1.0`，盯 Deploy Lite 并线上回读。
+- 发布证据在发布后回填。
+
+## `lite/v0.1.0-rc.1` → `lite/v0.1.0`（历史标题，已由正式发布取代）
 
 - [ ] RC 冻结：只修阻塞缺陷；全量 `lint/test/build` + 真浏览器（390×844）端到端 + 线上回读；发布 `lite/v0.1.0-rc.1` 需用户发令。
 - [ ] 生产 terraform `lite.tf` 的 SPA fallback（非 `/assets/`、`/works/` 路径回 `index.html`）与自定义域名/CDN 配置属生产变更，需用户发令并 `terraform apply`；当前尾斜杠路径可访问、无尾斜杠深链可能 404。

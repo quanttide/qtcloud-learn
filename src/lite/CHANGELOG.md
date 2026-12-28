@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [0.1.0] - 2026-12-28
+
+### Added（首个正式版，相对 alpha 终点 `0.1.0-alpha.15`）
+
+- 微信式三 Tab：作品 / 班级 / 我的；学员与作品为压入页，压入页隐藏底部导航、顶栏返回。
+- 作品列表优先消费公开 `GET /portfolios`（旧 `/artifacts` + `/learners` join 自动回退），两级 slug 路由 `/learners/:learner/portfolios/:work`。
+- 作品渲染：HTML fetch→解析开场跳转（≤3 跳）→注入 `<base>`→沙箱 iframe `srcdoc`；图片 fetch→blob；视频直连内容端点（Range 可拖动）；重试覆盖 429/502/503/504 与网络错误。
+- beta.2：作品封面（图片懒加载真实封面 / 标题首字 + 班级色占位）、班级与学员筛选 chips + 结果计数、空班「整理中」、`DeadOrMissingState` 统一 dead/content_not_found/missing_dependency。
+- beta.3：视频 Range 直连与弱网缓冲提示；图片保留 blob、HTML 保留 srcdoc。
+
+### 验证
+
+- 全量 `lint`、`5 files / 19 tests`、`build` 绿；线上 390×844 真浏览器：17 卡 17 封面、筛选计数正确、无横向溢出；详情连连看可玩；`/works/` 与深链 200。
+
+### 已知非阻塞
+
+- 真实视频作品暂未入库；学员账号映射（我的作品）属后续 `v0.1.1+`；自定义域名/网关根治 FC attachment 留平台批次。
+
 ## [0.1.0-beta.3] - 2026-12-28
 
 ### Changed
