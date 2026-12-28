@@ -29,7 +29,15 @@
 
 **升 alpha.8 / 进入 beta 的判据**：样板两级 URL 在本地与 preview 深链刷新均 200，作品真实浏览器点测可玩，测试覆盖路由解析与 slug 映射。
 
-### alpha.8..N — 其余作品固化与健康角标（分批，每批一个可独立验收组）
+### alpha.8 — 接 provider 作品档案与可嵌入渲染（依赖 provider `0.1.1-alpha.6` + 网关登记）
+
+- [ ] 数据层：作品页/学员页改调 `GET /learners/{learnerSlug}/portfolios/{workSlug}`（失败时回退 `GET /artifacts`），消费 `hosted_url/content_kind/version/link_status`；`slugs.ts` 保留 learner 映射作兼容。
+- [ ] 新增 `WorkFrame` 渲染：`html` → iframe（sandbox 降权、无 top navigation）、`image` → 图片/漫画布局、`video` → `<video controls>`；`link` 或 `hosted_url` 空 → 外链卡片；`link_status=dead` → 「原链失效 · 存档待补」，不伪造可玩。
+- [ ] 作品快照落位 `src/lite/public/works/<learner-slug>/<work-slug>/`（小文件随 lite 发版；视频/大文件走 OSS+CDN，另发令），登记 provider `hosted_url/content_kind/version`。
+- [ ] 真实浏览器验收：至少样板 `lianliankan-onet` 经 provider 档案数据渲染可玩；断第三方域后核心交互可用；移动端 390px 无溢出。
+- [ ] 页面无编辑/提交按钮，只读守卫测试通过；匿名只读投影不泄露内部字段。
+
+### alpha.9..N — 其余作品固化与健康角标（分批，每批一个可独立验收组）
 
 - [ ] 第二批固化 3–5 件单文件作品（优先 `chuzhou-night-skewers`、`worker-game`、`coffee-random-events`），每件一个独立勾选组。
 - [ ] 对无法完整镜像的作品保留外链并显示「托管于第三方，可能失效」角标。
@@ -77,6 +85,13 @@
 
 - [ ] `POST /admin/artifacts/check-links`；巡检器：超时/并发上限/跟随跳转/区分「外壳可达」与「浏览器验收」；探测结果回写；SSRF 防护。
 - [ ] Go 测试：死链回写、匿名投影裁剪、迁移幂等；`go test ./...` 与 `go vet` 绿。
+
+### `0.1.1-alpha.6`（作品可渲染合同）
+
+- [ ] `content_kind`（`html/image/video/link`）进模型与公开投影；`hosted_url` 定为可嵌入入口 URL、`version` 缓存破坏；旧快照空值兼容、非法值 400。
+- [ ] 前置（跨仓）：网关登记 `GET /learners/{learnerSlug}/portfolios/{workSlug}` 与首轮管理端点（见 rc.1 清单）。
+- [ ] 数据补齐（另发令）：`migrate portfolio-slugs -apply`、16 个 Gitea 镜像发布到 lite 静态/OSS、登记 `hosted_url`/`content_kind`/`version`；`link_status` 由 alpha.5 巡检回写。
+- [ ] 验收：lite 用 `GET /learners/{l}/portfolios/{w}` 可读到 `content_kind` + `hosted_url`，16 件作品均有明确渲染方式。
 
 ### `0.1.1-rc.1` → `0.1.1`
 

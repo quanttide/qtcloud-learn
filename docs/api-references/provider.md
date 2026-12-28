@@ -428,6 +428,16 @@
 
 存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）、初始 `link_status=unknown` 与 `source_url=url` 镜像（已有非空值不覆盖；字段为空或旧快照安全兼容），`gitea-refs` 读取 `GITEA_API_BASE` / `GITEA_TOKEN` 所列组织仓库并把作品 `proposal_ref` 对齐为 `quanttide-class/<repo>`（缺省演练，`-apply` 写回；已有非空值保留；仓库缺失/未映射在报告中计数），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
 
+## 规划中：作品可渲染合同
+
+> `provider/v0.1.1-alpha.4` 已发布 Gitea 只读接入与 `proposal_ref` 对齐；`alpha.5` 计划实现外链巡检。作品可渲染合同（`content_kind` + `hosted_url` 入口语义）为后续 `alpha.6` 规划，代码未合入前不可调用；当前生产快照的 `slug` / `hosted_url` / `link_status` 尚未回填。
+
+计划增量：
+
+- `LearnArtifact.content_kind`：可选 `html` / `image` / `video` / `link`，空值兼容旧快照（lite 按 `link` 兜底）；进入公开投影，管理员可写，非法值 400 `invalid_content_kind`。
+- `hosted_url` 固定为可嵌入入口 URL：`html` 为入口页，`image`/`video` 为文件 URL；`version` 用于缓存破坏；`link_status=dead` 或无 `hosted_url` 时 lite 走外链/占位回退。
+- 内容托管仍不在 provider：快照文件放 lite 静态 `/works/<learner-slug>/<work-slug>/` 或 OSS/CDN；provider 只给坐标与渲染提示。
+
 ## 规划中：外链巡检
 
 > `0.1.1-alpha.1` 已实现托管字段、`GET /learners/{learnerSlug}/portfolios/{workSlug}` 与 `portfolio-slugs` 迁移，`0.1.1-alpha.2` 已实现 slug 唯一性/格式校验与 `source_url` 双写回退，`0.1.1-alpha.3` 已实现 `POST /admin/artifacts/{id}/archive` 与 `GET /admin/artifacts/health`（见上文正式章节）。下列巡检端点尚未在 provider 实现，属于后续 `0.1.1` alpha.4/rc 规划，代码路由合入前**不可调用**；实现时以 `src/provider/cmd/server/router.go` 实际注册的路由为准。Gitea 只读接入与作品对齐（`GET /admin/artifacts/gitea/health`、`POST /admin/artifacts/align-gitea`、`migrate gitea-refs`）已随 `provider/v0.1.1-alpha.4` 发布（2026-12-28）；按 `GITEA_API_BASE` / `GITEA_TOKEN` 是否配置决定启用。

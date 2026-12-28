@@ -24,7 +24,15 @@
 
 **迭代上限**：本組不接 provider 新端点（端点未实现）、不批量固化、不改 terraform、不发版；若镜像连连看遇到强后端/鉴权无法离线，降级选 `chuzhou-night-skewers` 单页作品并在 PR 说明偏差。
 
-## `0.1.0-alpha.8..N`（`lite/v0.1.0` 线，标题级，每批一个勾选组）
+## `0.1.0-alpha.8`：接 provider 作品档案与可嵌入渲染（依赖 provider `0.1.1-alpha.6` + 网关）
+
+- [ ] 数据层：作品页/学员页改调 `GET /learners/{learnerSlug}/portfolios/{workSlug}`（失败时回退 `GET /artifacts`），消费 `hosted_url` / `content_kind` / `version` / `link_status`；`slugs.ts` 保留 learner 映射作兼容。
+- [ ] 新增 `WorkFrame` 渲染：`content_kind=html` → iframe（sandbox 降权、无 top navigation）、`image` → 图片/漫画布局、`video` → `<video controls>`；`link` 或 `hosted_url` 空 → 外链卡片；`link_status=dead` → 「原链失效 · 存档待补」。
+- [ ] 作品快照落位 `public/works/<learner-slug>/<work-slug>/`（小文件随 lite 发版；视频/大文件走 OSS+CDN，另发令），并把入口登记到 provider `hosted_url` / `content_kind` / `version`。
+- [ ] 真实浏览器验收：至少样板 `lianliankan-onet` 经 provider 档案数据渲染可玩；断第三方域后核心交互可用；移动端 390px 无溢出；匿名只读投影无内部字段。
+- [ ] 前置：API 网关登记 portfolio 路由；provider 生产快照补齐 slug / hosted_url / content_kind（见 provider `0.1.1-alpha.6`）。
+
+## `0.1.0-alpha.9..N`（`lite/v0.1.0` 线，标题级，每批一个勾选组）
 
 - [ ] 第二批作品固化（每件独立一组 + 浏览器验收）。
 - [ ] 图片/漫画 portfolio 布局（`/works/*.jpg`，支持竖版多图）。

@@ -39,6 +39,13 @@
 - 管理员端点：`GET /admin/artifacts/gitea/health` 核对只读接入身份与组织仓库数；`POST /admin/artifacts/align-gitea` 按作品 id → 仓库名对照表（`src/provider/internal/gitea/legacy.go`，16 个学生仓；官方版 `learner-04-mengjinman-02` 不映射）把空 `proposal_ref` 写为 `quanttide-class/<repo>`，已有非空值保留、幂等。
 - 存量回填走 `cmd/migrate gitea-refs`（读取 Gitea 组织仓库、默认演练，`-apply` 写回）。16 个仓与作品的对照表固化在代码中；学员身份 ↔ Gitea 账号映射按要求暂缓（学员暂无注册账号）。
 
+### 2.5 可渲染作品合同（规划，provider `0.1.1-alpha.6`）
+
+- provider **不托管作品文件**：HTML/图片/视频内容由 lite 静态目录（`/works/<learner-slug>/<work-slug>/`）或 OSS/CDN 承载；provider 只读接口只给出坐标与渲染提示。
+- 新增可选字段 `content_kind`：`html` / `image` / `video` / `link`；空值按 `link` 兜底。公开投影下发，管理员可写，非法值 400 `invalid_content_kind`。
+- `hosted_url` 定为**可嵌入入口 URL**（`html` 为入口页；`image`/`video` 为文件 URL），`version` 用于缓存破坏；`link_status=dead` 或无 `hosted_url` 时 lite 显示外链/占位，不伪造可玩快照。
+- 启用前需补齐生产数据：`migrate portfolio-slugs -apply`（当前生产快照尚无 slug/link_status）、16 个 Gitea 镜像发布到 lite/OSS、逐件登记 `hosted_url/content_kind/version`；并登记 API 网关 `GET /learners/{learnerSlug}/portfolios/{workSlug}`（当前线上为网关 I404NF）。
+
 ## 3. 目标信息架构：两级稳定 URL
 
 ```text
@@ -90,7 +97,8 @@
 | 字段 | 类型 | 含义 |
 | :-- | :-- | :-- |
 | `slug` | string | 作品公开短名，同一 learner 下唯一 |
-| `hosted_url` | string | 量潮稳定地址（站内 `/works/...` 或 OSS/CDN） |
+| `hosted_url` | string | 可嵌入入口 URL（`html` 为入口页；`image`/`video` 为文件 URL；`version` 做缓存破坏） |
+| `content_kind` | enum 字符串 | 规划（alpha.6）：`html` / `image` / `video` / `link`，空值按 `link` 兜底 |
 | `source_url` | string | 原始第三方地址（即现有 `url` 的出处语义，迁移期保留 `url`） |
 | `snapshot_at` | RFC3339 | 最近一次快照固化时间 |
 | `version` | string | 存档版本标签，如 `v1` |

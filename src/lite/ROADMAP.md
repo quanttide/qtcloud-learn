@@ -1,6 +1,6 @@
 # lite ROADMAP
 
-qtcloud-learn 公开只读档案站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前版本 `0.1.0-alpha.6`（无 `lite/v0.1.0` 正式 tag）：单学习者公开档案、四区骨架、产出接 `GET /learners/{id}` + `GET /artifacts`，地址用 `?learner=<id>`。当前线先收口 **`lite/v0.1.0`：两级 URL 的学员主页与作品档案页 + 一件可玩固化样板**；托管对接等兼容增强随后走 `lite/v0.1.1`，破坏性路由收口（删除 `?learner=` 兼容层）留 `lite/v0.2.0`，调用链为 `浏览器 → /learners/<slug>/portfolios/<work-slug> → slug 映射/profile API → /works 静态快照`。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
+qtcloud-learn 公开只读档案站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前版本 `0.1.0-alpha.6`（无 `lite/v0.1.0` 正式 tag）：单学习者公开档案、四区骨架、产出接 `GET /learners/{id}` + `GET /artifacts`，地址用 `?learner=<id>`。当前线先收口 **`lite/v0.1.0`：两级 URL 的学员主页与作品档案页 + 一件可玩固化样板**；托管对接等兼容增强随后走 `lite/v0.1.1`，破坏性路由收口（删除 `?learner=` 兼容层）留 `lite/v0.2.0`，调用链为 `浏览器 → /learners/<slug>/portfolios/<work-slug> → GET /learners/{l}/portfolios/{w}（或 slug 映射/profile API 兼容）→ hosted_url 内容（content_kind 决定 iframe/图片/视频）`。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
 
 ## v0.1.0（建议）：两级公开档案 + 样板作品托管
 
@@ -35,7 +35,8 @@ qtcloud-learn 公开只读档案站（`src/lite/`，React + Vite，部署 `lite.
 
 ## v0.1.1（规划，兼容增量）：托管作品页接 provider 托管能力
 
-- 作品页从 `GET /learners/{l}/portfolios/{w}` 读 `hosted_url/link_status/snapshot_at/version`，死链自动切存档并显示状态角标。
+- 前置：provider 发布 `content_kind`（html/image/video/link）与 `hosted_url` 入口语义（`0.1.1-alpha.6`），且 API 网关登记 `GET /learners/{l}/portfolios/{w}`；未就绪前仅沿用 `public/works/` 静态样板。
+- 作品页从 `GET /learners/{l}/portfolios/{w}` 读 `hosted_url/content_kind/link_status/snapshot_at/version`，`content_kind` 决定 iframe/图片/视频渲染，死链自动切存档并显示状态角标。
 - 第二批作品批量固化（每件独立验收组）；图片/漫画用画廊布局；视频走 OSS+CDN。
 - 反馈带接 `proposal_ref`（Gitea 外链/提案），定稿展示 `publish_ref`（GitHub），仍不在 lite 内实现流程。
 - 运营健康视图不在 lite（归 studio），lite 只呈现面向观众的状态。

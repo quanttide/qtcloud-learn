@@ -51,6 +51,14 @@
 - SSRF 防护：拒绝回环/链路本地/RFC1918 与重定向内网地址，HTTP transport/解析器可注入以便单测；探测不暴露匿名触发，返回本轮 alive/dead/unknown 计数。
 - 进程内 `check_links_in_progress` 防重入（409），单实例部署约束内执行。
 
+## `0.1.1-alpha.6`（标题级，作品可渲染合同）
+
+- [ ] `LearnArtifact` 增可选 `content_kind`：`html` / `image` / `video` / `link`（空值兼容旧快照，lite 按 `link` 兜底）；进入公开投影，管理员可写，非法值 400 `invalid_content_kind`。
+- [ ] 固定 `hosted_url` 语义：可嵌入入口 URL（`html` 为入口页；`image`/`video` 为文件 URL；`version` 用于缓存破坏）；`archive` 可选接收 `content_kind`；公开投影含 `content_kind`。
+- [ ] 数据补齐（运维动作，另发令）：先备份 → `migrate portfolio-slugs -apply`（补 17 条 `slug`/`link_status`/`source_url`）→ 16 个 Gitea 镜像发布到 lite 静态 `works/<learner-slug>/<work-slug>/`（视频/大文件走 OSS+CDN）→ 逐件登记 `hosted_url`/`content_kind`/`version`；`link_status` 由 alpha.5 巡检回写。
+- [ ] 前置（跨仓，见 rc.1）：API 网关登记 `GET /learners/{learnerSlug}/portfolios/{workSlug}` 及首轮管理端点；未登记时线上仍 `I404NF`。
+- [ ] 文档与测试：API 参考、portfolio-hosting 补 content_kind/hosted_url 合同；测试覆盖公开投影与非法值。
+
 ## `0.1.1-rc.1` / `0.1.1`（标题级）
 
 - [ ] 网关路由登记（跨仓 `categories/quanttide-platform/scripts/api-gateway/deploy.sh`，另开生产变更任务）：新增 4 条路由（portfolio 公开读、archive、check-links、health），并补现有遗漏的 3 条 `PATCH` 路由；检查 `check-links` 在 60 秒 `ServiceTimeout` 内完成。
