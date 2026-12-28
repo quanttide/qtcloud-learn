@@ -34,7 +34,7 @@
 | :-- | :-- | :-- | :-- |
 | `lite/v0.1.0-alpha.7` → `lite/v0.1.0` | 两级路由 + 一件作品本地样板 → 首个正式 lite | lite | `/learners/<slug>/portfolios/<slug>/` 深链刷新 200，样板作品浏览器实测可玩，`npm test/build` 绿 |
 | `provider/v0.1.1-alpha.1..N` → `provider/v0.1.1` | 托管字段（全部可选新增）、两级 slug 公开端点、archive/check-links/health、巡检迁移；不删改既有契约 | provider | 17 件作品有 slug 与健康状态；死链被标 `dead`；新端点有契约测试与线上验收，旧 `/artifacts` 行为不变 |
-| `provider/v0.1.1-alpha.6` + `lite/v0.1.0-alpha.8` | 作品可渲染合同（`content_kind` + `hosted_url` 入口语义）与 lite 档案页接 provider | provider + lite + infra | provider 公开投影带 `content_kind`；lite 用 `hosted_url` 嵌入 html/image/video，空/死链有回退；16 件快照可从两级 URL 打开 |
+| `provider/v0.1.1-alpha.6` + `lite/v0.1.0-alpha.8` | 作品可渲染合同（`content_kind` + `hosted_url`）与 provider 从 Gitea 同步源码 | provider + lite + infra | provider `sync-gitea` 把 16 仓同步到作品静态 OSS/CDN 并写 `hosted_url/content_kind`；lite 用 `hosted_url` 嵌入 html/image/video，空/死链有回退 |
 | `lite/v0.1.1`（`lite/v0.1.0` 发布之后） | 作品页接托管端点、快照内嵌、健康角标、反馈/提案引用；保留 `?learner=` 旧入口兼容 | lite | 死链作品展示量潮存档而非 404；作品页稳定 URL 可分享，旧链接不失效 |
 | 紧随其后 | CDN/OSS 深链 fallback（terraform）、作品批量固化、OSS 视频/大文件 | infra + lite + provider | 嵌套 URL 经 `lite.learn.cloud.quanttide.com` 刷新不 404；至少 1 件视频走 OSS |
 

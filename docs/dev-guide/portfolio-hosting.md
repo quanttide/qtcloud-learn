@@ -41,10 +41,10 @@
 
 ### 2.5 可渲染作品合同（规划，provider `0.1.1-alpha.6`）
 
-- provider **不托管作品文件**：HTML/图片/视频内容由 lite 静态目录（`/works/<learner-slug>/<work-slug>/`）或 OSS/CDN 承载；provider 只读接口只给出坐标与渲染提示。
-- 新增可选字段 `content_kind`：`html` / `image` / `video` / `link`；空值按 `link` 兜底。公开投影下发，管理员可写，非法值 400 `invalid_content_kind`。
-- `hosted_url` 定为**可嵌入入口 URL**（`html` 为入口页；`image`/`video` 为文件 URL），`version` 用于缓存破坏；`link_status=dead` 或无 `hosted_url` 时 lite 显示外链/占位，不伪造可玩快照。
-- 启用前需补齐生产数据：`migrate portfolio-slugs -apply`（当前生产快照尚无 slug/link_status）、16 个 Gitea 镜像发布到 lite/OSS、逐件登记 `hosted_url/content_kind/version`；并登记 API 网关 `GET /learners/{learnerSlug}/portfolios/{workSlug}`（当前线上为网关 I404NF）。
+- **provider 负责从 Gitea 获取源码**：按 `proposal_ref`（`quanttide-class/<repo>`）用只读机器人账号读仓库 tree 与 raw 文件（`README.md`、`SOURCE.txt` 等元文件除外）；只做同步与内容交付，不重写作品源码。
+- 同步端点：`POST /admin/artifacts/{id}/sync-gitea`（批量 `POST /admin/artifacts/sync-gitea`）把作品入口（`index.html`）/图片/视频文件复制到作品静态 OSS/CDN（`works/<learner-slug>/<work-slug>/<version>/`），写 `hosted_url/content_kind/version/snapshot_at`；幂等、只读 Gitea，不在 provider 进程内逐文件流式代理。
+- `hosted_url` 是 provider 给 lite 的**可嵌入入口 URL**（`html` 为入口页；`image`/`video` 为文件 URL），指向 CDN；`version` 用于缓存破坏；`content_kind`（`html`/`image`/`video`/`link`，空值按 `link` 兜底）决定 lite 的渲染方式。
+- 启用前需补齐生产数据：备份后 `migrate portfolio-slugs -apply`（当前生产快照尚无 slug/link_status）、新建/复用作品静态桶与 CDN（terraform，另发令）、对 16 个仓执行 `sync-gitea`；并登记 API 网关 `GET /learners/{learnerSlug}/portfolios/{workSlug}`（当前线上为网关 I404NF）。`link_status` 由 alpha.5 巡检回写；无 `hosted_url` 或 `dead` 时 lite 显示外链/占位，不伪造可玩快照。
 
 ## 3. 目标信息架构：两级稳定 URL
 

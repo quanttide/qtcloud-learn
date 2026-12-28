@@ -436,7 +436,7 @@
 
 - `LearnArtifact.content_kind`：可选 `html` / `image` / `video` / `link`，空值兼容旧快照（lite 按 `link` 兜底）；进入公开投影，管理员可写，非法值 400 `invalid_content_kind`。
 - `hosted_url` 固定为可嵌入入口 URL：`html` 为入口页，`image`/`video` 为文件 URL；`version` 用于缓存破坏；`link_status=dead` 或无 `hosted_url` 时 lite 走外链/占位回退。
-- 内容托管仍不在 provider：快照文件放 lite 静态 `/works/<learner-slug>/<work-slug>/` 或 OSS/CDN；provider 只给坐标与渲染提示。
+- provider 从 Gitea 获取源码并同步：`POST /admin/artifacts/{id}/sync-gitea`（批量同路径）按 `proposal_ref` 读仓库 tree/raw 文件，复制到作品静态 OSS/CDN（`works/<learner-slug>/<work-slug>/<version>/`），写 `hosted_url`/`content_kind`/`version`/`snapshot_at`；不重写源码、不在 FC 内逐文件代理。
 
 ## 规划中：外链巡检
 
