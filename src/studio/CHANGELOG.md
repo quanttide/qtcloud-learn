@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.1.3-alpha.1] - 2026-12-29
+
+### Fixed / Changed
+
+- 修复「加载班级角色失败：type 'minified:tC' is not a subtype of type 'List<dynamic>'」白屏：`MembershipApi` 对 `/me/memberships`、`/classes/{id}/memberships` 的响应只接受 List，字面 `null`/对象等异常结构统一按空名单处理；新增 2 个解析回归测试（共 31 测试）。
+- 正式入口域名修正为 **`studio.learn.cloud.quanttide.com`**（新 CDN 域名 + 独立证书 + DNS 已接通）；用户指南与应用内帮助更新为新地址，部署工作流 CDN 刷新域名同步改为新域名。
+- 配套 provider `v0.1.3-alpha.1` 已保证 `/me/*` 无数据时返回 `[]`（不再返回 null）。
+- 本预发布用于验证热修与新域名；正式补丁号待用户确认后发布。
+
 ## [0.1.2] - 2026-12-29（正式版）
 
 班委作业核对闭环正式发布：班委登录后按班级进入作业核对台，布置作业、从飞书粘贴名单与提交记录，自动得出已交 / 未交 / 重复（只算最新）/ 名单外四分类并逐行可查；配用户指南与应用内帮助。构建走正式网关 `https://api.quanttide.com/qtcloud-learn`。

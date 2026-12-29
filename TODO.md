@@ -15,7 +15,7 @@
 | lite | `package.json` = `0.1.0` | `lite/v0.1.0` | 三 Tab + 两级压入页；srcdoc/blob/视频、缺失态、筛选；班委管理不进 Lite |
 | cli | `Cargo.toml` = `0.0.1` | 无 | clap `version` + `learner` 命令组；`src/api.rs`(ureq) |
 
-线上数据（2026-12-29 查）：`/classes` 5 个，仅 `production-internship-1`=running，其余 4 个 recruiting；`/learners` 7。首试班：主 `production-internship-1`，副 `ai-programming-1`。线上 Studio 经新桶 `qtcloud-learn-studio` + CDN `learn.cloud.quanttide.com`；FC 直连基址 `https://qtcloudarn-prod-eqphqlhpoh.cn-hangzhou.fcapp.run`（网关尚未登记 membership/assignment 路由，构建变量发布时临时指直连、发布后恢复网关值）。
+线上数据（2026-12-29 查）：`/classes` 5 个，仅 `production-internship-1`=running，其余 4 个 recruiting；`/learners` 7。首试班：主 `production-internship-1`，副 `ai-programming-1`。线上 Studio 经新桶 `qtcloud-learn-studio` + CDN `studio.learn.cloud.quanttide.com`（旧 `learn.cloud.quanttide.com` 暂保留指向同桶作过渡别名）；FC 直连基址 `https://qtcloudarn-prod-eqphqlhpoh.cn-hangzhou.fcapp.run`，网关 `https://api.quanttide.com/qtcloud-learn` 已登记全部班委/作业路由。
 
 ## 1. 目标技术架构（实现锚点）
 
@@ -120,7 +120,7 @@ cli(Rust, 只读/运维) ─────────────────┘ 
 - [ ] 评审/公示 UI 的交互测试 → 移至 T2b。
 
 **用户指南（随 v0.1.2 发布）**
-- [x] Studio 班委核对步骤：登录、确认班级身份、布置、从飞书复制名单/提交、核对、处理未交与名单外；数据一次性计算、重复口径、入口 `learn.cloud.quanttide.com`：`src/studio/doc/guide/committee-assignment.md` + 应用内帮助弹窗。
+- [x] Studio 班委核对步骤：登录、确认班级身份、布置、从飞书复制名单/提交、核对、处理未交与名单外；数据一次性计算、重复口径、入口 `studio.learn.cloud.quanttide.com`：`src/studio/doc/guide/committee-assignment.md` + 应用内帮助弹窗。
 - [x] 管理员首次任命班委步骤（qtcloud-auth 账号绑定 learner、任命、任期、POST 结束任期）。
 - [x] 指南落点 Studio `doc/guide/`，应用内帮助对话框给路径；不含凭据。
 

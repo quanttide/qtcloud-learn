@@ -16,7 +16,7 @@ concurrency:
 env:
   OSS_BUCKET: qtcloud-learn-studio
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: learn.cloud.quanttide.com
+  CDN_DOMAIN: studio.learn.cloud.quanttide.com
 
 jobs:
   build-and-deploy:

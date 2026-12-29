@@ -36,11 +36,7 @@ class MembershipApi {
     if (resp.statusCode != 200) {
       throw MembershipApiException('HTTP ${resp.statusCode}', resp.statusCode);
     }
-    final rows = jsonDecode(utf8.decode(resp.bodyBytes)) as List<dynamic>;
-    return rows
-        .whereType<Map<String, dynamic>>()
-        .map(ClassMembership.fromJson)
-        .toList();
+    return _decodeMembershipList(resp);
   }
 
   Future<List<ClassMembership>> fetchClassMemberships(String classId) async {
@@ -53,8 +49,15 @@ class MembershipApi {
     if (resp.statusCode != 200) {
       throw MembershipApiException('HTTP ${resp.statusCode}', resp.statusCode);
     }
-    final rows = jsonDecode(utf8.decode(resp.bodyBytes)) as List<dynamic>;
-    return rows
+    return _decodeMembershipList(resp);
+  }
+
+  // 网关/后端在「无数据」时历史上可能返回字面 null（已在 provider 修复），
+  // 这里统一容错：只接受 List；null/Map/其他类型一律按空名单，绝不让类型转换白屏。
+  List<ClassMembership> _decodeMembershipList(http.Response resp) {
+    final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+    if (decoded is! List) return const <ClassMembership>[];
+    return decoded
         .whereType<Map<String, dynamic>>()
         .map(ClassMembership.fromJson)
         .toList();

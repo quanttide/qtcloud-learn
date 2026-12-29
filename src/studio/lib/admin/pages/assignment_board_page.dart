@@ -135,7 +135,8 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
             '5. 按「未交」催交，人工确认「名单外」和异常姓名（昵称、错别字不会自动匹配）。\n\n'
             '数据只在点核对时发送做一次性计算，不会公开整段名单。\n\n'
             '完整图文指南见仓内：\n'
-            'src/studio/doc/guide/committee-assignment.md',
+            'src/studio/doc/guide/committee-assignment.md\n\n'
+            '线上入口：https://studio.learn.cloud.quanttide.com',
           ),
         ),
         actions: [
