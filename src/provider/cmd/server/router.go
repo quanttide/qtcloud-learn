@@ -31,6 +31,7 @@ func newRouter() *http.ServeMux {
 	membershipStore := store.NewMembershipStore(snap)
 	assignmentStore := store.NewAssignmentStore(snap)
 	submissionStore := store.NewSubmissionStore(snap)
+	exceptionStore := store.NewExceptionStore(snap)
 
 	if persister != nil {
 		enrollmentStore.SetPersister(persister)
@@ -45,7 +46,7 @@ func newRouter() *http.ServeMux {
 	artifacth := handler.NewArtifactHandler(artifactStore, learnerStore, classStore, auth)
 	membershiph := handler.NewMembershipHandler(membershipStore, classStore, learnerStore, auth)
 	assignmenth := handler.NewAssignmentHandler(
-		assignmentStore, submissionStore, classStore, learnerStore, enrollmentStore, membershiph, auth)
+		assignmentStore, submissionStore, exceptionStore, classStore, learnerStore, enrollmentStore, membershiph, auth)
 
 	mux := http.NewServeMux()
 
@@ -70,6 +71,8 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /classes/{id}/assignments", assignmenth.Create)
 	mux.HandleFunc("GET /assignments/{id}", assignmenth.Get)
 	mux.HandleFunc("GET /assignments/{id}/reconcile", assignmenth.Reconcile)
+	mux.HandleFunc("GET /assignments/{id}/exceptions", assignmenth.ListExceptions)
+	mux.HandleFunc("POST /assignments/{id}/exceptions/{learnerId}/handle", assignmenth.HandleException)
 	mux.HandleFunc("GET /assignments/{id}/submissions", assignmenth.ListSubmissions)
 	mux.HandleFunc("POST /assignments/{id}/submissions", assignmenth.CreateSubmission)
 	mux.HandleFunc("PATCH /submissions/{id}/review", assignmenth.ReviewSubmission)

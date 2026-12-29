@@ -371,6 +371,118 @@ func TestIntegration_EnrollmentGateAndRoster(t *testing.T) {
 	}
 }
 
+// TestIntegration_ExceptionHandling 覆盖 v0.1.4-alpha.3：
+// 对账例外（未交、未绑定、名单外）；班委逐条处理并留操作者/时间/结论/备注；
+// 非法结论 400、未知例外 404、匿名 401、学员 403。
+func TestIntegration_ExceptionHandling(t *testing.T) {
+	startIdentityDirectory(t)
+	mux := newRouter()
+	seedClassAndPeople(t, mux)
+
+	// 建一个没有身份账号绑定的学员（UserID 为空）并加入 c1 学籍。
+	if rec := reqJSON(t, mux, http.MethodPost, "/learners", "admin-token",
+		`{"id":"l-unbound","name":"未绑定学员"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("seed unbound learner = %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodPost, "/admin/enrollments", "admin-token",
+		`{"class_id":"c1","learner_id":"l-unbound","username":""}`); rec.Code != http.StatusCreated {
+		t.Fatalf("enroll unbound learner = %d: %s", rec.Code, rec.Body.String())
+	}
+	asgRec := reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments", "admin-token",
+		`{"title":"例外处理作业"}`)
+	if asgRec.Code != http.StatusCreated {
+		t.Fatalf("create assignment = %d: %s", asgRec.Code, asgRec.Body.String())
+	}
+	asgID := mustDecode(t, asgRec)["id"].(string)
+	// 名单外：admin 代不在 c1 学籍的 l-out 提交。
+	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "admin-token",
+		`{"learner_id":"l-out","learner_name":"外班丙","url":"https://x/out"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("outside submit = %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 权限：匿名 401、学员 403、外班 403。
+	if rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/exceptions", "", ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("anon exceptions = %d, want 401", rec.Code)
+	}
+	if rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/exceptions", "student-token", ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("student exceptions = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/exceptions", "outsider-token", ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("outsider exceptions = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+
+	// 班长读到三类例外：l-stu 未交、l-unbound 未绑定、l-out 名单外。
+	rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/exceptions", "monitor-token", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("monitor exceptions = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	var list struct {
+		Exceptions []map[string]any `json:"exceptions"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Exceptions) != 3 {
+		t.Fatalf("exceptions = %s, want 3", rec.Body.String())
+	}
+	kinds := map[string]string{}
+	for _, item := range list.Exceptions {
+		kinds[item["learner_id"].(string)] = item["kind"].(string)
+		if item["status"] != "open" {
+			t.Fatalf("initial exception status = %v, want open: %s", item["status"], rec.Body.String())
+		}
+	}
+	if kinds["l-stu"] != "missing" || kinds["l-unbound"] != "unbound" || kinds["l-out"] != "outside_roster" {
+		t.Fatalf("exception kinds wrong: %s", rec.Body.String())
+	}
+
+	// 班长处理 l-stu：豁免 + 备注，留操作者与时间。
+	rec = reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/exceptions/l-stu/handle", "monitor-token",
+		`{"resolution":"waived","note":"已联系本人"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("handle exception = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	handled := mustDecode(t, rec)
+	if handled["status"] != "handled" || handled["resolution"] != "waived" ||
+		handled["note"] != "已联系本人" || handled["handled_by_name"] != "monitor" ||
+		handled["handled_by"] != "u-monitor" || handled["handled_at"] == "" {
+		t.Fatalf("handled exception wrong: %s", rec.Body.String())
+	}
+	// 再次列出：l-stu 已处理，l-unbound 仍待处理。
+	rec = reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/exceptions", "monitor-token", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("monitor exceptions after handle = %d: %s", rec.Code, rec.Body.String())
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	statusByLearner := map[string]string{}
+	for _, item := range list.Exceptions {
+		statusByLearner[item["learner_id"].(string)] = item["status"].(string)
+	}
+	if statusByLearner["l-stu"] != "handled" || statusByLearner["l-unbound"] != "open" {
+		t.Fatalf("exception statuses after handle wrong: %s", rec.Body.String())
+	}
+
+	// 非法结论 400；未知例外 404；匿名/学员处理 401/403。
+	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/exceptions/l-stu/handle", "monitor-token",
+		`{"resolution":"bogus"}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid resolution = %d, want 400", rec.Code)
+	}
+	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/exceptions/l-nope/handle", "monitor-token",
+		`{"resolution":"confirmed"}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown exception = %d, want 404", rec.Code)
+	}
+	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/exceptions/l-stu/handle", "",
+		`{"resolution":"confirmed"}`); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("anon handle = %d, want 401", rec.Code)
+	}
+	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/exceptions/l-stu/handle", "student-token",
+		`{"resolution":"confirmed"}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("student handle = %d, want 403", rec.Code)
+	}
+}
+
 // TestIntegration_MeEndpointsAlwaysArrays 回归线上白屏：
 // admin-sub 未绑定 Learner 时，/me/memberships 与 /me/submissions 曾返回字面 null，
 // Studio 按 List 解析崩溃。必须返回 []。

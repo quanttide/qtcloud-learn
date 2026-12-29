@@ -14,6 +14,25 @@ import 'package:qtcloud_learn_studio/admin/auth_store.dart';
 import 'package:qtcloud_learn_studio/admin/pages/assignment_board_page.dart';
 
 MockClient _boardClient({int reconcileStatus = 200}) {
+  final exceptions = <Map<String, dynamic>>[
+    {
+      'assignment_id': 'a1',
+      'class_id': 'c1',
+      'learner_id': 'l2',
+      'learner_name': '李四',
+      'kind': 'missing',
+      'status': 'open',
+    },
+    {
+      'assignment_id': 'a1',
+      'class_id': 'c1',
+      'learner_id': 'l4',
+      'learner_name': '赵六',
+      'kind': 'outside_roster',
+      'status': 'open',
+      'latest_url': 'https://x/3',
+    },
+  ];
   return MockClient((request) async {
     final path = request.url.path;
     if (request.method == 'GET' && path.endsWith('/assignments')) {
@@ -80,6 +99,46 @@ MockClient _boardClient({int reconcileStatus = 200}) {
         headers: {'content-type': 'application/json'},
       );
     }
+    if (request.method == 'GET' && path == '/assignments/a1/exceptions') {
+      return http.Response(
+        jsonEncode({'exceptions': exceptions}),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    }
+    if (request.method == 'POST' &&
+        path.startsWith('/assignments/a1/exceptions/') &&
+        path.endsWith('/handle')) {
+      final learnerId = request.url.pathSegments[3];
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      for (final item in exceptions) {
+        if (item['learner_id'] == learnerId) {
+          item['status'] = 'handled';
+          item['resolution'] = body['resolution'];
+          if ((body['note'] ?? '').toString().isNotEmpty) {
+            item['note'] = body['note'];
+          }
+          item['handled_by'] = 'u-monitor';
+          item['handled_by_name'] = 'monitor';
+          item['handled_at'] = '2026-12-29T12:00:00Z';
+          return http.Response(
+            jsonEncode(item),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+      }
+      return http.Response(
+        jsonEncode({
+          'error': {
+            'code': 'exception_not_found',
+            'message': 'exception not found',
+          },
+        }),
+        404,
+        headers: {'content-type': 'application/json'},
+      );
+    }
     return http.Response(
       '{"error":"not found"}',
       404,
@@ -134,10 +193,48 @@ void main() {
     expect(find.text('重复 1'), findsOneWidget);
 
     expect(find.text('张三'), findsOneWidget);
-    expect(find.text('李四'), findsOneWidget);
+    expect(find.text('李四'), findsWidgets);
     expect(find.text('王五'), findsOneWidget);
-    expect(find.text('赵六'), findsOneWidget);
+    expect(find.text('赵六'), findsWidgets);
     expect(find.textContaining('重复 2 次'), findsOneWidget);
+    expect(find.text('例外处理'), findsOneWidget);
+    expect(find.textContaining('待处理'), findsWidgets);
+  });
+
+  testWidgets('班委逐条处理例外：选择结论+备注后保存并显示留痕', (tester) async {
+    _useTallSurface(tester);
+    final auth = AuthStore()..token = 'monitor-token';
+    final api = AssignmentApi(
+      client: _boardClient(),
+      auth: auth,
+      baseUrl: 'http://fake',
+    );
+    await tester.pumpWidget(
+      _wrap(
+        AssignmentBoardPage(
+          api: api,
+          classIds: const ['c1'],
+          initialClassId: 'c1',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '查看核对'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('exception-handle-l2')));
+    await tester.pumpAndSettle();
+    expect(find.text('处理例外 · 李四'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('exception-note')), '已联系本人');
+    await tester.tap(find.byKey(const Key('exception-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('已处理：李四'), findsOneWidget);
+    expect(find.textContaining('已处理：已确认'), findsWidgets);
+    expect(find.textContaining('备注：已联系本人'), findsOneWidget);
+    expect(find.textContaining('操作人：monitor'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '再处理'), findsWidgets);
   });
 
   testWidgets('核对返回 403 时显示错误信息（越权反馈）', (tester) async {

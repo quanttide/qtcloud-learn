@@ -17,6 +17,7 @@ import (
 type AssignmentHandler struct {
 	Assignments *store.AssignmentStore
 	Submissions *store.SubmissionStore
+	Exceptions  *store.ExceptionStore
 	Classes     *store.ClassStore
 	Learners    *store.LearnerStore
 	Enrollments *store.EnrollmentStore
@@ -25,11 +26,11 @@ type AssignmentHandler struct {
 }
 
 func NewAssignmentHandler(a *store.AssignmentStore, s *store.SubmissionStore,
-	c *store.ClassStore, l *store.LearnerStore, e *store.EnrollmentStore,
-	m *MembershipHandler, auth *identity.Client) *AssignmentHandler {
+	e *store.ExceptionStore, c *store.ClassStore, l *store.LearnerStore,
+	en *store.EnrollmentStore, m *MembershipHandler, auth *identity.Client) *AssignmentHandler {
 	return &AssignmentHandler{
-		Assignments: a, Submissions: s, Classes: c, Learners: l,
-		Enrollments: e, Membership: m, Auth: auth,
+		Assignments: a, Submissions: s, Exceptions: e, Classes: c, Learners: l,
+		Enrollments: en, Membership: m, Auth: auth,
 	}
 }
 
@@ -358,6 +359,166 @@ func (h *AssignmentHandler) nativeReconcile(a *domain.Assignment) domain.Reconci
 	}
 	summary.Rows = rows
 	return summary
+}
+
+// exceptionView 是对账后需要班委处理的例外（未交/未绑定/名单外）及处理状态。
+type exceptionView struct {
+	AssignmentID  string `json:"assignment_id"`
+	ClassID       string `json:"class_id"`
+	LearnerID     string `json:"learner_id"`
+	LearnerName   string `json:"learner_name,omitempty"`
+	Kind          string `json:"kind"`
+	Status        string `json:"status"`
+	Resolution    string `json:"resolution,omitempty"`
+	Note          string `json:"note,omitempty"`
+	HandledBy     string `json:"handled_by,omitempty"`
+	HandledByName string `json:"handled_by_name,omitempty"`
+	HandledAt     string `json:"handled_at,omitempty"`
+	LatestURL     string `json:"latest_url,omitempty"`
+}
+
+type exceptionListResponse struct {
+	Exceptions []exceptionView `json:"exceptions"`
+}
+
+type handleExceptionRequest struct {
+	Resolution string `json:"resolution"`
+	Note       string `json:"note"`
+}
+
+// ListExceptions GET /assignments/{id}/exceptions：
+// 列出该作业当前未交/未绑定/名单外例外及处理状态。匿名 401，
+// 非本班 submission:review 403，作业不存在 404。
+func (h *AssignmentHandler) ListExceptions(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticate(w, r, h.Auth)
+	if !ok {
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	a, exists := h.Assignments.Get(id)
+	if !exists {
+		writeError(w, http.StatusNotFound, codeAssignmentNotFound, "assignment not found")
+		return
+	}
+	if !h.authorizeForClass(w, r, user, a.ClassID, domain.ActionSubmissionReview) {
+		return
+	}
+	writeJSON(w, http.StatusOK, exceptionListResponse{Exceptions: h.exceptionsFor(a)})
+}
+
+// HandleException POST /assignments/{id}/exceptions/{learnerId}/handle：
+// 班委逐条处理例外并留痕（操作者、时间、结论、备注）。可重复处理，记录追加保存。
+func (h *AssignmentHandler) HandleException(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticate(w, r, h.Auth)
+	if !ok {
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	a, exists := h.Assignments.Get(id)
+	if !exists {
+		writeError(w, http.StatusNotFound, codeAssignmentNotFound, "assignment not found")
+		return
+	}
+	if !h.authorizeForClass(w, r, user, a.ClassID, domain.ActionSubmissionReview) {
+		return
+	}
+	learnerID := strings.TrimSpace(r.PathValue("learnerId"))
+	if learnerID == "" {
+		writeError(w, http.StatusBadRequest, codeLearnerIDRequired, "learner_id required")
+		return
+	}
+	var req handleExceptionRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
+		return
+	}
+	resolution := strings.ToLower(strings.TrimSpace(req.Resolution))
+	switch resolution {
+	case domain.ExceptionResolutionConfirmed, domain.ExceptionResolutionWaived, domain.ExceptionResolutionNoted:
+	default:
+		writeError(w, http.StatusBadRequest, codeInvalidExceptionResolution, "invalid resolution")
+		return
+	}
+	targets := h.exceptionsFor(a)
+	var target *exceptionView
+	for i := range targets {
+		if targets[i].LearnerID == learnerID {
+			target = &targets[i]
+			break
+		}
+	}
+	if target == nil {
+		writeError(w, http.StatusNotFound, codeExceptionNotFound, "exception not found")
+		return
+	}
+	rec, err := h.Exceptions.Create(&domain.ExceptionRecord{
+		AssignmentID:  a.ID,
+		ClassID:       a.ClassID,
+		LearnerID:     learnerID,
+		LearnerName:   target.LearnerName,
+		Kind:          target.Kind,
+		Resolution:    resolution,
+		Note:          strings.TrimSpace(req.Note),
+		HandledBy:     user.Sub,
+		HandledByName: user.Username,
+		HandledAt:     time.Now().UTC().Format(time.RFC3339),
+	})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, codeExceptionNotSaved, "exception not saved")
+		return
+	}
+	updated := *target
+	updated.Status = domain.ExceptionStatusHandled
+	updated.Resolution = rec.Resolution
+	updated.Note = rec.Note
+	updated.HandledBy = rec.HandledBy
+	updated.HandledByName = rec.HandledByName
+	updated.HandledAt = rec.HandledAt
+	writeJSON(w, http.StatusOK, updated)
+}
+
+// exceptionsFor 从原生对账结果和已保存处理记录合成当前例外列表：
+// 未交（含未绑定账号）与名单外为非已交行；同一例外取最新处理记录。
+func (h *AssignmentHandler) exceptionsFor(a *domain.Assignment) []exceptionView {
+	summary := h.nativeReconcile(a)
+	latest := map[string]*domain.ExceptionRecord{}
+	for _, rec := range h.Exceptions.ListByAssignment(a.ID) {
+		cur := latest[rec.LearnerID]
+		if cur == nil || rec.HandledAt >= cur.HandledAt {
+			latest[rec.LearnerID] = rec
+		}
+	}
+	views := make([]exceptionView, 0, len(summary.Rows))
+	for _, row := range summary.Rows {
+		if row.Status == "submitted" {
+			continue
+		}
+		kind := domain.ExceptionKindMissing
+		if row.Status == "outside_roster" {
+			kind = domain.ExceptionKindOutsideRoster
+		} else if learner, found := h.Learners.Get(row.LearnerID); !found || strings.TrimSpace(learner.UserID) == "" {
+			kind = domain.ExceptionKindUnbound
+		}
+		item := exceptionView{
+			AssignmentID: a.ID,
+			ClassID:      a.ClassID,
+			LearnerID:    row.LearnerID,
+			LearnerName:  row.Name,
+			Kind:         kind,
+			Status:       domain.ExceptionStatusOpen,
+			LatestURL:    row.LatestURL,
+		}
+		if rec, found := latest[row.LearnerID]; found {
+			item.Status = domain.ExceptionStatusHandled
+			item.Resolution = rec.Resolution
+			item.Note = rec.Note
+			item.HandledBy = rec.HandledBy
+			item.HandledByName = rec.HandledByName
+			item.HandledAt = rec.HandledAt
+		}
+		views = append(views, item)
+	}
+	return views
 }
 
 // MySubmissions GET /me/submissions：当前学员查看自己的提交（可带 class_id）。

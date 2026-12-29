@@ -73,11 +73,14 @@ const (
 	codeInvalidContentKind = "invalid_content_kind"
 	codeInvalidEntryPath   = "invalid_entry_path"
 
-	codeAssignmentNotFound      = "assignment_not_found"
-	codeAssignmentAlreadyExists = "assignment_already_exists"
-	codeAssignmentNotSaved      = "assignment_not_saved"
-	codeSubmissionNotFound      = "submission_not_found"
-	codeInvalidReviewState      = "invalid_review_state"
+	codeAssignmentNotFound         = "assignment_not_found"
+	codeAssignmentAlreadyExists    = "assignment_already_exists"
+	codeAssignmentNotSaved         = "assignment_not_saved"
+	codeSubmissionNotFound         = "submission_not_found"
+	codeInvalidReviewState         = "invalid_review_state"
+	codeInvalidExceptionResolution = "invalid_exception_resolution"
+	codeExceptionNotFound          = "exception_not_found"
+	codeExceptionNotSaved          = "exception_not_saved"
 )
 
 // validationCodes 把 crud 校验文案映射到稳定错误码；未登记文案落到 invalid_request。

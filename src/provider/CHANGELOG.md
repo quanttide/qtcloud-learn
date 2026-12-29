@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.1.4-alpha.3] - 2026-12-29（预发布）
+
+### Added（例外处理与留痕）
+
+- 新增例外留痕模型 `ExceptionRecord` 与 `ExceptionStore`（快照集合，追加保存，可按作业查询、按处理时间排序）；记录操作者 `handled_by` / `handled_by_name`、时间 `handled_at`、结论 `resolution`、备注 `note`。
+- 新增 `GET /assignments/{id}/exceptions`：按原生对账结果列出未交（`missing`）、未绑定账号（`unbound`）、名单外（`outside_roster`）三类例外及处理状态；匿名 401，非本班 `submission:review` 403。
+- 新增 `POST /assignments/{id}/exceptions/{learnerId}/handle`：班委逐条处理（`confirmed` / `waived` / `noted` + 可选备注），追加留痕记录，列表取最新处理；非法结论 400、未知例外 404、未授权 401/403。
+- 集成测试 `TestIntegration_ExceptionHandling` 覆盖三类例外、处理留痕与状态刷新、非法/未知/越权/匿名。
+- `docs/api-references/provider.md` 增加例外列表与处理契约。
+- 闸门：`gofmt -l .` 干净、`go vet ./...`、`go test ./... -count=1` 全绿。
+
 ## [0.1.4-alpha.2] - 2026-12-29（预发布）
 
 ### Added / Changed（学籍对账，去粘贴）

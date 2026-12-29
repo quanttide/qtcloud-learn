@@ -33,6 +33,7 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
   String? _error;
   ReconcileSummary? _summary;
   String? _summaryTitle;
+  List<ReconcileException> _exceptions = const [];
   String? _reconcilingId;
   List<Assignment> _assignments = const [];
   bool _loadingAssignments = false;
@@ -67,6 +68,7 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
       _classId = id;
       _summary = null;
       _summaryTitle = null;
+      _exceptions = const [];
       _error = null;
     });
     _loadAssignments();
@@ -98,10 +100,12 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
     });
     try {
       final s = await widget.api.reconcile(assignment.id);
+      final exceptions = await widget.api.listExceptions(assignment.id);
       if (mounted) {
         setState(() {
           _summary = s;
           _summaryTitle = assignment.title;
+          _exceptions = exceptions;
         });
       }
     } catch (e) {
@@ -109,11 +113,36 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
         setState(() {
           _summary = null;
           _summaryTitle = null;
+          _exceptions = const [];
           _error = '$e';
         });
       }
     } finally {
       if (mounted) setState(() => _reconcilingId = null);
+    }
+  }
+
+  Future<void> _handleException(ReconcileException item) async {
+    final action = await showDialog<_ExceptionAction>(
+      context: context,
+      builder: (_) => _ExceptionDialog(item: item),
+    );
+    if (action == null || !mounted) return;
+    try {
+      await widget.api.handleException(
+        assignmentId: item.assignmentId,
+        learnerId: item.learnerId,
+        resolution: action.resolution,
+        note: action.note,
+      );
+      final exceptions = await widget.api.listExceptions(item.assignmentId);
+      if (!mounted) return;
+      setState(() => _exceptions = exceptions);
+      _snack(
+        '已处理：${item.learnerName.isEmpty ? item.learnerId : item.learnerName}',
+      );
+    } catch (e) {
+      if (mounted) _snack('处理失败：$e');
     }
   }
 
@@ -132,7 +161,8 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
             '1. 确认顶部班级选对。\n'
             '2. 在本班作业列表里点要核对的作业「查看核对」。\n'
             '3. 系统按本班学籍名单与本人账号提交记录算出已交 / 未交 / 名单外，不需要粘贴名单或提交记录。\n'
-            '4. 同一人多次提交只按最新计；按未交催交，人工确认名单外。\n\n'
+            '4. 同一人多次提交只按最新计；在「例外处理」区逐条选择结论、填备注并保存（会留操作者与时间）。\n'
+            '5. 按未交催交，人工确认名单外。\n\n'
             '完整图文指南见仓内：\n'
             'src/studio/doc/guide/committee-assignment.md\n\n'
             '线上入口：https://studio.learn.cloud.quanttide.com',
@@ -202,6 +232,13 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
             ),
             const SizedBox(height: 8),
             _SummaryView(summary: _summary!),
+            const SizedBox(height: 20),
+            Text('例外处理', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            if (_exceptions.isEmpty)
+              const Text('本作业没有需要处理的例外')
+            else
+              for (final item in _exceptions) _exceptionTile(item),
           ],
           const SizedBox(height: 24),
         ],
@@ -239,6 +276,33 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _exceptionTile(ReconcileException item) {
+    final handled = item.isHandled;
+    final details = [
+      item.kindLabel,
+      if (handled) '已处理：${item.resolutionLabel}' else '待处理',
+      if (item.note.isNotEmpty) '备注：${item.note}',
+      if (handled) '操作人：${item.handlerLabel}',
+      if (handled) '时间：${item.handledAt}',
+      if (item.latestUrl.isNotEmpty) '最近提交：${item.latestUrl}',
+    ];
+    return ListTile(
+      key: Key('exception-${item.learnerId}'),
+      dense: true,
+      leading: Icon(
+        handled ? Icons.task_alt : Icons.error_outline,
+        color: handled ? Colors.green : Colors.orange,
+      ),
+      title: Text(item.learnerName.isEmpty ? item.learnerId : item.learnerName),
+      subtitle: Text(details.join('　')),
+      trailing: OutlinedButton(
+        key: Key('exception-handle-${item.learnerId}'),
+        onPressed: () => _handleException(item),
+        child: Text(handled ? '再处理' : '处理'),
       ),
     );
   }
@@ -327,6 +391,88 @@ class _StatChip extends StatelessWidget {
       ),
       backgroundColor: color,
       visualDensity: VisualDensity.compact,
+    );
+  }
+}
+
+class _ExceptionAction {
+  const _ExceptionAction(this.resolution, this.note);
+  final String resolution;
+  final String note;
+}
+
+class _ExceptionDialog extends StatefulWidget {
+  const _ExceptionDialog({required this.item});
+  final ReconcileException item;
+
+  @override
+  State<_ExceptionDialog> createState() => _ExceptionDialogState();
+}
+
+class _ExceptionDialogState extends State<_ExceptionDialog> {
+  String _resolution = 'confirmed';
+  final _noteCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final name = item.learnerName.isEmpty ? item.learnerId : item.learnerName;
+    return AlertDialog(
+      title: Text('处理例外 · $name'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('类型：${item.kindLabel}'),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              key: const Key('exception-resolution'),
+              initialValue: _resolution,
+              decoration: const InputDecoration(
+                labelText: '处理结论',
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'confirmed', child: Text('已确认')),
+                DropdownMenuItem(value: 'waived', child: Text('豁免')),
+                DropdownMenuItem(value: 'noted', child: Text('仅备注')),
+              ],
+              onChanged: (v) {
+                if (v != null) setState(() => _resolution = v);
+              },
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('exception-note'),
+              controller: _noteCtrl,
+              decoration: const InputDecoration(
+                labelText: '处理备注（可选）',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const Key('exception-save'),
+          onPressed: () => Navigator.of(
+            context,
+          ).pop(_ExceptionAction(_resolution, _noteCtrl.text.trim())),
+          child: const Text('保存处理'),
+        ),
+      ],
     );
   }
 }

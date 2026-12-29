@@ -64,6 +64,71 @@ class SubmissionRecord {
   );
 }
 
+/// 对账后需要班委处理的例外（未交/未绑定/名单外）及处理留痕。
+class ReconcileException {
+  const ReconcileException({
+    required this.assignmentId,
+    required this.classId,
+    required this.learnerId,
+    this.learnerName = '',
+    this.kind = 'missing',
+    this.status = 'open',
+    this.resolution = '',
+    this.note = '',
+    this.handledBy = '',
+    this.handledByName = '',
+    this.handledAt = '',
+    this.latestUrl = '',
+  });
+
+  final String assignmentId;
+  final String classId;
+  final String learnerId;
+  final String learnerName;
+  final String kind; // missing / unbound / outside_roster
+  final String status; // open / handled
+  final String resolution; // confirmed / waived / noted
+  final String note;
+  final String handledBy;
+  final String handledByName;
+  final String handledAt;
+  final String latestUrl;
+
+  bool get isHandled => status == 'handled';
+
+  String get kindLabel => switch (kind) {
+    'unbound' => '未绑定账号',
+    'outside_roster' => '名单外',
+    _ => '未交',
+  };
+
+  String get resolutionLabel => switch (resolution) {
+    'confirmed' => '已确认',
+    'waived' => '豁免',
+    'noted' => '备注',
+    _ => resolution,
+  };
+
+  String get handlerLabel =>
+      handledByName.isNotEmpty ? handledByName : handledBy;
+
+  factory ReconcileException.fromJson(Map<String, dynamic> j) =>
+      ReconcileException(
+        assignmentId: (j['assignment_id'] ?? '').toString(),
+        classId: (j['class_id'] ?? '').toString(),
+        learnerId: (j['learner_id'] ?? '').toString(),
+        learnerName: (j['learner_name'] ?? '').toString(),
+        kind: (j['kind'] ?? 'missing').toString(),
+        status: (j['status'] ?? 'open').toString(),
+        resolution: (j['resolution'] ?? '').toString(),
+        note: (j['note'] ?? '').toString(),
+        handledBy: (j['handled_by'] ?? '').toString(),
+        handledByName: (j['handled_by_name'] ?? '').toString(),
+        handledAt: (j['handled_at'] ?? '').toString(),
+        latestUrl: (j['latest_url'] ?? '').toString(),
+      );
+}
+
 class ReconcileRow {
   const ReconcileRow({
     required this.name,

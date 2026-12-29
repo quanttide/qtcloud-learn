@@ -88,6 +88,55 @@ class AssignmentApi {
     );
   }
 
+  Future<List<ReconcileException>> listExceptions(String assignmentId) async {
+    final resp = await _client
+        .get(
+          Uri.parse('$baseUrl/assignments/$assignmentId/exceptions'),
+          headers: _headers,
+        )
+        .timeout(const Duration(seconds: 20));
+    if (resp.statusCode != 200) {
+      throw AssignmentApiException(_error(resp), resp.statusCode);
+    }
+    final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+    final rows = decoded is Map<String, dynamic>
+        ? decoded['exceptions']
+        : decoded;
+    if (rows is! List) return const [];
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(ReconcileException.fromJson)
+        .toList();
+  }
+
+  /// 处理一条例外并留痕；可重复处理，记录追加保存。
+  Future<ReconcileException> handleException({
+    required String assignmentId,
+    required String learnerId,
+    required String resolution,
+    String note = '',
+  }) async {
+    final resp = await _client
+        .post(
+          Uri.parse(
+            '$baseUrl/assignments/$assignmentId/exceptions/'
+            '${Uri.encodeComponent(learnerId)}/handle',
+          ),
+          headers: _headers,
+          body: jsonEncode({
+            'resolution': resolution,
+            if (note.isNotEmpty) 'note': note,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+    if (resp.statusCode != 200) {
+      throw AssignmentApiException(_error(resp), resp.statusCode);
+    }
+    return ReconcileException.fromJson(
+      jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>,
+    );
+  }
+
   String _error(http.Response resp) {
     try {
       final body =

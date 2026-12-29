@@ -199,6 +199,8 @@
 - 学员提交：`POST /assignments/{id}/submissions` 必须已登录且该学员在本班学籍名单内；服务端按登录 token 的 `sub → Learner` 确定提交人，忽略/拒绝请求体中的 `learner_id` 与自填姓名（不允许自填学号）；未入班 403，匿名 401。班委 `submission:review` 的代登记能力保留。
 - 学籍对账：`GET /assignments/{id}/reconcile` 按本班学籍名单（Enrollment）+ 本作业提交记录计算，返回 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`；只读，不接收请求体的 `roster`/`submissions`。匿名 401，非本班 `submission:review` 403，作业不存在 404；同一学员多次提交按最新计并标 `duplicate`。
 - 学籍是名单唯一权威：对账/名单展示以 `Enrollment` 为准，不接收粘贴名单。旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile` 已于 v0.1.4-alpha.2 下线（404）。
+- 例外列表：`GET /assignments/{id}/exceptions` 返回该作业非已交行（`kind`: `missing` 未交 / `unbound` 未绑定账号 / `outside_roster` 名单外）及处理状态（`status`: `open` / `handled`）、`resolution`、`note`、`handled_by`、`handled_by_name`、`handled_at`、`latest_url`；匿名 401，非本班 `submission:review` 403。
+- 例外处理：`POST /assignments/{id}/exceptions/{learnerId}/handle`，请求体 `resolution`（`confirmed` 已确认 / `waived` 豁免 / `noted` 仅备注）与可选 `note`；服务端写入操作者身份与时间并追加留痕记录（同一例外可重复处理，列表取最新）；非法结论 400，未知例外 404。v0.1.4-alpha.3 起。
 
 ## 课时完成度
 
