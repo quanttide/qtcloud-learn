@@ -121,6 +121,30 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  void _showHelp(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('作业核对怎么用'),
+        content: const SingleChildScrollView(
+          child: Text(
+            '1. 确认顶部班级选对。\n'
+            '2. 在「班级名单」框粘贴名单（每行一个名字，可直接粘飞书整列）。\n'
+            '3. 在「提交记录」框粘贴姓名+链接（可含时间）；同一人交多次只按最新计。\n'
+            '4. 点「开始核对」，查看已交 / 未交 / 名单外 / 重复。\n'
+            '5. 按「未交」催交，人工确认「名单外」和异常姓名（昵称、错别字不会自动匹配）。\n\n'
+            '数据只在点核对时发送做一次性计算，不会公开整段名单。\n\n'
+            '完整图文指南见仓内：\n'
+            'src/studio/doc/guide/committee-assignment.md',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('知道了')),
+        ],
+      ),
+    );
+  }
+
   Future<void> _pasteInto(TextEditingController c) async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (data?.text != null) {
@@ -132,8 +156,18 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('作业核对')),
+      appBar: AppBar(
+        title: const Text('作业核对'),
+        actions: [
+          IconButton(
+            tooltip: '使用帮助',
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => _showHelp(context),
+          ),
+        ],
+      ),
       body: ListView(
+        key: const Key('assignment-board-list'),
         padding: const EdgeInsets.all(16),
         children: [
           Row(

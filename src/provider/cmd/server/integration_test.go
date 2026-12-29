@@ -1,0 +1,292 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/quanttide/qtcloud-learn-provider/internal/handler"
+	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+)
+
+// startIdentityDirectory 启动按 Bearer token 返回不同身份的 userinfo fake：
+//
+//	admin-token    -> 平台 admin
+//	monitor-token  -> sub=u-monitor（绑定 learner l-mon，班长）
+//	student-token  -> sub=u-student（绑定 learner l-stu，普通学员）
+//	outsider-token -> sub=u-outsider（绑定 learner l-out，另一班学员）
+func startIdentityDirectory(t *testing.T) {
+	t.Helper()
+	dir := map[string]identity.User{
+		"admin-token":    {Sub: "admin-sub", Username: "admin", Role: "admin"},
+		"monitor-token":  {Sub: "u-monitor", Username: "monitor", Role: "user"},
+		"student-token":  {Sub: "u-student", Username: "student", Role: "user"},
+		"outsider-token": {Sub: "u-outsider", Username: "outsider", Role: "user"},
+	}
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/qtcloud-auth/userinfo" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		authz := strings.TrimSpace(r.Header.Get("Authorization"))
+		token := strings.TrimPrefix(authz, "Bearer ")
+		user, ok := dir[token]
+		if !ok {
+			w.WriteHeader(http.StatusUnauthorized)
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"code": "unauthorized"}})
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(user)
+	}))
+	t.Cleanup(up.Close)
+	t.Setenv("QTCLOUD_LEARN_API_BASE_URL", up.URL)
+}
+
+func reqJSON(t *testing.T, mux http.Handler, method, path, token, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	var reader *strings.Reader
+	if body != "" {
+		reader = strings.NewReader(body)
+	} else {
+		reader = strings.NewReader("")
+	}
+	req := httptest.NewRequest(method, path, reader)
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	return rec
+}
+
+func mustDecode(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &m); err != nil {
+		t.Fatalf("decode status=%d: %v (body=%s)", rec.Code, err, rec.Body.String())
+	}
+	return m
+}
+
+// seedClassAndPeople 建班 c1、三个 learner（绑定 user），并由 admin 任命班长。
+func seedClassAndPeople(t *testing.T, mux http.Handler) {
+	t.Helper()
+	if rec := reqJSON(t, mux, http.MethodPost, "/classes", "admin-token",
+		`{"id":"c1","course":"production-internship","name":"生产实习班","status":"running"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("create class: %d %s", rec.Code, rec.Body.String())
+	}
+	learners := `[
+		{"id":"l-mon","user_id":"u-monitor","name":"班长甲"},
+		{"id":"l-stu","user_id":"u-student","name":"学员乙"},
+		{"id":"l-out","user_id":"u-outsider","name":"外班丙"}
+	]`
+	var rows []map[string]string
+	if err := json.Unmarshal([]byte(learners), &rows); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range rows {
+		b, _ := json.Marshal(l)
+		if rec := reqJSON(t, mux, http.MethodPost, "/learners", "admin-token", string(b)); rec.Code != http.StatusCreated {
+			t.Fatalf("create learner %s: %d %s", l["id"], rec.Code, rec.Body.String())
+		}
+	}
+	// 任命班长（study/monitor 含 assignment:manage + submission:review）。
+	if rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/memberships", "admin-token",
+		`{"learner_id":"l-mon","role":"monitor","status":"active"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("appoint monitor: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+// TestIntegration_CommitteeAssignmentLifecycle 班委视角完整业务闭环：
+// 任命→布置→学员提交→核对→POST 别名评审，且 POST 别名与 PATCH 等价。
+func TestIntegration_CommitteeAssignmentLifecycle(t *testing.T) {
+	startIdentityDirectory(t)
+	mux := newRouter()
+	seedClassAndPeople(t, mux)
+
+	// 班长布置作业。
+	rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments", "monitor-token",
+		`{"title":"第1周 · Issue","due_at":"2026-12-31"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("monitor create assignment = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+	asgID := mustDecode(t, rec)["id"].(string)
+
+	// 学员本人提交（body 里伪造 learner_id 也必须被忽略，强制绑定本人 l-stu）。
+	rec = reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "student-token",
+		`{"learner_id":"l-mon","learner_name":"伪造","url":"https://x/me"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("student self submit = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+	sub := mustDecode(t, rec)
+	subID := sub["id"].(string)
+	if sub["learner_id"] != "l-stu" {
+		t.Fatalf("self submission learner_id = %v, want l-stu（body 伪造必须被忽略）", sub["learner_id"])
+	}
+
+	// 班长核对：名单 3 人，仅 l-stu 已交；另含 1 名单外 + 1 重复。
+	reconcile := `{"roster":[
+		{"learner_id":"l-mon","name":"班长甲"},
+		{"learner_id":"l-stu","name":"学员乙"},
+		{"learner_id":"l-out","name":"外班丙"}],
+		"submissions":[
+		{"name":"学员乙","url":"https://x/me"},
+		{"name":"学员乙","url":"https://x/me-v2"},
+		{"name":"名单外","url":"https://x/out"}]}`
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments/reconcile", "monitor-token", reconcile)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("monitor reconcile = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	sum := mustDecode(t, rec)
+	if sum["submitted"].(float64) != 1 || sum["missing"].(float64) != 2 ||
+		sum["outside_roster"].(float64) != 1 || sum["duplicate_names"].(float64) != 1 {
+		t.Fatalf("reconcile summary wrong: %s", rec.Body.String())
+	}
+
+	// 班长用 POST 别名评审通过（FC 不支持 PATCH，这是生产实际路径）。
+	rec = reqJSON(t, mux, http.MethodPost, "/submissions/"+subID+"/review", "monitor-token",
+		`{"review_state":"approved","review_note":"齐全"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST review alias = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	if got := mustDecode(t, rec)["review_state"]; got != "approved" {
+		t.Fatalf("review_state = %v, want approved", got)
+	}
+
+	// 原 PATCH 路由仍可用（本地/网关），与别名行为一致：改为需修改。
+	rec = reqJSON(t, mux, http.MethodPatch, "/submissions/"+subID+"/review", "monitor-token",
+		`{"review_state":"changes_requested"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PATCH review = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	if got := mustDecode(t, rec)["review_state"]; got != "changes_requested" {
+		t.Fatalf("PATCH review_state = %v, want changes_requested", got)
+	}
+
+	// 班长可列提交；学员本人 /me/submissions 只看到自己的 1 条。
+	if rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/submissions", "monitor-token", ""); rec.Code != http.StatusOK {
+		t.Fatalf("monitor list submissions = %d: %s", rec.Code, rec.Body.String())
+	}
+	rec = reqJSON(t, mux, http.MethodGet, "/me/submissions", "student-token", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("student /me/submissions = %d: %s", rec.Code, rec.Body.String())
+	}
+	var mine []map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &mine); err != nil || len(mine) != 1 {
+		t.Fatalf("student own submissions = %s err=%v, want 1", rec.Body.String(), err)
+	}
+}
+
+// TestIntegration_AuthorizationMatrix 覆盖匿名/跨班/非班委/任期失效/任命越权。
+func TestIntegration_AuthorizationMatrix(t *testing.T) {
+	startIdentityDirectory(t)
+	mux := newRouter()
+	seedClassAndPeople(t, mux)
+
+	// 未登录：写作业、核对、评审、任命、成员列表均 401（不是 404，路由已注册）。
+	for _, tc := range []struct{ method, path, body string }{
+		{http.MethodPost, "/classes/c1/assignments", `{"title":"x"}`},
+		{http.MethodPost, "/classes/c1/assignments/reconcile", `{}`},
+		{http.MethodPost, "/submissions/s1/review", `{"review_state":"approved"}`},
+		{http.MethodPost, "/classes/c1/memberships", `{"learner_id":"l-stu","role":"monitor"}`},
+		{http.MethodGet, "/classes/c1/memberships", ""},
+	} {
+		rec := reqJSON(t, mux, tc.method, tc.path, "", tc.body)
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("anon %s %s = %d, want 401", tc.method, tc.path, rec.Code)
+		}
+	}
+
+	// 普通学员不能布置/核对/评审/列名单。评审需要真实提交 id（先取资源定位班级，再做班级授权）。
+	asgRec := reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments", "admin-token", `{"title":"鉴权用作业"}`)
+	if asgRec.Code != http.StatusCreated {
+		t.Fatalf("seed assignment = %d %s", asgRec.Code, asgRec.Body.String())
+	}
+	authAsgID := mustDecode(t, asgRec)["id"].(string)
+	subRec := reqJSON(t, mux, http.MethodPost, "/assignments/"+authAsgID+"/submissions", "student-token",
+		`{"url":"https://x/auth"}`)
+	if subRec.Code != http.StatusCreated {
+		t.Fatalf("seed submission = %d %s", subRec.Code, subRec.Body.String())
+	}
+	authSubID := mustDecode(t, subRec)["id"].(string)
+	for _, tc := range []struct{ method, path, body string }{
+		{http.MethodPost, "/classes/c1/assignments", `{"title":"x"}`},
+		{http.MethodPost, "/classes/c1/assignments/reconcile", `{}`},
+		{http.MethodPost, "/submissions/" + authSubID + "/review", `{"review_state":"approved"}`},
+		{http.MethodGet, "/classes/c1/memberships", ""},
+	} {
+		rec := reqJSON(t, mux, tc.method, tc.path, "student-token", tc.body)
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("student %s %s = %d, want 403: %s", tc.method, tc.path, rec.Code, rec.Body.String())
+		}
+	}
+
+	// 外班学员（已绑定 learner 但非 c1 成员）核对 c1 -> 403。
+	rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments/reconcile", "outsider-token", `{}`)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("outsider reconcile = %d, want 403", rec.Code)
+	}
+
+	// 班委不能任命他人（仅平台 admin）。
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c1/memberships", "monitor-token",
+		`{"learner_id":"l-stu","role":"monitor","status":"active"}`)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("monitor appoint = %d, want 403", rec.Code)
+	}
+
+	// admin 用 POST 别名结束班长任期。
+	var mid string
+	rec = reqJSON(t, mux, http.MethodGet, "/classes/c1/memberships", "admin-token", "")
+	var members []map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &members); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range members {
+		if m["learner_id"] == "l-mon" {
+			mid = m["id"].(string)
+		}
+	}
+	if mid == "" {
+		t.Fatalf("monitor membership id missing: %s", rec.Body.String())
+	}
+	rec = reqJSON(t, mux, http.MethodPost, "/memberships/"+mid+"/update", "admin-token",
+		`{"status":"ended"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST membership update = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+
+	// 任期结束后，原班长再布置作业 -> 403（授权随任期即时失效）。
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments", "monitor-token",
+		`{"title":"换届后越权"}`)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("ended monitor create assignment = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+}
+
+// TestIntegration_CORSWriteMethods 预检必须放行写方法与授权头（浏览器班委工作台依赖）。
+func TestIntegration_CORSWriteMethods(t *testing.T) {
+	// CORS 中间件在 main.go 于 newRouter() 外层包裹，测试须同样包裹才反映真实行为。
+	h := handler.CORS(newRouter())
+	req := httptest.NewRequest(http.MethodOptions, "/classes/c1/assignments", nil)
+	req.Header.Set("Origin", "https://learn.cloud.quanttide.com")
+	req.Header.Set("Access-Control-Request-Method", "POST")
+	req.Header.Set("Access-Control-Request-Headers", "content-type,authorization")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent && rec.Code != http.StatusOK {
+		t.Fatalf("preflight = %d", rec.Code)
+	}
+	allowMethods := rec.Header().Get("Access-Control-Allow-Methods")
+	for _, m := range []string{http.MethodGet, http.MethodPost, http.MethodPatch, http.MethodDelete} {
+		if !strings.Contains(allowMethods, m) {
+			t.Errorf("Allow-Methods %q missing %s", allowMethods, m)
+		}
+	}
+	if h := rec.Header().Get("Access-Control-Allow-Headers"); !strings.Contains(strings.ToLower(h), "authorization") {
+		t.Errorf("Allow-Headers %q missing authorization", h)
+	}
+}

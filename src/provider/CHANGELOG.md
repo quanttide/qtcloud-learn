@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.1.2-beta.3] - 2026-12-29
+
+### Added（集成测试作为正式 v0.1.2 客观验收）
+
+- 新增 `cmd/server/integration_test.go`：多身份 userinfo fake（admin/班长/学员/外班学员）。
+  - `TestIntegration_CommitteeAssignmentLifecycle`：建班→任命班委→班长布置→学员本人提交（伪造 learner_id 被强制覆盖）→reconcile 四分类（含重复计数）→**POST 别名评审**→原 PATCH 评审等价→本人提交列表，全链路。
+  - `TestIntegration_AuthorizationMatrix`：匿名写 401、普通学员/外班班委 403、班委不能任命、POST 别名结束任期后权限即时失效。
+  - `TestIntegration_CORSWriteMethods`：真实 `handler.CORS(newRouter())` 包裹下预检放行 GET/POST/PATCH/DELETE 与 Authorization 头。
+- 全量 `gofmt -l` 干净、`go vet ./...`、`go test ./... -count=1` 通过。
+
 ## [0.1.2-beta.2] - 2026-12-29
 
 ### Fixed

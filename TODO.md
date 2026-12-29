@@ -102,7 +102,28 @@ cli(Rust, 只读/运维) ─────────────────┘ 
 **studio**
 - [ ] 作业列表/布置表单；提交录入与粘贴；核对结果四列视图（未交/已交/重复/名单外）+ 人工改判留痕。
 - [ ] 评审状态与公示视图；issue/PR 引用登记/外链；操作审计。
-- [ ] 用主试班脱敏脏数据做核对验收；窄屏/平板走查；widget 测试覆盖归一/重复/空态。
+- [x] 粘贴解析与核对结果展示（`roster_parse` + `AssignmentBoardPage`，beta.1 已上线）；窄屏/平板走查。
+
+### T2.5 正式 v0.1.2 验收收口（2026-12-29 用户定：测试客观验收 + 用户指南）
+
+**集成测试（provider，`go test` + `httptest` 全路由）**
+- [x] 完整业务闭环：建班→任命班委→班委布置作业→学员提交→reconcile 四分类→POST review 评审→（公示只读投影）全链路 200/201。
+- [x] 鉴权矩阵：匿名写 401、跨班班委 403、非班委学员写 403、ended/revoked 任期失效、学员只能写本人提交。
+- [x] FC 兼容契约：POST 动作别名（membership update、submission review）与原 PATCH 行为一致；CORS 预检放行 GET/POST/PATCH/DELETE。
+- [x] 脏数据核对表驱动：全/半角空格、大小写、重复只计最新、名单外、空名单、乱序（domain 既有测试 + 集成 reconcile 重复计数）。
+
+**端到端测试（Studio，`flutter test` widget/integration）**
+- [x] 班委登录后作业台关键用户流程（布置/粘贴名单与提交/看到正确四分类结果）：`assignment_board_test.dart` 5 例（mock client）。
+- [x] 未登录显示登录页、无角色显示无权限页（既有 `admin_test`/角色路由测试覆盖）、401/403/校验错误的可见反馈（403 与空名单用例）。
+- [ ] 人工改判/评审/公示 UI（随 beta.3/rc 补齐后）的交互测试。
+
+**用户指南（随 v0.1.2 发布）**
+- [x] Studio 班委步骤：登录、确认班级身份、布置、从飞书复制名单/提交、核对、处理未交与名单外；数据一次性计算、重复口径、入口 `learn.cloud.quanttide.com`：`src/studio/doc/guide/committee-assignment.md` + 应用内帮助弹窗。
+- [x] 管理员首次任命班委步骤（qtcloud-auth 账号绑定 learner、任命、任期、POST 结束任期）。
+- [x] 指南落点 Studio `doc/guide/`，应用内帮助对话框给路径；不含凭据。
+
+**发布**
+- [ ] 剩余：人工改判/评审/公示 UI（决定是否纳入 v0.1.2 或顺延 v0.1.3）、网关路由登记、rc 证据汇报；正式 `v0.1.2` tag 与生产发布由用户发令。
 
 **lite（可选，只读）**
 - [ ] `我的`页接学员自助读端点展示本人状态；无管理控件；保留只读守卫与 390px 回归；`npm lint/test/build`。
