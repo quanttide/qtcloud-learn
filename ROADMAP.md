@@ -37,8 +37,8 @@
 - [lite 正式版规划](src/lite/ROADMAP.md)
 - [cli 正式版规划](src/cli/ROADMAP.md)
 
-当前下一正式版：**`v0.1.4`**（内部班级管理基线：班级工作空间、作业与作品、学籍对账、例外处理；学员 Studio 提交作为过渡验收路径保留，v0.2.0 迁出）——业务结果与验收见 [provider ROADMAP](src/provider/ROADMAP.md) 与 [studio ROADMAP](src/studio/ROADMAP.md)；预发布节奏见 [TODO.md](TODO.md)。
+已发布正式版：**`provider/studio v0.1.4`**（内部班级管理基线：班级工作空间、作业与作品、学籍对账、例外处理；学员 Studio 提交作为过渡验收路径保留，v0.2.0 迁出）。
 
-再下一正式版：**`v0.2.0`「内部管理版」**（破坏性）——学习云收敛为内部管理、普通学员入口归 qtclass、下线历史兼容。
+当前下一正式版：**`v0.2.0`「内部管理版」**（破坏性）——学习云收敛为内部管理、普通学员入口归 qtclass、下线历史兼容；业务结果与验收见 [provider ROADMAP](src/provider/ROADMAP.md) 与 [studio ROADMAP](src/studio/ROADMAP.md)，预发布节奏见 [TODO.md](TODO.md)。
 
 > 正式版准入：业务结果在集成/端到端测试与用户指南中可验、契约冻结并线上回读、安全隐私边界通过、版本事实一致，且发布由用户发令。发布后的真实班级观察不属于发版前闸门。正式版号与发版由用户拍板；通用规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。

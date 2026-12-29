@@ -2,6 +2,12 @@
 
 ## [0.1.4] - 2026-12-29（正式版）
 
+### 发布记录（2026-12-29）
+
+- tag `provider/v0.1.4`（commit `7911273`），Deploy Provider run `52554675708` success；线上 `/healthz=ok`。
+- 回读：`GET /classes/production-internship/assignments` 与 `GET /assignments/asn-1/submissions` 经网关/FC 为 `[]`；公网 `/artifacts?assignment_id=asn-1`=5。
+
+
 内部班级管理基线（汇总 0.1.4 预发布线；beta 明细保留在下方）：
 
 - 学籍名单读取、按登录身份的学员提交过渡路径，以及 `GET /assignments/{id}/reconcile` 原生学籍对账（Enrollment 为唯一名单；不接收粘贴输入）。
