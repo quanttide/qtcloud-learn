@@ -28,10 +28,10 @@
 - [x] POST 动作别名（`/memberships/{id}/update`、`/submissions/{id}/review`）绕开 FC PATCH 拦截；CORS 放行写方法。
 - [x] 集成测试 `cmd/server/integration_test.go`：完整闭环 + 鉴权矩阵 + CORS 契约；全量 `go test` 绿；已发 `v0.1.2-beta.3`（run `52501167554`）。
 
-### `v0.1.3` 热修与入口纠偏（alpha.1 已发布）
+### `v0.1.3` 热修与入口纠偏（✅ 正式已发布）
 
 - [x] `/me/memberships`、`/me/submissions` 无数据返回 `[]`（不再返回 null）；回归集成测试。
-- [ ] 正式补丁号与 tag 待用户发令。
+- [x] 正式补丁 tag `provider/v0.1.3` 已部署并回读。
 
 ### `v0.1.4` 评审与公示（下一业务列车）
 

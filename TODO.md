@@ -68,7 +68,7 @@ cli(Rust, 只读/运维) ─────────────────┘ 
 | :-- | :-- | :-- | :-- |
 | **T1 身份角色** ✅ | provider `v0.1.2-alpha.1/.2`；studio `studio/v0.1.2-alpha.1` | ClassMembership 模型/存储/端点、`/me/memberships`、班级鉴权；Studio 登录+角色路由+成员管理页 | `v0.1.2` 前置（已发布） |
 | **T2 作业核对** ✅ | provider `v0.1.2`；studio `studio/v0.1.2` | Assignment/Submission + Reconcile 四分类 + POST 别名 + CORS；Studio 核对台/双粘贴/结果/帮助；集成 + E2E 测试 | **正式 `v0.1.2`：班委独立收齐并核对一次作业**（已发布并回读） |
-| **T2fix 热修**（已发 alpha） | provider `v0.1.3-alpha.1`；studio `studio/v0.1.3-alpha.1` | `/me/*` 空数组修复、角色解析容错、Studio 域名纠正为 `studio.learn.cloud.quanttide.com` | **正式 `v0.1.3`：热修与入口纠偏**（待用户发补丁正式号） |
+| **T2fix 热修** ✅ | provider `v0.1.3`；studio `studio/v0.1.3` | `/me/*` 空数组修复、角色解析容错、Studio 域名纠正为 `studio.learn.cloud.quanttide.com` | **正式 `v0.1.3`：热修与入口纠偏**（2026-12-29 已发布并回读） |
 | **T2b 评审公示**（下一业务列车） | provider `v0.1.4-alpha/beta`（review 后端已在 beta.3 就位，补公示只读投影）；studio `studio/v0.1.4-alpha/beta` | 提交评审三态 UI、人工改判留痕、可分享公示/核对只读页、姓名授权可见范围；对应 E2E | **正式 `v0.1.4`：核对结果能评审并公示** |
 | **T3 班务+纪要** | provider `v0.1.5-alpha/beta`；studio `studio/v0.1.5-alpha/beta`；cli `v0.1.1` | 班务配方配置器（端侧优先）、MeetingNote 端点/编辑器/导出、cli 只读摘要 | **正式 `v0.1.5`：每周节奏自转** |
 | **T4 监督交接** | provider/studio `v0.1.6-alpha/beta` | 审计时间线、个案队列、交接/批量授权回收、班助总结、托管动作收口 | **正式 `v0.1.6`：换届不丢摊＋监督到位** |
