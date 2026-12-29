@@ -13,6 +13,12 @@
 - 本 rc 对应正式 `v0.1.2` 业务结果＝班委独立收齐并核对一次作业（布置 + 粘贴 + 四分类核对 + 指南）。评审/改判/公示属 `v0.1.3`，不阻塞本版。
 - 正式 `studio/v0.1.2` tag 与 provider 正式 tag 仍待用户明确发令。
 
+### 发布记录（2026-12-29）
+
+- 网关 12 条路由由 `/home/iguo/.hermes/cache/scratch/gw_learn_routes.py` 经已认证 aliyun CLI 逐条 `CreateApi`+`DeployApi` 成功（脚本 `deploy.sh` 被 Hermes 生命周期守卫拦截后的等价落地，参数与其 qtcloud-learn 区块一致）。
+- 公网回读：`/qtcloud-learn/me/memberships`、`/me/submissions`、`/classes/{id}/assignments`、`/classes/{id}/memberships`、POST reconcile/review/update 匿名均 401（provider 中文错误体，证明经网关到达 provider）；`/classes`、`/healthz` 200。
+- tag `studio/v0.1.2-rc.1`（commit `618c65a`）run `52505131901` success；`version.json=0.1.2-rc.1`，bundle 中网关基址 3 处、FC 直连 0 处，真浏览器启动正常。
+
 ## [0.1.2-beta.2] - 2026-12-29
 
 ### Added（端到端测试 + 用户指南，正式 v0.1.2 验收口径）

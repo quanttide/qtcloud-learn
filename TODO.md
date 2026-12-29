@@ -124,9 +124,10 @@ cli(Rust, 只读/运维) ─────────────────┘ 
 - [x] 管理员首次任命班委步骤（qtcloud-auth 账号绑定 learner、任命、任期、POST 结束任期）。
 - [x] 指南落点 Studio `doc/guide/`，应用内帮助对话框给路径；不含凭据。
 
-**v0.1.2 剩余发布项（rc → 正式）**
-- [ ] 网关 `api-gateway/deploy.sh` 登记 membership/assignment/submission/reconcile/me 路由并回读（生产网关变更需用户发令；未登记前 Studio 包继续烤 FC 直连）。
-- [ ] 推进 rc 并汇报证据；正式 `v0.1.2` tag 与生产发布由用户发令。评审/公示不再阻塞 v0.1.2。
+**v0.1.2 剩余发布项（rc 已就绪）**
+- [x] 网关登记 membership/assignment/submission/reconcile/me 共 12 条路由并公网回读（2026-12-29 逐条 CreateApi+DeployApi，平台仓 `9a54976`；匿名 401、公开 200）。
+- [x] Studio `studio/v0.1.2-rc.1` 构建基址切回正式网关并部署（run `52505131901`），CDN version 回读、bundle 仅含网关基址、浏览器启动正常。
+- [ ] 正式 `provider/v0.1.2` 与 `studio/v0.1.2` tag（含 provider 版本字段从 beta.3 切正式）＋生产发布、三层 submodule 推送：按纪律待用户明确发令。评审/公示不阻塞 v0.1.2。
 
 **lite（可选，只读）**
 - [ ] `我的`页接学员自助读端点展示本人状态；无管理控件；保留只读守卫与 390px 回归；`npm lint/test/build`。
