@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../models/membership.dart';
 import 'auth_store.dart';
+import 'assignment_api.dart';
 import 'membership_api.dart';
+import 'pages/assignment_board_page.dart';
 import 'pages/members_page.dart';
 
 class CommitteeBoardPage extends StatelessWidget {
@@ -14,15 +16,15 @@ class CommitteeBoardPage extends StatelessWidget {
     required this.memberships,
     required this.auth,
     required this.membershipApi,
+    this.assignmentApi,
   });
 
   final List<ClassMembership> memberships;
   final AuthStore auth;
   final MembershipApi membershipApi;
+  final AssignmentApi? assignmentApi;
 
   static const _upcoming = <_UpcomingEntry>[
-    _UpcomingEntry(Icons.assignment_turned_in_outlined, '作业循环', 'v0.1.2-beta 接入：布置、提交核对、评审公示'),
-    _UpcomingEntry(Icons.checklist_outlined, '班务工具', 'v0.1.3 接入：核对台/进度板/通知/反馈归类'),
     _UpcomingEntry(Icons.event_note_outlined, '周会纪要', 'v0.1.3 接入：纪要模板、待办与导出'),
     _UpcomingEntry(Icons.swap_horiz, '换届交接', 'v0.1.4 接入：交接清单与权限回收'),
   ];
@@ -62,6 +64,24 @@ class CommitteeBoardPage extends StatelessWidget {
                   builder: (_) => MembersPage(
                     classId: entry.key,
                     api: membershipApi,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                icon: const Icon(Icons.fact_check_outlined, size: 18),
+                label: const Text('作业核对'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AssignmentBoardPage(
+                      classIds: classes.keys.toList(),
+                      initialClassId: entry.key,
+                      api: assignmentApi ??
+                          AssignmentApi(auth: auth, baseUrl: membershipApi.baseUrl),
+                    ),
                   ),
                 ),
               ),

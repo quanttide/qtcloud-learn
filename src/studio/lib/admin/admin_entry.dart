@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'admin_api.dart';
 import 'admin_shell.dart';
+import 'assignment_api.dart';
 import 'auth_api.dart';
 import 'auth_store.dart';
 import 'committee_board_page.dart';
@@ -20,6 +21,7 @@ class AdminEntry extends StatefulWidget {
     required this.auth,
     this.authApi,
     this.membershipApi,
+    this.assignmentApi,
     this.adminApi,
     this.allowDevBypass = false,
   });
@@ -27,6 +29,7 @@ class AdminEntry extends StatefulWidget {
   final AuthStore auth;
   final AuthApi? authApi;
   final MembershipApi? membershipApi;
+  final AssignmentApi? assignmentApi;
   final AdminApi? adminApi;
 
   /// 测试/本地无身份云时：已注入 token 但角色拉取失败也进入后台，仅用于 widget 测试。
@@ -40,6 +43,8 @@ class _AdminEntryState extends State<AdminEntry> {
   late final AuthApi _authApi = widget.authApi ?? AuthApi();
   late final MembershipApi _membershipApi =
       widget.membershipApi ?? MembershipApi(auth: widget.auth);
+  late final AssignmentApi _assignmentApi =
+      widget.assignmentApi ?? AssignmentApi(auth: widget.auth);
   late final AdminApi _adminApi = widget.adminApi ?? AdminApi();
 
   bool _loading = false;
@@ -142,6 +147,7 @@ class _AdminEntryState extends State<AdminEntry> {
           memberships: _decision!.memberships,
           auth: widget.auth,
           membershipApi: _membershipApi,
+          assignmentApi: _assignmentApi,
         );
       case HomeKind.noAccess:
       case null:

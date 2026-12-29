@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [0.1.2-beta.1] - 2026-12-29
+
+### Added（作业核对工作台）
+
+- 新增 `AssignmentBoardPage`：选班级、布置作业、两个粘贴框（班级名单 / 提交记录，带一键粘贴与清空）、调用 provider `reconcile` 展示四分类结果（名单总数 / 已交 / 未交 / 名单外 / 重复）与逐行明细，并列出本班已布置作业。
+- 新增 `AssignmentApi`（list/create/reconcile，仅 GET/POST，兼容 FC 拦截 PATCH 的约束）与 `assignment.dart` 模型；`roster_parse.dart` 纯函数解析飞书复制的名单与提交记录（跳过序号/URL/时间列），配 5 个解析单测。
+- 班委工作台新增「作业核对」主操作入口（按所在班带入）；成员任期切换改用 `POST /memberships/{id}/update` 别名。
+- `flutter analyze` 零问题；`flutter test` 24 全过（新增 roster 解析 5 例，既有 19 例不回归）；`flutter build web --release --target=lib/main_admin.dart` 成功。
+
+### 依赖与边界
+
+- 对接 provider `v0.1.2-beta.2`（作业/核对端点 + POST 动作别名 + CORS 写方法）。
+- 真实班级端到端：需班委账号（qtcloud-auth）+ 管理员任命；本批用单测与构建保证，线上真实名单联调在发布后进行。
+- 提交评审/公示的细操作、周会纪要、班务工具仍在后续 beta/`v0.1.3`。
+
 ## [0.1.2-alpha.1] - 2026-12-29
 
 ### Added（班委主战场：登录 → 角色分流 → 工作台骨架）

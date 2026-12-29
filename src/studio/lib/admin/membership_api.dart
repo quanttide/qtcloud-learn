@@ -96,9 +96,10 @@ class MembershipApi {
     String id,
     Map<String, dynamic> patch,
   ) async {
+    // FC HTTP 触发器拦截 PATCH，统一走 POST 动作别名。
     final resp = await _client
-        .patch(
-          Uri.parse('$baseUrl/memberships/$id'),
+        .post(
+          Uri.parse('$baseUrl/memberships/$id/update'),
           headers: _headers,
           body: jsonEncode(patch),
         )
