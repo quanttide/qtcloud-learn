@@ -127,7 +127,7 @@ cli(Rust, 只读/运维) ─────────────────┘ 
 **v0.1.2 剩余发布项（rc 已就绪）**
 - [x] 网关登记 membership/assignment/submission/reconcile/me 共 12 条路由并公网回读（2026-12-29 逐条 CreateApi+DeployApi，平台仓 `9a54976`；匿名 401、公开 200）。
 - [x] Studio `studio/v0.1.2-rc.1` 构建基址切回正式网关并部署（run `52505131901`），CDN version 回读、bundle 仅含网关基址、浏览器启动正常。
-- [ ] 正式 `provider/v0.1.2` 与 `studio/v0.1.2` tag（含 provider 版本字段从 beta.3 切正式）＋生产发布、三层 submodule 推送：按纪律待用户明确发令。评审/公示不阻塞 v0.1.2。
+- [x] 正式 `provider/v0.1.2` 与 `studio/v0.1.2` tag（provider 版本字段已切正式）＋生产发布、三层 submodule 推送：2026-12-29 用户发令后完成，线上回读与仓族指针一致。评审/公示不阻塞 v0.1.2。
 
 **lite（可选，只读）**
 - [ ] `我的`页接学员自助读端点展示本人状态；无管理控件；保留只读守卫与 390px 回归；`npm lint/test/build`。
