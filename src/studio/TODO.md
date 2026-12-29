@@ -26,11 +26,11 @@
 
 ### 做
 
-- [ ] **学员识别路由**：登录后若不在班委角色列表，查询本人学籍（`GET /enrollments` 的本人报名），有在班学籍则进学员视图，否则维持无权限页；管理员/班委流转不变。位置：`lib/admin/admin_entry.dart`、`lib/admin/role_router.dart`（或新增学员路由 helper）。验收：有学籍学员进入提交页、无学籍显示无权限页；无班委管理按钮。
-- [ ] **学员提交页**：列出本人班级与作业，提交表单只填提交链接/说明（或按作业要求），不出现学号/姓名/`learner_id` 输入框；调用 provider `POST /assignments/{id}/submissions`，身份由登录令牌决定。位置：新增学员页 + `lib/admin/assignment_api.dart`（新增提交与本人提交读取方法）。验收：提交成功后可见回执/本人状态；匿名无入口；401/403 有可读提示。
-- [ ] **角色/接口边界**：Lite 不改；学员提交入口只在 Studio 学员视图；不增加任何班委写权限或 AdminShell 入口。
-- [ ] **测试**：widget/路由测试覆盖「学员登录→看到作业→提交成功」；断言页面没有 learner_id/学号输入框；既有班委与管理员测试不回归。闸门：`flutter analyze`、`flutter test`、`flutter build web --release --target=lib/main_admin.dart`。
-- [ ] **发布**：发 `studio/v0.1.4-alpha.1` 并线上回读 `version.json` 与浏览器启动。
+- [x] **学员识别路由**：登录后若不在班委角色列表，查询本人学籍（`GET /enrollments` 的本人报名），有在班学籍则进学员视图，否则维持无权限页；管理员/班委流转不变。位置：`lib/admin/admin_entry.dart`、`lib/admin/role_router.dart`（或新增学员路由 helper）。验收：有学籍学员进入提交页、无学籍显示无权限页；无班委管理按钮。
+- [x] **学员提交页**：列出本人班级与作业，提交表单只填提交链接/说明（或按作业要求），不出现学号/姓名/`learner_id` 输入框；调用 provider `POST /assignments/{id}/submissions`，身份由登录令牌决定。位置：新增学员页 + `lib/admin/assignment_api.dart`（新增提交与本人提交读取方法）。验收：提交成功后可见回执/本人状态；匿名无入口；401/403 有可读提示。
+- [x] **角色/接口边界**：Lite 不改；学员提交入口只在 Studio 学员视图；不增加任何班委写权限或 AdminShell 入口。
+- [x] **测试**：widget/路由测试覆盖「学员登录→看到作业→提交成功」；断言页面没有 learner_id/学号输入框；既有班委与管理员测试不回归。闸门：`flutter analyze`、`flutter test`、`flutter build web --release --target=lib/main_admin.dart`。
+- [x] **发布**：发 `studio/v0.1.4-alpha.1` 并线上回读 `version.json` 与浏览器启动。
 
 ### 不做
 
@@ -39,6 +39,8 @@
 ### 出口判据
 
 - 学员用学习云账号登录后能提交本人作业；无自填学号输入；本地测试/构建绿、线上回读通过。
+
+**发布记录（2026-12-29）**：commit `76a950c`，tag `studio/v0.1.4-alpha.1`，Deploy Studio run `52522994866` success；线上 `version.json=0.1.4-alpha.1`、`index` 200、浏览器启动正常；新老域名版本一致。
 
 ## v0.1.4-alpha.2（候选）学籍对账（去粘贴）
 

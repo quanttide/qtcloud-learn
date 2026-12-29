@@ -10,6 +10,10 @@
 - 集成测试 `TestIntegration_EnrollmentGateAndRoster` 覆盖学籍名单鉴权、学员读作业、外班拒绝、伪造 `learner_id` 无效、匿名提交 401；`seedClassAndPeople` 为学员建立本班学籍。
 - 闸门：`gofmt -l .` 干净、`go vet ./...`、`go test ./... -count=1` 全绿。
 
+### 发布记录（2026-12-29）
+
+- tag `provider/v0.1.4-alpha.1`（commit `76a950c`），Deploy Provider run `52522983700` success；线上 FC `/healthz` ok、网关新路由 `GET /qtcloud-learn/classes/{id}/enrollments` 匿名 401、`/classes` 200。
+
 ## [0.1.3] - 2026-12-29（正式补丁版）
 
 ### Fixed（v0.1.2 上线后白屏热修）

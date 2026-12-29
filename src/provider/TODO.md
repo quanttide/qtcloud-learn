@@ -25,12 +25,12 @@
 
 ### 做
 
-- [ ] **学籍名单可读**：新增/扩展班级学籍名单读取端点（建议 `GET /classes/{id}/enrollments`），仅本班班委（`assignment:manage` 或 `submission:review` 动作域）与管理员可读；返回 `learner_id` 与姓名等最小字段。位置：`internal/handler/enrollment.go`、`cmd/server/router.go`。验收：本班班委 200、外班班委 403、匿名 401；返回必须来自 `EnrollmentStore.List(classID)`。
-- [ ] **学员读本班作业**：`GET /classes/{id}/assignments`、`GET /assignments/{id}` 对「本班有 Enrollment 且在登录身份上绑定 Learner」的学员开放；未绑定/未入班 403。位置：`internal/handler/assignment.go` 的 `canReadClass` 或其替换逻辑。验收：已入班学员 200、外班学员 403、匿名 401。
-- [ ] **登录身份提交**：`POST /assignments/{id}/submissions` 对学员强制使用登录会话 `sub → Learner`，忽略/拒绝请求体的 `learner_id`（不自填学号）；提交前校验该 Learner 在本班学籍名单内。位置：`internal/handler/assignment.go` `CreateSubmission`。验收：本人提交 201 且 `learner_id` 为会话本人；伪造 `learner_id` 不生效；未入班/未绑定 403；匿名 401。
-- [ ] **回归测试**：在 `cmd/server/integration_test.go` 扩展多身份 fake（给 student 建 Enrollment；保留 outsider 外班）并新增上述断言；现有完整作业闭环/鉴权矩阵/CORS/`/me` 数组测试不回归。
-- [ ] **文档**：`docs/api-references/provider.md` 补新/改端点的鉴权与身份规则。
-- [ ] **闸门**：`gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1`；发布 `provider/v0.1.4-alpha.1` 并线上回读（版本/受保护端点匿名 401/公开 200）。
+- [x] **学籍名单可读**：新增/扩展班级学籍名单读取端点（建议 `GET /classes/{id}/enrollments`），仅本班班委（`assignment:manage` 或 `submission:review` 动作域）与管理员可读；返回 `learner_id` 与姓名等最小字段。位置：`internal/handler/enrollment.go`、`cmd/server/router.go`。验收：本班班委 200、外班班委 403、匿名 401；返回必须来自 `EnrollmentStore.List(classID)`。
+- [x] **学员读本班作业**：`GET /classes/{id}/assignments`、`GET /assignments/{id}` 对「本班有 Enrollment 且在登录身份上绑定 Learner」的学员开放；未绑定/未入班 403。位置：`internal/handler/assignment.go` 的 `canReadClass` 或其替换逻辑。验收：已入班学员 200、外班学员 403、匿名 401。
+- [x] **登录身份提交**：`POST /assignments/{id}/submissions` 对学员强制使用登录会话 `sub → Learner`，忽略/拒绝请求体的 `learner_id`（不自填学号）；提交前校验该 Learner 在本班学籍名单内。位置：`internal/handler/assignment.go` `CreateSubmission`。验收：本人提交 201 且 `learner_id` 为会话本人；伪造 `learner_id` 不生效；未入班/未绑定 403；匿名 401。
+- [x] **回归测试**：在 `cmd/server/integration_test.go` 扩展多身份 fake（给 student 建 Enrollment；保留 outsider 外班）并新增上述断言；现有完整作业闭环/鉴权矩阵/CORS/`/me` 数组测试不回归。
+- [x] **文档**：`docs/api-references/provider.md` 补新/改端点的鉴权与身份规则。
+- [x] **闸门**：`gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1`；发布 `provider/v0.1.4-alpha.1` 并线上回读（版本/受保护端点匿名 401/公开 200）。
 
 ### 不做
 
@@ -41,6 +41,8 @@
 
 - 上述集成测试全绿；学生用登录身份提交，服务端忽略请求体里的 `learner_id`。
 - alpha.1 可部署、线上 `/classes/{id}/enrollments` 匿名 401；受保护端点匿名 401、公开 `/classes` 200。
+
+**发布记录（2026-12-29）**：commit `76a950c`，tag `provider/v0.1.4-alpha.1`，Deploy Provider run `52522983700` success；线上 FC `/healthz` ok、网关新路由匿名 401（`authorization_required`）、`/classes` 200。
 
 ## v0.1.4-alpha.2（候选）学籍对账（去粘贴）
 

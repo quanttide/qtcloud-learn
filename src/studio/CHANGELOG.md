@@ -10,6 +10,10 @@
 - 新增 widget 测试 `test/student_home_test.dart`：从登录分流到提交全链路，断言页面无学号输入、提交 body 不含 `learner_id`/`learner_name`、成功提示与已提交状态；更新 `decideHome` 纯函数测试。
 - 闸门：`flutter analyze` 零问题、`flutter test` 33 全过、Web release 构建通过（对应 provider `v0.1.4-alpha.1`，需 provider 新学籍门禁上线后真实学员提交才生效）。
 
+### 发布记录（2026-12-29）
+
+- tag `studio/v0.1.4-alpha.1`（commit `76a950c`），Deploy Studio run `52522994866` success；线上 `version.json=0.1.4-alpha.1`、`index` 200、浏览器启动正常；`studio.learn.cloud.quanttide.com` 与旧别名版本一致。对应 provider `v0.1.4-alpha.1` 已上线。
+
 ## [0.1.3] - 2026-12-29（正式补丁版）
 
 ### Fixed / Changed
