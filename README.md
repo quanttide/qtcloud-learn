@@ -6,7 +6,7 @@ AI 原生学员学习中心。
 
 承接学员侧学习能力，与 [量潮课程云](../qtcloud-course)（内容生产侧）、[量潮课堂](../qtclass)（客户端）构成闭环：
 
-- 学员注册与认证（飞书登录）
+- 学员注册与认证（身份云）
 - 选课 / 报名
 - 学习进度追踪
 - 考核提交与成绩
@@ -24,8 +24,9 @@ src/
 
 ## 版本规划
 
-- 应用主线：[ROADMAP.md](ROADMAP.md)（正式版本规划）· [TODO.md](TODO.md)（预发布晋级看板）
-- 端位规划：[provider](src/provider/ROADMAP.md)（[TODO](src/provider/TODO.md)）· [lite](src/lite/ROADMAP.md)（[TODO](src/lite/TODO.md)）· [studio](src/studio/ROADMAP.md)（[TODO](src/studio/TODO.md)）· [cli](src/cli/ROADMAP.md)（[TODO](src/cli/TODO.md)）
+- 根索引：[ROADMAP.md](ROADMAP.md)（业务定位与正式版索引）· [TODO.md](TODO.md)（预发布版本索引）
+- 端位规划（正式版在 ROADMAP，预发布在 TODO）：[provider](src/provider/ROADMAP.md)（[TODO](src/provider/TODO.md)）· [lite](src/lite/ROADMAP.md)（[TODO](src/lite/TODO.md)）· [studio](src/studio/ROADMAP.md)（[TODO](src/studio/TODO.md)）· [cli](src/cli/ROADMAP.md)（[TODO](src/cli/TODO.md)）
+- 固定规则与文档分工见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 - 规划中的版本号均为建议，实际发版与 tag 由人工确认。
 
 ## 文档
