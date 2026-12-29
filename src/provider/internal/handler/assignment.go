@@ -213,14 +213,14 @@ type reviewRequest struct {
 	ReviewNote  string `json:"review_note"`
 }
 
-// ReviewSubmission PATCH /submissions/{id}/review：评审状态/备注。
+// ReviewSubmission PATCH/POST /submissions/{id}/review：评审状态/备注。
+// 先认证（未登录 401 先于资源 404，避免探测），再加载提交取班级做评审授权。
 func (h *AssignmentHandler) ReviewSubmission(w http.ResponseWriter, r *http.Request) {
-	id := strings.TrimSpace(r.PathValue("id"))
-	sub, exists := h.Submissions.Get(id)
-	if !exists {
-		writeError(w, http.StatusNotFound, codeSubmissionNotFound, "submission not found")
+	user, ok := authenticate(w, r, h.Auth)
+	if !ok {
 		return
 	}
+	id := strings.TrimSpace(r.PathValue("id"))
 	var req reviewRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
@@ -231,8 +231,12 @@ func (h *AssignmentHandler) ReviewSubmission(w http.ResponseWriter, r *http.Requ
 		writeError(w, http.StatusBadRequest, codeInvalidReviewState, "invalid review_state")
 		return
 	}
-	// 评审权限按提交所属班级判定。
-	if _, _, ok := h.Membership.AuthorizeClassAction(w, r, sub.ClassID, domain.ActionSubmissionReview); !ok {
+	sub, exists := h.Submissions.Get(id)
+	if !exists {
+		writeError(w, http.StatusNotFound, codeSubmissionNotFound, "submission not found")
+		return
+	}
+	if !h.authorizeForClass(w, r, user, sub.ClassID, domain.ActionSubmissionReview) {
 		return
 	}
 	sub.ReviewState = state
