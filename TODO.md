@@ -8,14 +8,14 @@
 
 ## 0. 当前技术基线（磁盘 + 线上事实）
 
-| 端 | 版本字段 | 最新 tag | 已有技术能力 |
+| 端 | 版本字段（磁盘） | 最新 tag | 已有技术能力 |
 | :-- | :-- | :-- | :-- |
-| provider | `internal/version/version.go` = `0.1.1` | `provider/v0.1.1` | Class/Enrollment/Learner/LearnArtifact；`/portfolios` 公开投影；两级档案 + 内容端点(Range/206)；archive/check-links/check-content/health；Gitea 只读 align；JSON/OSS 整表快照 |
-| lite | `package.json` = `0.1.0` | `lite/v0.1.0` | 三 Tab + 两级压入页；srcdoc/blob/视频、缺失态、筛选 |
-| studio | `pubspec.yaml` = `1.0.0+1` | `studio/v0.1.0`、`studio/v0.1.1` | 成果仓库只读页 + `AdminApi.fetchArtifacts`；旧 Schedule/Task/立项页移除 |
+| provider | `internal/version/version.go` = `0.1.2-beta.3` | `provider/v0.1.2-beta.3`（正式最新 `provider/v0.1.1`） | v0.1.1 四实体+公开档案+巡检；v0.1.2 增 ClassMembership 班级角色/任期/班级鉴权、Assignment/Submission/Reconcile 作业核对、POST 动作别名（绕 FC PATCH 拦截）、CORS 写方法、集成测试 |
+| studio | `pubspec.yaml` = `0.1.2-beta.2+1` | `studio/v0.1.2-beta.2`（正式最新 `studio/v0.1.1`） | 成果只读页；身份云登录+角色路由+班委工作台；成员任命/改任期；作业核对台（布置/双粘贴框/四分类结果/帮助）；29 个 widget 测试 |
+| lite | `package.json` = `0.1.0` | `lite/v0.1.0` | 三 Tab + 两级压入页；srcdoc/blob/视频、缺失态、筛选；班委管理不进 Lite |
 | cli | `Cargo.toml` = `0.0.1` | 无 | clap `version` + `learner` 命令组；`src/api.rs`(ureq) |
 
-线上数据（2026-12-29 查）：`/classes` 5 个，仅 `production-internship-1`=running，其余 4 个 recruiting；`/learners` 7；`/enrollments` 匿名 401（符合现状）。首试班：主 `production-internship-1`，副 `ai-programming-1`。
+线上数据（2026-12-29 查）：`/classes` 5 个，仅 `production-internship-1`=running，其余 4 个 recruiting；`/learners` 7。首试班：主 `production-internship-1`，副 `ai-programming-1`。线上 Studio 经新桶 `qtcloud-learn-studio` + CDN `learn.cloud.quanttide.com`；FC 直连基址 `https://qtcloudarn-prod-eqphqlhpoh.cn-hangzhou.fcapp.run`（网关尚未登记 membership/assignment 路由，构建变量发布时临时指直连、发布后恢复网关值）。
 
 ## 1. 目标技术架构（实现锚点）
 
@@ -66,13 +66,14 @@ cli(Rust, 只读/运维) ─────────────────┘ 
 
 | 技术列车 | 预发布建议号（provider / studio） | 技术目标（完成定义） | 支撑的正式业务版 |
 | :-- | :-- | :-- | :-- |
-| **T1 身份角色** | provider `v0.1.2-alpha.N`；studio `studio/v0.1.2-alpha.N` | ClassMembership 模型/存储/端点、`/me/memberships`、班级鉴权中间件；Studio 登录+角色路由+成员管理页 | `v0.1.2` 的前置（与 T2 共同支撑） |
-| **T2 作业闭环** | provider `v0.1.2-beta.N`；studio `studio/v0.1.2-beta.N`；lite 可选 `lite/v0.1.1-alpha/beta` | Assignment/Submission + 核对纯函数 + 学员自助读；Studio 作业台/核对/评审公示；真实脏数据核对正确 | **正式 `v0.1.2`：班委独立收齐核对一次作业** |
-| **T3 班务+纪要** | provider `v0.1.3-alpha/beta`；studio `studio/v0.1.3-alpha/beta`；cli `v0.1.1` | 班务配方配置器（端侧优先）、MeetingNote 端点/编辑器/导出、cli 只读摘要 | **正式 `v0.1.3`：每周节奏自转** |
-| **T4 监督交接** | provider `v0.1.3`/`v0.1.4` 预发布；studio `studio/v0.1.4-alpha/beta` | 审计时间线、个案队列、交接/批量授权回收、班助总结、托管动作收口 | **正式 `v0.1.4`：换届不丢摊** |
-| **T5 复制标准化**（远景） | 视范围进 `v0.2.0-alpha` | 班级运营标准包/模板、第二个班套用所需多班隔离与复制能力 | **正式 `v0.2.0`：班级运营可复制** |
+| **T1 身份角色** ✅ | provider `v0.1.2-alpha.1/.2`；studio `studio/v0.1.2-alpha.1` | ClassMembership 模型/存储/端点、`/me/memberships`、班级鉴权；Studio 登录+角色路由+成员管理页 | `v0.1.2` 前置（已发布） |
+| **T2 作业核对** ✅ | provider `v0.1.2-beta.1/.2/.3`；studio `studio/v0.1.2-beta.1/.2` | Assignment/Submission + Reconcile 四分类 + POST 别名 + CORS；Studio 核对台/双粘贴/结果/帮助；集成 + E2E 测试 | **正式 `v0.1.2`：班委独立收齐并核对一次作业**（已到 rc 候选，待网关登记 + 用户发令） |
+| **T2b 评审公示**（下一列车） | provider `v0.1.3-alpha/beta`（review 后端已在 beta.3 就位，补公示只读投影）；studio `studio/v0.1.3-alpha/beta` | 提交评审三态 UI、人工改判留痕、可分享公示/核对只读页、姓名授权可见范围；对应 E2E | **正式 `v0.1.3`：核对结果能评审并公示** |
+| **T3 班务+纪要** | provider `v0.1.4-alpha/beta`；studio `studio/v0.1.4-alpha/beta`；cli `v0.1.1` | 班务配方配置器（端侧优先）、MeetingNote 端点/编辑器/导出、cli 只读摘要 | **正式 `v0.1.4`：每周节奏自转** |
+| **T4 监督交接** | provider/studio `v0.1.5-alpha/beta` | 审计时间线、个案队列、交接/批量授权回收、班助总结、托管动作收口 | **正式 `v0.1.5`：换届不丢摊＋监督到位** |
+| **T5 复制标准化**（远景） | 视范围进 `v0.2.0-alpha` | 班级运营标准包/模板、第二个班套用所需多班隔离与复制 | **正式 `v0.2.0`：班级运营可复制** |
 
-> Studio 历史 tag `studio/v0.1.1` 已占用，班委列车从 `studio/v0.1.2-alpha` 起；`pubspec 1.0.0+1` 与 `0.1.x` 口径统一若需重置留 `studio/v0.2.0`。provider 已正式 `v0.1.1`，新功能走 `v0.1.2` 兼容线（不续 `v0.1.1-alpha`，因该序列已终止）。
+> **编号重排（2026-12-29）**：原 T2 同时承诺核对+评审+公示，现拆分——核对留在 `v0.1.2`，评审公示独立为 `v0.1.3`，周节奏/换届顺延 `v0.1.4`/`v0.1.5`。Studio 历史 tag `studio/v0.1.1` 已占用，班委列车从 `studio/v0.1.2-alpha` 起；`pubspec` 已从误写的 `1.0.0+1` 修正为与 tag 一致的 `0.1.x`。provider 正式最新 `v0.1.1`，新功能走 `v0.1.x` 兼容线。
 
 ## 3. 各列车技术任务（可勾选）
 
@@ -91,18 +92,19 @@ cli(Rust, 只读/运维) ─────────────────┘ 
 - [ ] 按角色的路由/导航守卫：班委工作台骨架、教师管理区、无角色无管理入口；401/403 态。
 - [ ] 成员角色管理页：列表/任命/改期/回收，对接端点；`flutter analyze` + `flutter test`。
 
-### T2 作业循环最小闭环
+### T2 作业核对最小闭环（✅ 代码完成并发布 beta）
 
 **provider**
-- [ ] Assignment/Submission 模型、store、端点（CRUD + 列表按 class/assignment）；班委写接 T1 `authorize`。
-- [ ] 核对纯函数 `Reconcile(roster, submissions)` + 表驱动测试（空格/全半角/重复/空名单/乱序/名单外）。
-- [ ] 学员自助只读端点（仅本人报名/提交/评审）供 lite；不泄漏他人 `note`。
-- [ ] issue/PR `ref` 字段；迁移子命令（如需新集合）幂等、dry-run、备份。
+- [x] Assignment/Submission 模型、store、端点（CRUD + 列表按 class/assignment）；班委写接 T1 `AuthorizeClassAction`。
+- [x] 核对纯函数 `Reconcile(roster, submissions)` + 表驱动测试（空格/全半角/重复/空名单/乱序/名单外）。
+- [x] 学员自助只读端点 `/me/submissions`（仅本人）；不泄漏他人 `note`。
+- [x] POST 动作别名 `/memberships/{id}/update`、`/submissions/{id}/review` 绕开 FC PATCH 拦截；CORS 放行写方法。
+- [ ] issue/PR `ref` 字段（顺延 T2b 或 T4，非 v0.1.2 闸门）。
 
 **studio**
-- [ ] 作业列表/布置表单；提交录入与粘贴；核对结果四列视图（未交/已交/重复/名单外）+ 人工改判留痕。
-- [ ] 评审状态与公示视图；issue/PR 引用登记/外链；操作审计。
-- [x] 粘贴解析与核对结果展示（`roster_parse` + `AssignmentBoardPage`，beta.1 已上线）；窄屏/平板走查。
+- [x] 作业列表/布置表单；粘贴名单与提交记录（`roster_parse`）；核对结果四分类视图 + 逐行明细。
+- [x] 应用内帮助弹窗 + 班委用户指南 `doc/guide/committee-assignment.md`。
+- [ ] ~~人工改判留痕、评审状态与公示视图、issue/PR 引用~~ → 移至 **T2b（v0.1.3）**。
 
 ### T2.5 正式 v0.1.2 验收收口（2026-12-29 用户定：测试客观验收 + 用户指南）
 
@@ -115,20 +117,37 @@ cli(Rust, 只读/运维) ─────────────────┘ 
 **端到端测试（Studio，`flutter test` widget/integration）**
 - [x] 班委登录后作业台关键用户流程（布置/粘贴名单与提交/看到正确四分类结果）：`assignment_board_test.dart` 5 例（mock client）。
 - [x] 未登录显示登录页、无角色显示无权限页（既有 `admin_test`/角色路由测试覆盖）、401/403/校验错误的可见反馈（403 与空名单用例）。
-- [ ] 人工改判/评审/公示 UI（随 beta.3/rc 补齐后）的交互测试。
+- [ ] 评审/公示 UI 的交互测试 → 移至 T2b。
 
 **用户指南（随 v0.1.2 发布）**
-- [x] Studio 班委步骤：登录、确认班级身份、布置、从飞书复制名单/提交、核对、处理未交与名单外；数据一次性计算、重复口径、入口 `learn.cloud.quanttide.com`：`src/studio/doc/guide/committee-assignment.md` + 应用内帮助弹窗。
+- [x] Studio 班委核对步骤：登录、确认班级身份、布置、从飞书复制名单/提交、核对、处理未交与名单外；数据一次性计算、重复口径、入口 `learn.cloud.quanttide.com`：`src/studio/doc/guide/committee-assignment.md` + 应用内帮助弹窗。
 - [x] 管理员首次任命班委步骤（qtcloud-auth 账号绑定 learner、任命、任期、POST 结束任期）。
 - [x] 指南落点 Studio `doc/guide/`，应用内帮助对话框给路径；不含凭据。
 
-**发布**
-- [ ] 剩余：人工改判/评审/公示 UI（决定是否纳入 v0.1.2 或顺延 v0.1.3）、网关路由登记、rc 证据汇报；正式 `v0.1.2` tag 与生产发布由用户发令。
+**v0.1.2 剩余发布项（rc → 正式）**
+- [ ] 网关 `api-gateway/deploy.sh` 登记 membership/assignment/submission/reconcile/me 路由并回读（生产网关变更需用户发令；未登记前 Studio 包继续烤 FC 直连）。
+- [ ] 推进 rc 并汇报证据；正式 `v0.1.2` tag 与生产发布由用户发令。评审/公示不再阻塞 v0.1.2。
 
 **lite（可选，只读）**
 - [ ] `我的`页接学员自助读端点展示本人状态；无管理控件；保留只读守卫与 390px 回归；`npm lint/test/build`。
 
-### T3 班务工具箱 + 周会纪要
+### T2b 评审与公示（建议 `v0.1.3`，下一列车）
+
+> 后端评审能力（`POST /submissions/{id}/review` 三态 + POST 别名）已在 provider `v0.1.2-beta.3` 就位；本列车主要是 Studio 界面、公示只读投影与授权测试。
+
+**studio**
+- [ ] 提交列表 + 评审三态操作（待评/通过/需修改）+ 评语，对接 review 端点（POST 别名）；操作反馈与错误态。
+- [ ] 人工改判：把名单外/未交项标记为已交或合并到某学员，留操作者与时间（先在快照内记录）。
+- [ ] 公示/核对结果只读视图：可分享链接（Studio 或 Lite 只读路由），展示作业、已交/未交/名单外与评审结论；默认脱敏（不显示他人 note/链接外的内部字段）。
+- [ ] 姓名与作品公开授权开关；未授权真实姓名时公示页用化名/仅计数。
+- [ ] 对应 widget/E2E 测试（评审流、改判、公示可见范围、越权 403）；更新用户指南评审/公示章节。
+
+**provider**
+- [ ] 公示只读投影端点（按 assignment/class 产出可公开或本班可见的汇总），复用鉴权与授权；必要时增 `visibility` 字段。
+- [ ] 改判记录与审计事件（快照内 actor/动作/时间）；`ref`（issue/PR 编号/链接）字段与校验。
+- [ ] 集成测试：评审状态流转、公示投影不泄漏内部字段、跨班/匿名访问控制。
+
+### T3 班务工具箱 + 周会纪要（建议 `v0.1.4`）
 
 **studio**
 - [ ] 配方配置器：收作业核对（复用 T2）、分派进度板、通知/催交三版、反馈归类、报名问卷差集；选项实时改写提示词（对输出做 diff 测试）、一键复制；端侧 localStorage 优先、敏感数据不上传。
@@ -140,7 +159,7 @@ cli(Rust, 只读/运维) ─────────────────┘ 
 **cli**
 - [ ] `artifact check-links/archive`（`v0.1.1`，管理员）；班委只读摘要子命令（本班作业/提交/纪要）随端点新增；mock HTTP 测试与退出码。
 
-### T4 监督、个案与交接
+### T4 监督、个案与交接（建议 `v0.1.5`）
 
 **studio**
 - [ ] 监督审计视图（跨班循环/异常/纪要/阻塞/issue·PR/任期时间线）。

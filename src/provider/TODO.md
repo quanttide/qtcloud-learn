@@ -1,4 +1,4 @@
-# provider TODO（v0.1.1 历史看板 + 班委服务端 T1–T3）
+# provider TODO（v0.1.1 历史看板 + 班委服务端 v0.1.2→v0.1.5）
 
 > **分工（2026-12-29）**：本文件承载 provider **技术实现与预发布任务**（模型/端点/鉴权/测试/迁移/alpha-beta）；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局契约与列车见根 [TODO.md](../../TODO.md)。
 
@@ -20,22 +20,28 @@
 - [x] `gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1` 全绿；本地 HTTP 冒烟四个端点匿名 401、`/classes` 公开 200。
 - 落地：新增 5 个文件（domain/store/handler 实现 + domain/store 测试），改 router/errors/version/CHANGELOG；版本源 `0.1.2-alpha.1`。
 
-### `v0.1.2-beta.1` 作业循环与核对（✅ 代码完成，待发 tag 回读）
+### `v0.1.2-beta.1/.2/.3` 作业循环、核对与集成测试（✅ 已发布并线上回读）
 
-- [x] `Assignment`/`Submission` 模型、存储与端点（布置、提交、列表、评审状态、公示）；班委写接 `AuthorizeClassAction`（动作域 `assignment:manage` / `submission:review`）。
+- [x] `Assignment`/`Submission` 模型、存储与端点（布置、提交、列表、评审）；班委写接 `AuthorizeClassAction`（动作域 `assignment:manage` / `submission:review`）。
 - [x] 名单核对纯函数 + 单测：名字 trim/全半角归一、未交/已交/重复（只算最新）/名单外四类；空名单、重复提交、乱序。
-- [x] 学员「仅本人」只读端点（`GET /me/submissions`）；不开放跨学员读 `note`；学员本人提交强制本人 learner。
-- [x] issue/PR 仅存 `ref` 字符串字段，不实现研发治理状态机。
-- [x] 端到端 `TestRouter_AssignmentFlow` + domain 6 核对测试；全量 `go test` 绿。
+- [x] 学员「仅本人」只读端点（`GET /me/submissions`）；学员本人提交强制本人 learner。
+- [x] POST 动作别名（`/memberships/{id}/update`、`/submissions/{id}/review`）绕开 FC PATCH 拦截；CORS 放行写方法。
+- [x] 集成测试 `cmd/server/integration_test.go`：完整闭环 + 鉴权矩阵 + CORS 契约；全量 `go test` 绿；已发 `v0.1.2-beta.3`（run `52501167554`）。
 
-### `v0.1.3-alpha.1` / `v0.1.4` 纪要、交接与审计
+### `v0.1.3` 评审与公示（下一列车）
 
-- [ ] `MeetingNote` 模型/端点：`class_id/week/body/todos/created_by`，列表与 Markdown 导出所需字段。
-- [ ] 交接：批量 end membership + 任命新一届的服务端操作（管理员/教师授权）与审计记录；作业/纪要引用可追溯。
-- [ ] 审计查询（班委动作时间线）供 Studio 监督视图；不新建独立审计库前先用快照内事件记录。
+- [ ] 公示只读投影端点（按 assignment/class 产出可公开或本班可见汇总），复用鉴权；必要时增 `visibility` 与姓名公开授权字段。
+- [ ] 改判记录与审计事件（快照内 actor/动作/时间）；`ref`（issue/PR 编号/链接）字段与校验（原 beta.1 条目标注的 ref 尚未落字段）。
+- [ ] 集成测试：评审三态流转、公示投影不泄漏内部字段、跨班/匿名访问控制。
+
+### `v0.1.4` 纪要与班务、`v0.1.5` 交接与审计
+
+- [ ] `MeetingNote` 模型/端点：`class_id/week/body/todos/created_by`，列表与 Markdown 导出所需字段（v0.1.4）。
+- [ ] 交接：批量 end membership + 任命新一届的服务端操作（管理员/教师授权）与审计记录；作业/纪要引用可追溯（v0.1.5）。
+- [ ] 审计查询（班委动作时间线）供 Studio 监督视图；不新建独立审计库前先用快照内事件记录（v0.1.5）。
 - [ ] 若新增持久化集合，补 `cmd/migrate` 幂等迁移（dry-run 缺省、`-apply` 前备份快照）。
 
-> 版本字段已在发版轮改为 `0.1.2-alpha.1`；tag `provider/v0.1.2-alpha.1` 触发 FC 部署，正式 `v0.1.2` 需真实班级作业闭环后由用户发令。
+> 版本源当前 `0.1.2-beta.3`；正式 `v0.1.2` 范围已收敛为「收齐并核对一次作业」，评审/公示拆到 `v0.1.3`。正式 tag 与生产发布需用户发令。
 
 ## v0.1.1 历史看板（已发布，勿重开）
 
