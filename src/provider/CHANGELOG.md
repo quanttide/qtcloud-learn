@@ -11,6 +11,10 @@
 - 文档：`docs/api-references/provider.md` 增加学籍对账契约与旧端点下线说明。
 - 闸门：`gofmt -l .` 干净、`go vet ./...`、`go test ./... -count=1` 全绿。
 
+### 发布记录（2026-12-29）
+
+- tag `provider/v0.1.4-alpha.2`（commit `9d0e0d5`），Deploy Provider run `52525211208` success；线上 FC `/healthz` ok、网关新对账路由 `GET /qtcloud-learn/assignments/{id}/reconcile` 匿名 401、旧粘贴路由 404。
+
 ## [0.1.4-alpha.1] - 2026-12-29（预发布）
 
 ### Added（学员账号提交底座）

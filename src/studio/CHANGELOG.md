@@ -9,6 +9,10 @@
 - 应用内帮助与用户指南改写为「账号提交 + 学籍对账」流程，并更新当前版本还不能做的例外处理/评审/公示边界。
 - 测试：`assignment_board_test.dart` 重写为原生核对流程，断言页面无粘贴入口/无 `.开始核对`、403 反馈与帮助文案；全量 `flutter analyze` 零问题、`flutter test` 27 全过、Web 构建通过。
 
+### 发布记录（2026-12-29）
+
+- tag `studio/v0.1.4-alpha.2`（commit `9d0e0d5`），Deploy Studio run `52525218487` success；线上 `version.json=0.1.4-alpha.2`、index 200、浏览器启动正常；对应 provider `v0.1.4-alpha.2` 已上线。
+
 ## [0.1.4-alpha.1] - 2026-12-29（预发布）
 
 ### Added（学员账号提交视图）
