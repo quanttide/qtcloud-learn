@@ -19,7 +19,7 @@
 | `v0.1.4-beta.1`（已发布） | 端到端验收、指南收口、旧 AdminShell 信息架构与手机适配（beta.1 中间方案：概览／学员／班级／作业） | 30 个测试、analyze、Web build 全绿；run `52531609674` success；线上 `version.json=0.1.4-beta.1` |
 | `v0.1.4-beta.2`（已发布） | 班级工作空间：顶部班级切换器 + 班内概览/学员/作业，撤销班级一级导航 | run `52533408110` success；线上 `version.json=0.1.4-beta.2`、登录页正常、`/me/memberships` 401 |
 | `v0.1.4-beta.3`（未完成发布） | 角色极简化：班级内只保留学生与管理员；旧细角色兼容解析，新任命统一为班级管理员 | 代码/本地闸门完成、provider 已发；Studio 部署上传卡住后取消，界面改动并入 beta.4 |
-| `v0.1.4-beta.4`（当前批） | 作品并入作业：移除学员模块的作品入口，作品/提交在作业详情内关联与查看；作业独立管理，不接课程云 | provider 作品作业关联/筛选；Studio 作业详情作品区；analyze/test/build；线上回读 |
+| `v0.1.4-beta.4`（已发布） | 作品并入作业：移除学员模块的作品入口，作品/提交在作业详情内关联与查看；作业独立管理，不接课程云 | run `52543712488` success；`version.json=0.1.4-beta.4`；17 件作品关联到 11 个作业 |
 | `v0.1.4-rc.1` | 只修阻塞、冻结回归 | 用户发令后发布 |
 | `v0.1.4` | 正式 | 用户发令后切版本/tag/部署/三层指针 |
 
@@ -143,14 +143,14 @@
 - [x] provider `v0.1.4-beta.3` 已发布；Studio 发布 run `52540578812` 卡在 OSS 长缓存上传，已取消，Studio 部分并入 `v0.1.4-beta.4`。
 
 
-## v0.1.4-beta.4（已完成，待发布）作品并入作业
+## v0.1.4-beta.4（已发布）作品并入作业
 
 ### 做：模型与接口
 
 - [x] `LearnArtifact` 新增可选 `assignment_id`（JSON `assignment_id,omitempty`）；历史作品缺省为空，保持旧数据可读。位置：`src/provider/internal/domain/models.go`。
 - [x] `GET /artifacts` 支持 `assignment_id` 查询参数并下推到 `ArtifactStore.ListFiltered`；保持 `class_id` / `learner_id` / `class_name` 既有筛选。
 - [x] 作业详情/作业列表接口保持独立，不新增 `lesson_id`、`course_id`、`course_lesson_id`；学习云不调用 qtcloud-course。
-- [ ] 数据订正：为现有 17 件作品建立/选择学习云内对应作业并回填 `assignment_id`；映射依据只使用学习云内作品标题、班级和已登记作业，不查课程云课时。若对应作业不存在，先在本班创建独立作业再关联。
+- [x] 数据订正：为现有 17 件作品建立/选择学习云内对应作业并回填 `assignment_id`；映射依据只使用学习云内作品标题、班级和已登记作业，不查课程云课时。若对应作业不存在，先在本班创建独立作业再关联。
 
 ### 做：Studio 界面
 
@@ -159,12 +159,14 @@
 - [x] 作业工作台的每份作业提供「作品/提交」详情区：展示该作业的学生提交链接、关联作品标题/链接/作者/状态；无作品时显示空状态。
 - [x] 作业列表保留布置、查看核对、例外处理；作品区与对账结果都在作业上下文内，不新增一级/二级「作品」导航。
 - [x] 更新 widget 测试：学员页无作品切换；作业详情按 `assignment_id` 拉取并展示作品；保留手机 390×844 抽屉与切班测试。
-- [ ] `flutter analyze`、`flutter test`、`flutter build web --release --target=lib/main_admin.dart` 全绿；发布 `studio/v0.1.4-beta.4` 并线上回读。
+- [x] `flutter analyze`、`flutter test`、`flutter build web --release --target=lib/main_admin.dart` 全绿；发布 `studio/v0.1.4-beta.4` 并线上回读。
 
 ### 不做 / 边界
 
 - 不关联课程云、不同步课时、不保存课时外键；课时—作业映射归上层量潮课堂主数据。
 - 不把作品重新放回学员模块；不做跨班作品总览、评审、公示、导入导出。
+
+**发布记录（2026-12-29）**：commit `f9d9580`，tag `studio/v0.1.4-beta.4`，Deploy Studio run `52543712488` success；线上 `version.json=0.1.4-beta.4`、`/me/memberships` 匿名 401。数据订正：AI编程班 7 个作业、AI创意班 4 个作业，17 件作品全部回填 `assignment_id`。
 
 ## rc.1 / v0.1.4
 

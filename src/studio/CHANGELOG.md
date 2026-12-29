@@ -8,8 +8,12 @@
 - 作业行新增「作品」入口：可查看/关联该作业作品、解除关联；作品列表按 `assignment_id` 拉取。
 - 作业列表显示每份作业的关联作品数；未归属作品需在作业内手动关联，不接入课程云、不同步课时。
 - 同时包含未单独上线 beta.3 的角色简化：班级内只保留学生与班级管理员，任命页固定提交 `role=admin`。
-- 全量 `flutter analyze`、`flutter test`、Web release 构建通过。
+- 全量 `flutter analyze`、`flutter test`（29）与 Web release 构建通过。
 
+### 发布记录（2026-12-29）
+
+- tag `studio/v0.1.4-beta.4`（commit `f9d9580`），Deploy Studio run `52543712488` success；线上 `version.json=0.1.4-beta.4`、`/me/memberships` 匿名 401。
+- 数据：AI编程班 7 个作业、AI创意班 4 个作业，17 件作品全部关联到对应作业（串串摊系列 5 件、展示而非告知系列 3 件，其余按作品标题一作一作业）。
 ## [0.1.4-beta.3] - 2026-12-29（预发布）
 
 ### Changed（角色极简化界面）

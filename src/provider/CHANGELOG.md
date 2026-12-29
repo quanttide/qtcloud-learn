@@ -8,6 +8,9 @@
 - 补充 store 过滤测试与 handler 测试，覆盖按作业筛选作品。
 - 不关联课程云、不同步课时；课时—作业映射由上层量潮课堂负责。
 
+### 发布记录（2026-12-29）
+
+- tag `provider/v0.1.4-beta.4`（commit `f9d9580`），Deploy Provider run `52543701036` success；线上 `/healthz=ok`，`/artifacts?assignment_id=` 过滤已生效。
 ## [0.1.4-beta.3] - 2026-12-29（预发布）
 
 ### Changed（班级角色极简化）
