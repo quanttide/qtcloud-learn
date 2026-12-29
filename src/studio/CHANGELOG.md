@@ -11,6 +11,10 @@
 - 手机端保持汉堡抽屉三项导航，班级切换器放在顶部独立区域；不使用底部导航。
 - 测试：新增桌面/手机班级工作空间用例，覆盖无班级一级导航、顶部切班、学员/作业随班联动；全量 `flutter analyze` 零问题、`flutter test` 29 全过、Web release 构建通过。
 
+### 发布记录（2026-12-29）
+
+- tag `studio/v0.1.4-beta.2`（commit `7aeffb8`），Deploy Studio run `52533408110` success；线上 `version.json=0.1.4-beta.2`、index 200，真浏览器渲染登录页正常，`/me/memberships` 匿名 401。
+
 ## [0.1.4-beta.1] - 2026-12-29（预发布）
 
 ### Added / Changed（管理壳信息架构与手机响应式）
