@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.1.3] - 2026-12-29（正式补丁版）
+
+### Fixed / Changed
+
+- 修复「加载班级角色失败：type 'minified:tC' is not a subtype of type 'List<dynamic>'」白屏：`MembershipApi` 对 `/me/memberships`、`/classes/{id}/memberships` 只接受 List，字面 `null`/对象等异常结构统一按空名单处理；新增 2 个解析回归测试（共 31 测试）。
+- 正式入口域名纠正为 **`studio.learn.cloud.quanttide.com`**（CDN + 独立证书 + DNS + 续期已接通）；用户指南、应用内帮助、部署工作流 CDN 刷新域名同步更新。
+- 配套 provider `v0.1.3` 保证 `/me/*` 无数据返回 `[]`（不再返回 null）。
+
 ## [0.1.3-alpha.1] - 2026-12-29
 
 ### Fixed / Changed
