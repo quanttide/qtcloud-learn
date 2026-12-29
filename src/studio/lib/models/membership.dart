@@ -1,15 +1,16 @@
 // 班级成员角色/任期模型（对应 provider ClassMembership）。
-// 手写容错 fromJson：未知字段与缺字段不抛异常，便于前后端分期上线。
+// 简化模型：班级内只有学生与班级管理员；历史细角色仅用于兼容展示和鉴权。
 
-/// 班级内角色的中文展示名。
+/// 班级角色中文展示名。
 const Map<String, String> kClassRoleLabels = {
-  'monitor': '班长',
-  'vice_monitor': '副班长',
-  'study_committee': '学习委员',
-  'committee': '委员',
-  'assistant': '班助',
-  'representative': '班级代表',
-  'member': '学员',
+  'admin': '班级管理员',
+  'monitor': '班级管理员',
+  'vice_monitor': '班级管理员',
+  'study_committee': '班级管理员',
+  'committee': '班级管理员',
+  'assistant': '班级管理员',
+  'representative': '学生',
+  'member': '学生',
 };
 
 String classRoleLabel(String role) => kClassRoleLabels[role] ?? role;
@@ -39,11 +40,19 @@ class ClassMembership {
 
   String get roleLabel => classRoleLabel(role);
   bool get isCurrent => status == 'active' || status == 'appointed';
-  bool get isCommittee =>
-      role == 'monitor' ||
-      role == 'vice_monitor' ||
-      role == 'study_committee' ||
-      role == 'committee';
+
+  /// 历史班委角色与新 admin 统一视为班级管理员。
+  bool get isManager => const {
+    'admin',
+    'monitor',
+    'vice_monitor',
+    'study_committee',
+    'committee',
+    'assistant',
+  }.contains(role);
+
+  // 兼容旧调用名。
+  bool get isCommittee => isManager;
 
   factory ClassMembership.fromJson(Map<String, dynamic> json) {
     return ClassMembership(

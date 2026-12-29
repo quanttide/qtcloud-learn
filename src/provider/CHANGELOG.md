@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.1.4-beta.3] - 2026-12-29（预发布）
+
+### Changed（班级角色极简化）
+
+- 班级内角色收敛为 **学生** 与 **班级管理员**；新增 `ClassRoleAdmin = "admin"`，新任命统一写 `admin`。
+- 历史细角色（`monitor` / `vice_monitor` / `study_committee` / `committee` / `assistant`）保留枚举与数据兼容，鉴权时由 `IsManagerRole` 统一视为班级管理员，拥有本班作业、学籍核对、提交与例外处理权限。
+- `representative` 与 `member` 保持非管理角色；细粒度 `Duty` 不再影响管理角色的实际授权，避免旧动作域组合造成权限歧义。
+- 测试改为覆盖学生/管理员两类身份，以及历史班委角色无需迁移即可继续授权；`go test ./... -count=1` 全绿。
+
 ## [0.1.4-alpha.3] - 2026-12-29（预发布）
 
 ### Added（例外处理与留痕）

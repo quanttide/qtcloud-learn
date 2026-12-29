@@ -18,6 +18,7 @@
 | `v0.1.4-alpha.3`（已完成） | 例外处理：例外列表与逐条处理（留操作者/时间） | 交互测试覆盖处理动作与权限；线上回读 |
 | `v0.1.4-beta.1`（已发布） | 端到端验收、指南收口、旧 AdminShell 信息架构与手机适配（beta.1 中间方案：概览／学员／班级／作业） | 30 个测试、analyze、Web build 全绿；run `52531609674` success；线上 `version.json=0.1.4-beta.1` |
 | `v0.1.4-beta.2`（已发布） | 班级工作空间：顶部班级切换器 + 班内概览/学员/作业，撤销班级一级导航 | run `52533408110` success；线上 `version.json=0.1.4-beta.2`、登录页正常、`/me/memberships` 401 |
+| `v0.1.4-beta.3`（当前批） | 角色极简化：班级内只保留学生与管理员；旧细角色兼容解析，新任命统一为班级管理员 | analyze/test/build 全绿；待发布与线上回读 |
 | `v0.1.4-rc.1` | 只修阻塞、冻结回归 | 用户发令后发布 |
 | `v0.1.4` | 正式 | 用户发令后切版本/tag/部署/三层指针 |
 
@@ -131,6 +132,14 @@
 - 班委能在顶部切换班级，学员名单与作业核对上下文随班变化；电脑和手机均无「班级」一级导航，手机无底部导航；测试、构建、线上回读通过。
 
 **发布记录（2026-12-29）**：commit `7aeffb8`，tag `studio/v0.1.4-beta.2`，Deploy Studio run `52533408110` success；线上 `version.json=0.1.4-beta.2`、index 200，真浏览器渲染登录页正常，`/me/memberships` 匿名 401。
+
+## v0.1.4-beta.3（当前批）角色极简化
+
+- [x] `ClassMembership` 模型把 `admin` 与历史班委角色统一展示/识别为班级管理员；`member`、`representative` 展示为学生/非管理员。
+- [x] `MembersPage` 移除七类角色选择，任命动作固定提交 `role=admin`，按钮与提示改为「任命管理员」。
+- [x] `AdminEntry`/角色路由继续把有有效班级管理任命的账号送入班级管理工作台；测试文案改为「班级管理员」。
+- [x] 全量 `flutter analyze`、`flutter test`（29）与 `flutter build web --release --target=lib/main_admin.dart` 通过。
+- [ ] 发布 `studio/v0.1.4-beta.3` 并线上回读 `version.json`、登录页与受保护端点 401。
 
 ## rc.1 / v0.1.4
 

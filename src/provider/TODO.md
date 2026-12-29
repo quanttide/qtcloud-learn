@@ -15,7 +15,8 @@
 | `v0.1.4-alpha.1`（已完成） | 学员账号提交底座：学籍名单可读、学员按登录身份读本班作业并提交 | 本地闸门绿；集成测试覆盖匿名 401、跨班 403、伪造 learner_id 无效、本人提交成功；线上回读 |
 | `v0.1.4-alpha.2`（已完成） | 学籍对账（去粘贴）：按 Enrollment 名单 + 提交记录算出已交/未交/名单外；下线粘贴核对路径 | 对账集成测试全绿；旧粘贴入参路径不再被前端使用；线上回读 |
 | `v0.1.4-alpha.3`（已完成） | 例外处理：例外记录、班委逐条处理与留痕 | 例外处理鉴权与审计测试全绿；线上回读 |
-| `v0.1.4-beta.1`（下一批） | 契约冻结、端到端验收、文档更新 | provider 全量测试 + Studio 端到端全绿；指南/API 文档更新；线上回读 |
+| `v0.1.4-beta.1`–`v0.1.4-beta.2`（Studio 侧已发布） | 班级工作空间与手机适配；provider 无新增契约，继续沿用 alpha.3 | Studio beta.1/beta.2 已线上回读 |
+| `v0.1.4-beta.3`（当前批） | 班级角色极简化：学生/班级管理员，历史细角色兼容 | provider 全量测试 + Studio 全量测试/build；线上回读 |
 | `v0.1.4-rc.1` | 只修阻塞、冻结回归 | 用户发令后发布；回归全绿 |
 | `v0.1.4` | 正式 | 用户发令后切版本字段/tag/生产发布/三层指针 |
 
@@ -64,8 +65,14 @@
 
 **发布记录（2026-12-29）**：commit `767da62`，tag `provider/v0.1.4-alpha.3`，Deploy Provider run `52527360047` success；线上 FC `/healthz` ok、网关例外列表/处理路由匿名 401。
 
-## v0.1.4-beta.1（下一批，待细化）/ rc.1 / v0.1.4
+## v0.1.4-beta.3（当前批）角色极简化
 
-- **beta.1**：冻结端点/字段/错误码；provider 全量测试 + 与 Studio 端到端联调全绿；文档/指南更新；线上回读；发 `provider/v0.1.4-beta.1`。
+- [x] `domain.ClassMembership` 新增 `admin` 班级管理员角色；`IsManagerRole` 统一识别新管理员与历史班委角色。
+- [x] `ClassMembership.Allows` 对管理角色统一放行 `assignment:manage` / `submission:review` 等当前班级管理动作；学生和代表不获得管理权限。
+- [x] 更新 domain/store/handler 测试；`gofmt`、`go test ./... -count=1` 全绿。
+- [ ] 发布 `provider/v0.1.4-beta.3` 并回读 `/healthz`、`/version`、受保护端点 401。
+
+## rc.1 / v0.1.4
+
 - **rc.1**：只修阻塞；回归全绿；用户发令后发 `provider/v0.1.4-rc.1`。
 - **v0.1.4**：用户发令后切版本字段、CHANGELOG 正式节、tag、生产部署与三层指针。

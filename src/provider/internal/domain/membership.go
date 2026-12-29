@@ -4,13 +4,14 @@ import "time"
 
 // 班级内角色（区别于身份云的平台角色 admin/空）。
 const (
-	ClassRoleMonitor        = "monitor"         // 班长
-	ClassRoleViceMonitor    = "vice_monitor"    // 副班长
-	ClassRoleStudyCommittee = "study_committee" // 学习委员
-	ClassRoleCommittee      = "committee"       // 其他委员
-	ClassRoleAssistant      = "assistant"       // 班助（班主任助理）
-	ClassRoleRepresentative = "representative"  // 班级代表大会代表
-	ClassRoleMember         = "member"          // 普通学员
+	ClassRoleAdmin          = "admin"           // 班级管理员（简化模型：学生/管理员）
+	ClassRoleMonitor        = "monitor"         // 历史角色：班长（兼容读取，按班级管理员授权）
+	ClassRoleViceMonitor    = "vice_monitor"    // 历史角色：副班长
+	ClassRoleStudyCommittee = "study_committee" // 历史角色：学习委员
+	ClassRoleCommittee      = "committee"       // 历史角色：其他委员
+	ClassRoleAssistant      = "assistant"       // 历史角色：班助
+	ClassRoleRepresentative = "representative"  // 历史角色：班级代表
+	ClassRoleMember         = "member"          // 学生
 )
 
 // 成员任期状态。
@@ -33,6 +34,10 @@ const (
 // classRoleDuties 是各班级角色的默认可执行动作域。
 // member / representative 不含班委写动作；assistant 承担总结与纪要。
 var classRoleDuties = map[string][]string{
+	ClassRoleAdmin: {
+		ActionAssignmentManage, ActionSubmissionReview, ActionNoteManage, ActionToolUse,
+	},
+	// 历史细角色保留在枚举中，避免旧数据无法解析；授权时由 IsManagerRole 统一视为班级管理员。
 	ClassRoleMonitor: {
 		ActionAssignmentManage, ActionSubmissionReview, ActionNoteManage, ActionToolUse,
 	},
@@ -50,6 +55,23 @@ var classRoleDuties = map[string][]string{
 	},
 	ClassRoleRepresentative: {},
 	ClassRoleMember:         {},
+}
+
+// managerRoles 是简化模型中的班级管理角色。新任命统一写 ClassRoleAdmin；
+// 旧细角色无需数据迁移，在鉴权时按同一管理员权限处理。
+var managerRoles = map[string]struct{}{
+	ClassRoleAdmin:          {},
+	ClassRoleMonitor:        {},
+	ClassRoleViceMonitor:    {},
+	ClassRoleStudyCommittee: {},
+	ClassRoleCommittee:      {},
+	ClassRoleAssistant:      {},
+}
+
+// IsManagerRole 判断角色是否属于班级管理员（含历史班委角色）。
+func IsManagerRole(role string) bool {
+	_, ok := managerRoles[role]
+	return ok
 }
 
 // ClassMembership 是学员在某个班级的角色与任期（独立于 Enrollment 学籍）。
@@ -110,9 +132,16 @@ func (m ClassMembership) IsCurrent(at time.Time) bool {
 }
 
 // Allows 判断在 at 时刻该成员是否可执行某动作。
+// 简化模型：班级管理员拥有当前已落地的班级管理动作；历史班委角色统一按管理员处理。
 func (m ClassMembership) Allows(action string, at time.Time) bool {
 	if !m.IsCurrent(at) {
 		return false
+	}
+	if IsManagerRole(m.Role) {
+		return action == ActionAssignmentManage ||
+			action == ActionSubmissionReview ||
+			action == ActionNoteManage ||
+			action == ActionToolUse
 	}
 	for _, d := range m.EffectiveDuties() {
 		if d == action {

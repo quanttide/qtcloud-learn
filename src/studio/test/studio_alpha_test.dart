@@ -21,7 +21,7 @@ void main() {
       id: 'mem-1',
       classId: 'c1',
       learnerId: 'l1',
-      role: 'study_committee',
+      role: 'admin',
     );
 
     test('平台 admin 进后台，即使无班级角色', () {
@@ -32,7 +32,7 @@ void main() {
     test('有在任角色的学员进班委工作台', () {
       final d = decideHome(platformAdmin: false, memberships: const [m]);
       expect(d.kind, HomeKind.committeeBoard);
-      expect(d.memberships.single.roleLabel, '学习委员');
+      expect(d.memberships.single.roleLabel, '班级管理员');
     });
 
     test('只有已结束任期的学员无权限', () {
@@ -85,9 +85,9 @@ void main() {
           jsonEncode([
             {
               'id': 'mem-1',
-              'class_id': 'production-internship-1',
+              'class_id': 'production-internship',
               'learner_id': 'learner-1',
-              'role': 'monitor',
+              'role': 'admin',
               'status': 'active',
             },
           ]),
@@ -115,8 +115,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('班委工作台'), findsOneWidget);
-    expect(find.text('production-internship-1'), findsOneWidget);
-    expect(find.text('班长'), findsOneWidget);
+    expect(find.text('production-internship'), findsOneWidget);
+    expect(find.text('班级管理员'), findsOneWidget);
     // 占位入口明确标待接入，不放假功能。
     expect(find.text('待接入'), findsWidgets);
   });

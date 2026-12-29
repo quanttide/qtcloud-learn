@@ -1,5 +1,5 @@
-// 班级成员管理：名单、任命角色、结束/恢复任期。
-// alpha.1 覆盖核心链路；任期日期与自定义 duty 的精细编辑留后续。
+// 班级管理员管理：名单、任命班级管理员、结束/恢复任命。
+// 班级内只有学生与班级管理员；学生名单以 Enrollment 为准，本页只管理管理角色。
 
 import 'package:flutter/material.dart';
 
@@ -28,16 +28,6 @@ class _MembersPageState extends State<MembersPage> {
   late Future<List<ClassMembership>> _members;
   List<Learner> _learners = const [];
   bool _loadingLearners = false;
-
-  static const _assignableRoles = <String>[
-    'monitor',
-    'vice_monitor',
-    'study_committee',
-    'committee',
-    'assistant',
-    'representative',
-    'member',
-  ];
 
   @override
   void initState() {
@@ -88,18 +78,17 @@ class _MembersPageState extends State<MembersPage> {
       isScrollControlled: true,
       builder: (_) => _AppointSheet(
         classId: widget.classId,
-        roles: _assignableRoles,
         learners: _learners,
         loadingLearners: _loadingLearners,
-        onSubmit: (learnerId, role) => widget.api.appoint(
+        onSubmit: (learnerId) => widget.api.appoint(
           classId: widget.classId,
           learnerId: learnerId,
-          role: role,
+          role: 'admin',
         ),
       ),
     );
     if (created == true) {
-      _snack('已任命');
+      _snack('已任命为班级管理员');
       await _refresh();
     }
   }
@@ -107,11 +96,11 @@ class _MembersPageState extends State<MembersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('成员 · ${widget.classId}')),
+      appBar: AppBar(title: Text('班级管理员 · ${widget.classId}')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openAppoint,
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('任命'),
+        icon: const Icon(Icons.admin_panel_settings_outlined),
+        label: const Text('任命管理员'),
       ),
       body: RefreshIndicator(
         onRefresh: _refresh,
@@ -141,7 +130,7 @@ class _MembersPageState extends State<MembersPage> {
               return ListView(
                 children: const [
                   SizedBox(height: 120),
-                  Center(child: Text('还没有成员记录，点右下角「任命」添加')),
+                  Center(child: Text('还没有班级管理员，点右下角任命')),
                 ],
               );
             }
@@ -154,7 +143,11 @@ class _MembersPageState extends State<MembersPage> {
                 final active = m.isCurrent;
                 return ListTile(
                   leading: CircleAvatar(
-                    child: Text(m.roleLabel.characters.first),
+                    child: Icon(
+                      m.isManager
+                          ? Icons.admin_panel_settings_outlined
+                          : Icons.person_outline,
+                    ),
                   ),
                   title: Text('${m.roleLabel} · ${m.learnerId}'),
                   subtitle: Text(
@@ -166,7 +159,7 @@ class _MembersPageState extends State<MembersPage> {
                   ),
                   trailing: TextButton(
                     onPressed: () => _toggleStatus(m),
-                    child: Text(active ? '结束任期' : '恢复'),
+                    child: Text(active ? '结束任命' : '恢复'),
                   ),
                 );
               },
@@ -181,18 +174,15 @@ class _MembersPageState extends State<MembersPage> {
 class _AppointSheet extends StatefulWidget {
   const _AppointSheet({
     required this.classId,
-    required this.roles,
     required this.learners,
     required this.loadingLearners,
     required this.onSubmit,
   });
 
   final String classId;
-  final List<String> roles;
   final List<Learner> learners;
   final bool loadingLearners;
-  final Future<ClassMembership> Function(String learnerId, String role)
-  onSubmit;
+  final Future<ClassMembership> Function(String learnerId) onSubmit;
 
   @override
   State<_AppointSheet> createState() => _AppointSheetState();
@@ -201,7 +191,6 @@ class _AppointSheet extends StatefulWidget {
 class _AppointSheetState extends State<_AppointSheet> {
   final _manualId = TextEditingController();
   String? _selectedLearnerId;
-  late String _role = widget.roles.first;
   bool _submitting = false;
   String? _error;
 
@@ -229,7 +218,7 @@ class _AppointSheetState extends State<_AppointSheet> {
       _error = null;
     });
     try {
-      await widget.onSubmit(id, _role);
+      await widget.onSubmit(id);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       setState(() {
@@ -249,16 +238,18 @@ class _AppointSheetState extends State<_AppointSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '任命班级角色 · ${widget.classId}',
+            '任命班级管理员 · ${widget.classId}',
             style: Theme.of(context).textTheme.titleMedium,
           ),
+          const SizedBox(height: 8),
+          const Text('管理员拥有本班作业、学籍核对、提交与例外处理权限。'),
           const SizedBox(height: 16),
           if (widget.learners.isNotEmpty)
             DropdownButtonFormField<String>(
               initialValue: _selectedLearnerId,
               isExpanded: true,
               decoration: const InputDecoration(
-                labelText: '选择学员',
+                labelText: '选择学生',
                 border: OutlineInputBorder(),
               ),
               items: [
@@ -286,23 +277,9 @@ class _AppointSheetState extends State<_AppointSheet> {
             controller: _manualId,
             enabled: _selectedLearnerId == null,
             decoration: InputDecoration(
-              labelText: widget.learners.isEmpty ? '学员 ID（必填）' : '或手动填写学员 ID',
+              labelText: widget.learners.isEmpty ? '学生 ID（必填）' : '或手动填写学生 ID',
               border: const OutlineInputBorder(),
             ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _role,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: '角色',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              for (final r in widget.roles)
-                DropdownMenuItem(value: r, child: Text(classRoleLabel(r))),
-            ],
-            onChanged: (v) => setState(() => _role = v ?? _role),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
@@ -314,15 +291,16 @@ class _AppointSheetState extends State<_AppointSheet> {
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            child: FilledButton(
+            child: FilledButton.icon(
               onPressed: _submitting ? null : _submit,
-              child: _submitting
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              label: _submitting
                   ? const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('任命'),
+                  : const Text('任命为管理员'),
             ),
           ),
         ],
