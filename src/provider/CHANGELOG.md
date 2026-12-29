@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.2-alpha.2] - 2026-12-29
+
+### Fixed
+
+- CORS 预检允许班委 Studio 跨域写操作：`Access-Control-Allow-Methods` 由 `GET, OPTIONS` 扩为 `GET, POST, PUT, PATCH, DELETE, OPTIONS`（`Allow-Headers` 已含 `Authorization`）。原配置只放行只读 GET，浏览器会拦截成员任命/改任期的 POST/PATCH；CORS 仅放宽浏览器跨域，服务端 token/角色鉴权不变。补测试断言预检含 POST/PATCH/DELETE 与 Authorization 头。
+
 ## [0.1.2-alpha.1] - 2026-12-29
 
 ### Added（班委主线 T1：班级角色与授权地基）

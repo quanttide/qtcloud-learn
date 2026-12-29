@@ -133,6 +133,15 @@ func TestCORS_PreflightAndHeaders(t *testing.T) {
 	}
 	if allowMethods := rec.Header().Get("Access-Control-Allow-Methods"); allowMethods == "" {
 		t.Fatal("missing Allow-Methods")
+	} else {
+		for _, m := range []string{http.MethodGet, http.MethodPost, http.MethodPatch, http.MethodDelete} {
+			if !strings.Contains(allowMethods, m) {
+				t.Fatalf("Allow-Methods %q should contain %s", allowMethods, m)
+			}
+		}
+	}
+	if headers := rec.Header().Get("Access-Control-Allow-Headers"); !strings.Contains(headers, "Authorization") {
+		t.Fatalf("Allow-Headers %q should contain Authorization", headers)
 	}
 
 	// 普通 GET 透传到下一个 handler 并补头。
