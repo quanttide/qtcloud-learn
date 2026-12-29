@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.1.4-alpha.1] - 2026-12-29（预发布）
+
+### Added（学员账号提交视图）
+
+- Studio 登录分流新增 `HomeKind.studentHome`：无班委角色但有学籍的学员进入「我的作业」；班委/管理员流转不变。
+- 新增 `StudentApi`：读取本人学籍、班级、本班作业、本人提交，并以当前登录账号提交作业；提交请求体只含 `url` / `note`，不发送 `learner_id` / 学号；本人提交后页面刷新「已提交」状态。
+- 新增 `StudentHomePage`：单班直接显示班级名与作业列表，多班可切换；每份作业只出现「提交链接」「备注（可选）」两个输入框，页面明示「以当前登录账号提交，无需填写学号」；不出现学号/learner_id 输入框。
+- 新增 widget 测试 `test/student_home_test.dart`：从登录分流到提交全链路，断言页面无学号输入、提交 body 不含 `learner_id`/`learner_name`、成功提示与已提交状态；更新 `decideHome` 纯函数测试。
+- 闸门：`flutter analyze` 零问题、`flutter test` 33 全过、Web release 构建通过（对应 provider `v0.1.4-alpha.1`，需 provider 新学籍门禁上线后真实学员提交才生效）。
+
 ## [0.1.3] - 2026-12-29（正式补丁版）
 
 ### Fixed / Changed

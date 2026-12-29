@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.1.4-alpha.1] - 2026-12-29（预发布）
+
+### Added（学员账号提交底座）
+
+- 新增 `GET /classes/{id}/enrollments`：本班有 `assignment:manage` 或 `submission:review` 动作域的班委、平台管理员可读学籍名单，返回 `learner_id` / 姓名 / username / 报名时间等最小字段，不返回 `user_id`；匿名 401、学员/外班 403。
+- 学员按登录身份读本班作业：`GET /classes/{id}/assignments`、`GET /assignments/{id}` 对本班有 Enrollment 的学员开放；未入班/未绑定 403。
+- 提交身份门禁：`POST /assignments/{id}/submissions` 对学员强制使用登录会话 `sub → Learner`，必须在本班学籍名单内；请求体的 `learner_id` / `learner_name` 被忽略（不接收自填学号）。
+- 集成测试 `TestIntegration_EnrollmentGateAndRoster` 覆盖学籍名单鉴权、学员读作业、外班拒绝、伪造 `learner_id` 无效、匿名提交 401；`seedClassAndPeople` 为学员建立本班学籍。
+- 闸门：`gofmt -l .` 干净、`go vet ./...`、`go test ./... -count=1` 全绿。
+
 ## [0.1.3] - 2026-12-29（正式补丁版）
 
 ### Fixed（v0.1.2 上线后白屏热修）

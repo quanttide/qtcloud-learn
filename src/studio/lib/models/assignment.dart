@@ -27,6 +27,43 @@ class Assignment {
   );
 }
 
+/// 学员本人提交记录（provider Submission 的最小前端视图）。
+class SubmissionRecord {
+  const SubmissionRecord({
+    required this.id,
+    required this.assignmentId,
+    required this.classId,
+    required this.learnerId,
+    this.learnerName = '',
+    this.url = '',
+    this.note = '',
+    this.reviewState = 'pending',
+    this.submittedAt = '',
+  });
+
+  final String id;
+  final String assignmentId;
+  final String classId;
+  final String learnerId;
+  final String learnerName;
+  final String url;
+  final String note;
+  final String reviewState;
+  final String submittedAt;
+
+  factory SubmissionRecord.fromJson(Map<String, dynamic> j) => SubmissionRecord(
+    id: (j['id'] ?? '').toString(),
+    assignmentId: (j['assignment_id'] ?? '').toString(),
+    classId: (j['class_id'] ?? '').toString(),
+    learnerId: (j['learner_id'] ?? '').toString(),
+    learnerName: (j['learner_name'] ?? '').toString(),
+    url: (j['url'] ?? '').toString(),
+    note: (j['note'] ?? '').toString(),
+    reviewState: (j['review_state'] ?? 'pending').toString(),
+    submittedAt: (j['submitted_at'] ?? '').toString(),
+  );
+}
+
 class ReconcileRow {
   const ReconcileRow({
     required this.name,

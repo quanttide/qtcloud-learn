@@ -94,6 +94,11 @@ func seedClassAndPeople(t *testing.T, mux http.Handler) {
 			t.Fatalf("create learner %s: %d %s", l["id"], rec.Code, rec.Body.String())
 		}
 	}
+	// 学员乙有本班学籍（Enrollment 是名单唯一权威）；外班丙不入 c1。
+	if rec := reqJSON(t, mux, http.MethodPost, "/admin/enrollments", "admin-token",
+		`{"class_id":"c1","learner_id":"l-stu","username":"student"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("enroll student l-stu: %d %s", rec.Code, rec.Body.String())
+	}
 	// 任命班长（study/monitor 含 assignment:manage + submission:review）。
 	if rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/memberships", "admin-token",
 		`{"learner_id":"l-mon","role":"monitor","status":"active"}`); rec.Code != http.StatusCreated {
@@ -264,6 +269,82 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 		`{"title":"换届后越权"}`)
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("ended monitor create assignment = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+}
+
+// TestIntegration_EnrollmentGateAndRoster 覆盖 v0.1.4-alpha.1：
+// 班委可读本班学籍名单（最小字段）；学员按登录身份读作业并提交；
+// 未入班不能提交；伪造 learner_id 必须被忽略。
+func TestIntegration_EnrollmentGateAndRoster(t *testing.T) {
+	startIdentityDirectory(t)
+	mux := newRouter()
+	seedClassAndPeople(t, mux)
+
+	// 匿名读学籍名单 401；学员/外班班委 403；本班班长 200。
+	if rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/enrollments", "", ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("anon enrollments = %d, want 401", rec.Code)
+	}
+	if rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/enrollments", "student-token", ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("student enrollments = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/enrollments", "outsider-token", ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("outsider enrollments = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+	rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/enrollments", "monitor-token", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("monitor enrollments = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	var roster struct {
+		Enrollments []map[string]any `json:"enrollments"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &roster); err != nil {
+		t.Fatal(err)
+	}
+	if len(roster.Enrollments) != 1 || roster.Enrollments[0]["learner_id"] != "l-stu" ||
+		roster.Enrollments[0]["name"] != "学员乙" {
+		t.Fatalf("roster = %s, want l-stu/学员乙", rec.Body.String())
+	}
+	if _, hasUserID := roster.Enrollments[0]["user_id"]; hasUserID {
+		t.Fatalf("roster must not expose user_id: %s", rec.Body.String())
+	}
+
+	// 班长布置作业；学员有学籍可读本班作业；外班学员不可读。
+	asgRec := reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments", "monitor-token",
+		`{"title":"学籍门禁作业"}`)
+	if asgRec.Code != http.StatusCreated {
+		t.Fatalf("create assignment = %d: %s", asgRec.Code, asgRec.Body.String())
+	}
+	asgID := mustDecode(t, asgRec)["id"].(string)
+	if rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/assignments", "student-token", ""); rec.Code != http.StatusOK {
+		t.Fatalf("enrolled student list assignments = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID, "student-token", ""); rec.Code != http.StatusOK {
+		t.Fatalf("enrolled student get assignment = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/assignments", "outsider-token", ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("outsider list assignments = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID, "outsider-token", ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("outsider get assignment = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+
+	// 学员本人提交：body 伪造 learner_id/learner_name 不生效；外班学员不能提交。
+	subRec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "student-token",
+		`{"learner_id":"l-mon","learner_name":"伪造","url":"https://x/student"}`)
+	if subRec.Code != http.StatusCreated {
+		t.Fatalf("student submit = %d, want 201: %s", subRec.Code, subRec.Body.String())
+	}
+	sub := mustDecode(t, subRec)
+	if sub["learner_id"] != "l-stu" || sub["learner_name"] != "学员乙" {
+		t.Fatalf("submission identity = %s, want session learner l-stu/学员乙", subRec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "outsider-token",
+		`{"url":"https://x/outsider"}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("outsider submit = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "",
+		`{"learner_id":"l-stu","url":"https://x/anon"}`); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("anon submit = %d, want 401", rec.Code)
 	}
 }
 

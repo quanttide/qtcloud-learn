@@ -35,7 +35,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	classh := NewClassHandler(classes, enrollments, artifacts, auth)
 	learnerh := NewLearnerHandler(learners, enrollments, artifacts, auth)
 	artifacth := NewArtifactHandler(artifacts, learners, classes, auth)
-	enrollh := NewEnrollmentHandler(classes, learners, enrollments, progress, auth)
+	enrollh := NewEnrollmentHandler(classes, learners, enrollments, progress, store.NewMembershipStore(), auth)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /classes", classh.List)

@@ -18,14 +18,17 @@ type AssignmentHandler struct {
 	Submissions *store.SubmissionStore
 	Classes     *store.ClassStore
 	Learners    *store.LearnerStore
+	Enrollments *store.EnrollmentStore
 	Membership  *MembershipHandler
 	Auth        *identity.Client
 }
 
 func NewAssignmentHandler(a *store.AssignmentStore, s *store.SubmissionStore,
-	c *store.ClassStore, l *store.LearnerStore, m *MembershipHandler, auth *identity.Client) *AssignmentHandler {
+	c *store.ClassStore, l *store.LearnerStore, e *store.EnrollmentStore,
+	m *MembershipHandler, auth *identity.Client) *AssignmentHandler {
 	return &AssignmentHandler{
-		Assignments: a, Submissions: s, Classes: c, Learners: l, Membership: m, Auth: auth,
+		Assignments: a, Submissions: s, Classes: c, Learners: l,
+		Enrollments: e, Membership: m, Auth: auth,
 	}
 }
 
@@ -183,11 +186,13 @@ func (h *AssignmentHandler) CreateSubmission(w http.ResponseWriter, r *http.Requ
 			writeError(w, http.StatusForbidden, codeClassForbidden, "learner profile not bound")
 			return
 		}
-		// 学员本人：忽略请求里的 learner_id，强制用本人。
-		learnerID = selfLearner.ID
-		if learnerName == "" {
-			learnerName = selfLearner.Name
+		if !h.isEnrolled(selfLearner.ID, a.ClassID) {
+			writeError(w, http.StatusForbidden, codeClassForbidden, "not enrolled in this class")
+			return
 		}
+		// 学员本人：忽略请求里的 learner_id/姓名，强制用登录会话对应的本人。
+		learnerID = selfLearner.ID
+		learnerName = selfLearner.Name
 	}
 	if learnerID == "" {
 		writeError(w, http.StatusBadRequest, codeLearnerIDRequired, "learner_id required")
@@ -295,7 +300,8 @@ func (h *AssignmentHandler) MySubmissions(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusOK, rows)
 }
 
-// canReadClass 判定已登录用户是否可读本班作业：管理员或本班在任成员（任一动作域）。
+// canReadClass 判定已登录用户是否可读本班作业：管理员、本班在任角色成员，
+// 或本班有学籍（Enrollment）的学员。未入班/未绑定 403，匿名 401。
 func (h *AssignmentHandler) canReadClass(user identity.User, classID string) bool {
 	if isAdmin(user) {
 		return true
@@ -306,6 +312,19 @@ func (h *AssignmentHandler) canReadClass(user identity.User, classID string) boo
 	}
 	for _, m := range h.Membership.Store.CurrentForLearner(learner.ID, time.Now()) {
 		if m.ClassID == classID {
+			return true
+		}
+	}
+	return h.isEnrolled(learner.ID, classID)
+}
+
+// isEnrolled 判定 learner 是否在该班学籍名单内（学籍是名单唯一权威）。
+func (h *AssignmentHandler) isEnrolled(learnerID, classID string) bool {
+	if h.Enrollments == nil || learnerID == "" || classID == "" {
+		return false
+	}
+	for _, e := range h.Enrollments.ByLearner(learnerID) {
+		if e.ClassID == classID {
 			return true
 		}
 	}

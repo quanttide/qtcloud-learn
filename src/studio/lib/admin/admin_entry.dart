@@ -14,6 +14,9 @@ import 'committee_board_page.dart';
 import 'login_page.dart';
 import 'membership_api.dart';
 import 'role_router.dart';
+import 'student_api.dart';
+import 'student_home_page.dart';
+import '../models/student_enrollment.dart';
 
 class AdminEntry extends StatefulWidget {
   const AdminEntry({
@@ -22,6 +25,7 @@ class AdminEntry extends StatefulWidget {
     this.authApi,
     this.membershipApi,
     this.assignmentApi,
+    this.studentApi,
     this.adminApi,
     this.allowDevBypass = false,
   });
@@ -30,6 +34,7 @@ class AdminEntry extends StatefulWidget {
   final AuthApi? authApi;
   final MembershipApi? membershipApi;
   final AssignmentApi? assignmentApi;
+  final StudentApi? studentApi;
   final AdminApi? adminApi;
 
   /// 测试/本地无身份云时：已注入 token 但角色拉取失败也进入后台，仅用于 widget 测试。
@@ -45,6 +50,8 @@ class _AdminEntryState extends State<AdminEntry> {
       widget.membershipApi ?? MembershipApi(auth: widget.auth);
   late final AssignmentApi _assignmentApi =
       widget.assignmentApi ?? AssignmentApi(auth: widget.auth);
+  late final StudentApi _studentApi =
+      widget.studentApi ?? StudentApi(auth: widget.auth);
   late final AdminApi _adminApi = widget.adminApi ?? AdminApi();
 
   bool _loading = false;
@@ -93,11 +100,17 @@ class _AdminEntryState extends State<AdminEntry> {
       }
 
       final memberships = await _membershipApi.fetchMyMemberships();
+      var enrollments = const <StudentEnrollment>[];
+      final hasCommitteeRole = memberships.any((m) => m.isCurrent);
+      if (!platformAdmin && !hasCommitteeRole) {
+        enrollments = await _studentApi.fetchMyEnrollments();
+      }
       if (!mounted) return;
       setState(() {
         _decision = decideHome(
           platformAdmin: platformAdmin,
           memberships: memberships,
+          enrollments: enrollments,
         );
         _loading = false;
       });
@@ -132,7 +145,10 @@ class _AdminEntryState extends State<AdminEntry> {
               ),
               const SizedBox(height: 16),
               FilledButton(onPressed: _resolve, child: const Text('重试')),
-              TextButton(onPressed: widget.auth.logout, child: const Text('退出登录')),
+              TextButton(
+                onPressed: widget.auth.logout,
+                child: const Text('退出登录'),
+              ),
             ],
           ),
         ),
@@ -148,6 +164,12 @@ class _AdminEntryState extends State<AdminEntry> {
           auth: widget.auth,
           membershipApi: _membershipApi,
           assignmentApi: _assignmentApi,
+        );
+      case HomeKind.studentHome:
+        return StudentHomePage(
+          api: _studentApi,
+          auth: widget.auth,
+          enrollments: _decision!.enrollments,
         );
       case HomeKind.noAccess:
       case null:
@@ -172,11 +194,15 @@ class _NoAccess extends StatelessWidget {
             children: [
               const Icon(Icons.lock_outline, size: 44),
               const SizedBox(height: 12),
-              Text('当前账号没有班级管理角色',
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                '当前账号没有班级管理角色',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
-              const Text('如需班委或教师权限，请联系管理员在班级成员中任命。',
-                  textAlign: TextAlign.center),
+              const Text(
+                '如需班委或教师权限，请联系管理员在班级成员中任命。',
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 20),
               OutlinedButton(onPressed: onLogout, child: const Text('退出登录')),
             ],

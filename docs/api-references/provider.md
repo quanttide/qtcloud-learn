@@ -36,7 +36,7 @@
 ## 接口索引
 
 - 班级：`GET /classes`、`GET /classes/{id}` 公开只读；`POST /classes`、`PUT` 或 `PATCH /classes/{id}`、`DELETE /classes/{id}` 需管理员。
-- 报名：`POST /classes/{id}/enrollments` 由登录用户报名自己；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由管理员导入既有报名。
+- 报名：`POST /classes/{id}/enrollments` 由登录用户报名自己；`GET /classes/{id}/enrollments` 本班班委/管理员读学籍名单；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由管理员导入既有报名。
 - 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限报名本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
 - 学生作品：`GET /portfolios` 匿名作品集清单（支持 `class_id`/`learner_slug`/`limit`，带学员身份）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员或班级筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
@@ -171,6 +171,20 @@
 }
 ```
 
+### GET /classes/{id}/enrollments
+
+需登录。本班有 `assignment:manage` 或 `submission:review` 动作域的班委（在任期内）与平台管理员可读该班学籍名单（Enrollment 是名单唯一权威）。匿名 401，非本班/普通学员 403，班级不存在 404。
+
+返回字段：`id`（`{class_id}:{learner_id}`）、`learner_id`、`name`（学习者姓名，可空）、`username`、`created_at`；不返回 `user_id` 等内部标识。响应形如：
+
+```json
+{
+  "enrollments": [
+    {"id": "bootcamp-2027-01:lea-3", "learner_id": "lea-3", "name": "张三", "username": "zhangsan", "created_at": "2026-12-22T02:10:00Z"}
+  ]
+}
+```
+
 ### POST /admin/enrollments
 
 管理员导入既有报名，用于迁移。接口幂等，且不受班级招生状态限制。请求体字段为 `class_id`、`user_id` 或 `learner_id`（二者至少提供一个）、`username`（可选）。
@@ -178,6 +192,12 @@
 给出 `learner_id` 时直接引用既有学习者（对应无身份账号的历史学员），给出 `user_id` 时按身份云 `sub` 解析或新建学习者。响应与报名接口一致，新导入返回 201，已存在返回 200。
 
 相关错误码：`invalid_body`、`class_id_required`、`learner_or_user_id_required`、`class_not_found`、`learner_not_found`、`enrollment_not_saved`。
+
+## 作业与提交（v0.1.4-alpha.1 起）
+
+- 作业读取：`GET /classes/{id}/assignments`、`GET /assignments/{id}` 对平台 admin、本班在任班级角色成员、本班有 Enrollment 的学员开放；未入班/未绑定 403，匿名 401。
+- 学员提交：`POST /assignments/{id}/submissions` 必须已登录且该学员在本班学籍名单内；服务端按登录 token 的 `sub → Learner` 确定提交人，忽略/拒绝请求体中的 `learner_id` 与自填姓名（不允许自填学号）；未入班 403，匿名 401。班委 `submission:review` 的代登记能力保留。
+- 学籍是名单唯一权威：对账/名单展示以 `Enrollment` 为准，不接收粘贴名单；v0.1.2 的粘贴核对路径为过渡形态，将在 v0.1.4-alpha.2 退出。
 
 ## 课时完成度
 

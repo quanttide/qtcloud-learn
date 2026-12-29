@@ -11,7 +11,9 @@ import 'package:qtcloud_learn_studio/admin/auth_api.dart';
 import 'package:qtcloud_learn_studio/admin/auth_store.dart';
 import 'package:qtcloud_learn_studio/admin/membership_api.dart';
 import 'package:qtcloud_learn_studio/admin/role_router.dart';
+import 'package:qtcloud_learn_studio/admin/student_api.dart';
 import 'package:qtcloud_learn_studio/models/membership.dart';
+import 'package:qtcloud_learn_studio/models/student_enrollment.dart';
 
 void main() {
   group('decideHome', () {
@@ -49,6 +51,17 @@ void main() {
       final d = decideHome(platformAdmin: false, memberships: const []);
       expect(d.kind, HomeKind.noAccess);
     });
+
+    test('无班委角色但有学籍进学员提交视图', () {
+      const e = StudentEnrollment(id: 'c1:l1', classId: 'c1', learnerId: 'l1');
+      final d = decideHome(
+        platformAdmin: false,
+        memberships: const [],
+        enrollments: const [e],
+      );
+      expect(d.kind, HomeKind.studentHome);
+      expect(d.enrollments.single.classId, 'c1');
+    });
   });
 
   testWidgets('AdminEntry 班委登录后进入工作台并显示班级与角色', (tester) async {
@@ -56,8 +69,11 @@ void main() {
 
     final authClient = MockClient((req) async {
       if (req.url.path.endsWith('/userinfo')) {
-        return http.Response(jsonEncode({'sub': 'sub-1', 'role': ''}), 200,
-            headers: {'content-type': 'application/json'});
+        return http.Response(
+          jsonEncode({'sub': 'sub-1', 'role': ''}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
       }
       return http.Response('{}', 404);
     });
@@ -87,13 +103,15 @@ void main() {
       baseUrl: 'http://learn',
     );
 
-    await tester.pumpWidget(MaterialApp(
-      home: AdminEntry(
-        auth: auth,
-        authApi: authApi,
-        membershipApi: membershipApi,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdminEntry(
+          auth: auth,
+          authApi: authApi,
+          membershipApi: membershipApi,
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('班委工作台'), findsOneWidget);
@@ -108,8 +126,11 @@ void main() {
 
     final authClient = MockClient((req) async {
       if (req.url.path.endsWith('/userinfo')) {
-        return http.Response(jsonEncode({'sub': 'sub-9', 'role': ''}), 200,
-            headers: {'content-type': 'application/json'});
+        return http.Response(
+          jsonEncode({'sub': 'sub-9', 'role': ''}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
       }
       return http.Response('{}', 404);
     });
@@ -117,8 +138,18 @@ void main() {
 
     final learnClient = MockClient((req) async {
       if (req.url.path == '/me/memberships') {
-        return http.Response(jsonEncode([]), 200,
-            headers: {'content-type': 'application/json'});
+        return http.Response(
+          jsonEncode([]),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (req.url.path == '/enrollments') {
+        return http.Response(
+          jsonEncode({'enrollments': []}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
       }
       return http.Response('{}', 404);
     });
@@ -128,13 +159,20 @@ void main() {
       baseUrl: 'http://learn',
     );
 
-    await tester.pumpWidget(MaterialApp(
-      home: AdminEntry(
-        auth: auth,
-        authApi: authApi,
-        membershipApi: membershipApi,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdminEntry(
+          auth: auth,
+          authApi: authApi,
+          membershipApi: membershipApi,
+          studentApi: StudentApi(
+            client: learnClient,
+            auth: auth,
+            baseUrl: 'http://learn',
+          ),
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('当前账号没有班级管理角色'), findsOneWidget);

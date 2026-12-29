@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
 	"github.com/quanttide/qtcloud-learn-provider/internal/store"
@@ -12,17 +13,18 @@ import (
 )
 
 // EnrollmentHandler 处理班级报名：学员报名自己，管理员可查看名单与计数，
-// 报名本人读写自己的课时完成度。
+// 本班有评审/布置动作域的班委可读学籍名单，报名本人读写自己的课时完成度。
 type EnrollmentHandler struct {
 	Classes     *store.ClassStore
 	Learners    *store.LearnerStore
 	Enrollments *store.EnrollmentStore
 	Progress    *store.ProgressStore
+	Memberships *store.MembershipStore
 	Auth        *identity.Client
 }
 
-func NewEnrollmentHandler(classes *store.ClassStore, learners *store.LearnerStore, enrollments *store.EnrollmentStore, progress *store.ProgressStore, auth *identity.Client) *EnrollmentHandler {
-	return &EnrollmentHandler{Classes: classes, Learners: learners, Enrollments: enrollments, Progress: progress, Auth: auth}
+func NewEnrollmentHandler(classes *store.ClassStore, learners *store.LearnerStore, enrollments *store.EnrollmentStore, progress *store.ProgressStore, memberships *store.MembershipStore, auth *identity.Client) *EnrollmentHandler {
+	return &EnrollmentHandler{Classes: classes, Learners: learners, Enrollments: enrollments, Progress: progress, Memberships: memberships, Auth: auth}
 }
 
 // enrollmentView 是报名的对外表示：在领域模型之外补一个对外标识 id
@@ -42,6 +44,66 @@ func viewEnrollments(rows []domain.Enrollment) []enrollmentView {
 		views = append(views, viewEnrollment(row))
 	}
 	return views
+}
+
+// ListByClass GET /classes/{id}/enrollments：本班有 assignment:manage 或
+// submission:review 动作域的班委、平台管理员可读学籍名单（唯一权威名单）。
+// 返回 learner_id / 姓名等最小字段；不返回 user_id 等内部标识。
+func (h *EnrollmentHandler) ListByClass(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticate(w, r, h.Auth)
+	if !ok {
+		return
+	}
+	classID := strings.TrimSpace(r.PathValue("id"))
+	if classID == "" {
+		writeError(w, http.StatusBadRequest, codeClassIDRequired, "class id required")
+		return
+	}
+	if _, exists := h.Classes.Get(classID); !exists {
+		writeError(w, http.StatusNotFound, codeClassNotFound, "class not found")
+		return
+	}
+	if !isAdmin(user) {
+		learner, found := h.Learners.FindByUserID(user.Sub)
+		if !found {
+			writeError(w, http.StatusForbidden, codeClassForbidden, "learner profile not bound")
+			return
+		}
+		authorized := h.Memberships != nil &&
+			(h.Memberships.Authorize(learner.ID, classID, domain.ActionAssignmentManage, time.Now()) ||
+				h.Memberships.Authorize(learner.ID, classID, domain.ActionSubmissionReview, time.Now()))
+		if !authorized {
+			writeError(w, http.StatusForbidden, codeClassForbidden, "action not permitted in this class")
+			return
+		}
+	}
+	rows := h.Enrollments.List(classID)
+	views := make([]classEnrollmentView, 0, len(rows))
+	for _, row := range rows {
+		v := classEnrollmentView{
+			ID:        store.EnrollmentID(row.ClassID, row.LearnerID),
+			LearnerID: row.LearnerID,
+			Username:  row.Username,
+			CreatedAt: row.CreatedAt,
+		}
+		if learner, found := h.Learners.Get(row.LearnerID); found {
+			v.Name = learner.Name
+		}
+		views = append(views, v)
+	}
+	writeJSON(w, http.StatusOK, classEnrollmentListResponse{Enrollments: views})
+}
+
+type classEnrollmentView struct {
+	ID        string `json:"id"`
+	LearnerID string `json:"learner_id"`
+	Name      string `json:"name,omitempty"`
+	Username  string `json:"username,omitempty"`
+	CreatedAt string `json:"created_at,omitempty"`
+}
+
+type classEnrollmentListResponse struct {
+	Enrollments []classEnrollmentView `json:"enrollments"`
 }
 
 type enrollResponse struct {
