@@ -61,6 +61,8 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("GET /classes/{id}/memberships", membershiph.ListByClass)
 	mux.HandleFunc("POST /classes/{id}/memberships", membershiph.Create)
 	mux.HandleFunc("PATCH /memberships/{id}", membershiph.Update)
+	// FC HTTP 触发器拦截 PATCH 方法，提供 POST 动作别名供 Studio 经 FC 直连调用。
+	mux.HandleFunc("POST /memberships/{id}/update", membershiph.Update)
 	mux.HandleFunc("GET /me/memberships", membershiph.Me)
 
 	// Assignments / submissions（作业循环 + 名单核对）：班委按班级动作域授权。
@@ -71,6 +73,8 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("GET /assignments/{id}/submissions", assignmenth.ListSubmissions)
 	mux.HandleFunc("POST /assignments/{id}/submissions", assignmenth.CreateSubmission)
 	mux.HandleFunc("PATCH /submissions/{id}/review", assignmenth.ReviewSubmission)
+	// FC 拦截 PATCH：POST 别名承担评审动作。
+	mux.HandleFunc("POST /submissions/{id}/review", assignmenth.ReviewSubmission)
 	mux.HandleFunc("GET /me/submissions", assignmenth.MySubmissions)
 
 	// Enrollment（报名）：学员报名自己；管理员查看名单与计数、导入既有报名

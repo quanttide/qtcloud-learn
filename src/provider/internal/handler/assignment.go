@@ -252,13 +252,14 @@ type reconcileRequest struct {
 
 // Reconcile POST /classes/{id}/assignments/reconcile：
 // 无状态核对（名单 + 粘贴的提交记录），返回四分类结果；班委有评审/工具权限即可。
+// 认证与班级授权先于班级存在性查询，避免未登录探测班级是否存在。
 func (h *AssignmentHandler) Reconcile(w http.ResponseWriter, r *http.Request) {
 	classID := strings.TrimSpace(r.PathValue("id"))
-	if _, exists := h.Classes.Get(classID); !exists {
-		writeError(w, http.StatusNotFound, codeClassNotFound, "class not found")
+	if _, _, ok := h.Membership.AuthorizeClassAction(w, r, classID, domain.ActionSubmissionReview); !ok {
 		return
 	}
-	if _, _, ok := h.Membership.AuthorizeClassAction(w, r, classID, domain.ActionSubmissionReview); !ok {
+	if _, exists := h.Classes.Get(classID); !exists {
+		writeError(w, http.StatusNotFound, codeClassNotFound, "class not found")
 		return
 	}
 	var req reconcileRequest

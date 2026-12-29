@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.2-beta.2] - 2026-12-29
+
+### Fixed
+
+- FC HTTP 触发器在平台层拦截 `PATCH`（线上实测 `unauthorized method 'PATCH'`，影响成员改任期与提交评审）：新增等价 **POST 动作别名** `POST /memberships/{id}/update` 与 `POST /submissions/{id}/review`；原 PATCH 路由保留供本地/网关。Studio 经 FC 直连统一改用 POST。
+- 名单核对端点把认证与班级授权提前到班级存在性查询之前，避免未登录请求探测班级是否存在（原先匿名 POST reconcile 对不存在班级返回 404 而非 401）。
+
 ## [0.1.2-beta.1] - 2026-12-29
 
 ### Added（作业循环 + 名单核对核心）
