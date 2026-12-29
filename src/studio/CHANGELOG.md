@@ -9,6 +9,11 @@
 - 作业核对台 AppBar 新增「使用帮助」按钮，应用内对话框给出关键 5 步与指南仓内路径。
 - 验收口径按用户 2026-12-29 决定：正式 `v0.1.2` 以 provider 集成测试 + Studio 端到端测试全绿、指南成稿为准，真实班委账号人工联调改为发布后观察项，不再是发版前置。
 
+### 发布记录（2026-12-29）
+
+- tag `studio/v0.1.2-beta.2`（commit `54dd5b3`）run `52501177191` success；`version.json` 回读 `0.1.2-beta.2`，bundle 含 `committee-assignment.md` 与 `assignments/reconcile`，真浏览器启动正常。构建变量临时 FC 直连，发布后恢复网关值。
+- provider 配套 `v0.1.2-beta.3`（tag 同 commit，run `52501167554` success）：新增集成测试文件；线上 healthz 200、匿名 reconcile 401。
+
 ## [0.1.2-beta.1] - 2026-12-29
 
 ### Added（作业核对工作台）
