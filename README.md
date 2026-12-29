@@ -1,16 +1,16 @@
 # 量潮学习云 (`qtcloud-learn`)
 
-AI 原生学员学习中心。
+量潮学习云的内部班级管理后台。
 
 ## 定位
 
-承接学员侧学习能力，与 [量潮课程云](../qtcloud-course)（内容生产侧）、[量潮课堂](../qtclass)（客户端）构成闭环：
+学习云主要服务内部班级管理：班级管理员在 Studio 里独立管理班级、作业、提交/作品、学籍对账与例外；平台管理员/教师负责任命、跨班与规则外裁决。普通学员的日常学习入口归 [量潮课堂（qtclass）](../qtclass)；账号绑定、学员—班级等业务主数据关系由 qtclass provider 管理，学习云不提供绑定入口。
 
-- 学员注册与认证（身份云）
-- 选课 / 报名
-- 学习进度追踪
-- 考核提交与成绩
-- 付费 / VIP 权益
+- 班级与学籍（Enrollment）
+- 班级管理员角色与班级工作空间
+- 作业、提交与作品关联
+- 学籍对账与例外处理
+- 公开作品档案（Lite 公开橱窗）
 
 ## 仓库结构
 
@@ -31,7 +31,7 @@ src/
 
 ## 文档
 
-- [产品介绍](docs/intro/index.md) — 定位、产品构成、领域模型与边界
+- [产品介绍](docs/intro/index.md) — 历史产品介绍（定位与现状以根 [ROADMAP.md](ROADMAP.md) 为准）
 - [用户指南](docs/user-guide/index.md) — 外部观众 / 学员 / 教师运营怎么用
 - [开发指南](docs/dev-guide/index.md) — 本地开发、契约约定与重点设计
 - [API 参考](docs/api-references/provider.md) — provider 现行 HTTP 接口

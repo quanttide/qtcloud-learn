@@ -8,6 +8,10 @@
 - 作品列表经公网网关的 `assignment_id` 筛选透传（平台 `deploy.sh` 补参并强制刷新；线上回读 `asn-1`=5、`asn-2`=1、`asn-8`=3）。
 - 本批次不改变业务范围；`v0.1.4` 停止在 beta 线，不发正式版（见 TODO v0.2.0 规划）。
 
+### 发布记录（2026-12-29）
+
+- tag `provider/v0.1.4-beta.5`（commit `06d7c43`），Deploy Provider run `52551844729` success；线上 `GET /classes/production-internship/assignments` 与 `GET /assignments/asn-1/submissions` 经 FC/网关回读均为 `[]`。
+
 ## [0.1.4-beta.4] - 2026-12-29（预发布）
 
 ### Added（作品关联作业）
