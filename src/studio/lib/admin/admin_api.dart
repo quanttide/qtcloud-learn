@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/admin_class.dart';
 import '../models/artifact.dart';
 import '../models/learner.dart';
 
@@ -38,6 +39,15 @@ class AdminApi {
     return rows
         .whereType<Map<String, dynamic>>()
         .map(Learner.fromJson)
+        .toList();
+  }
+
+  /// 班级列表（管理壳班级入口）。GET /classes 返回数组。
+  Future<List<AdminClass>> fetchClasses() async {
+    final rows = await _getList('/classes');
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(AdminClass.fromJson)
         .toList();
   }
 

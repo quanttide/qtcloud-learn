@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import 'admin/admin_api.dart';
+import 'admin/assignment_api.dart';
 import 'admin/admin_entry.dart';
 import 'admin/admin_shell.dart';
 import 'admin/auth_store.dart';
@@ -32,10 +33,11 @@ class LearnStudioAdminApp extends StatelessWidget {
 
 /// 无登录外壳（测试/预览注入 api）。
 class AdminApp extends StatelessWidget {
-  const AdminApp({super.key, this.api});
+  const AdminApp({super.key, this.api, this.assignmentApi});
 
   /// 测试注入替身；生产按 QTCLOUD_LEARN_API_URL 创建。
   final AdminApi? api;
+  final AssignmentApi? assignmentApi;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +47,7 @@ class AdminApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         useMaterial3: true,
       ),
-      home: AdminShell(api: api ?? AdminApi()),
+      home: AdminShell(api: api ?? AdminApi(), assignmentApi: assignmentApi),
     );
   }
 }

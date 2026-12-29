@@ -16,7 +16,7 @@
 | `v0.1.4-alpha.1`（已完成） | 学员账号提交视图：登录后看本人班级作业并提交，无自填学号 | widget/路由测试、`flutter analyze/test`、Web 构建；线上回读版本与启动 |
 | `v0.1.4-alpha.2`（已完成） | 学籍对账：班委核对台改为原生学籍名单对账，移除粘贴框/解析入口 | widget/端到端测试；无粘贴入口；线上回读 |
 | `v0.1.4-alpha.3`（已完成） | 例外处理：例外列表与逐条处理（留操作者/时间） | 交互测试覆盖处理动作与权限；线上回读 |
-| `v0.1.4-beta.1`（当前批） | 端到端验收、指南收口、旧 AdminShell 信息架构与手机适配（概览／学员／班级／作业；响应式侧栏抽屉，不用底部导航） | 学员提交→学籍对账→例外处理全链路测试；390×844 导航抽屉/统计卡验收；指南更新；Web 构建；线上回读 |
+| `v0.1.4-beta.1`（已完成，发布记录待回填） | 端到端验收、指南收口、旧 AdminShell 信息架构与手机适配（概览／学员／班级／作业；响应式侧栏抽屉，不用底部导航） | 学员提交→学籍对账→例外处理全链路测试；390×844 导航抽屉/统计卡验收；指南更新；Web 构建；线上回读 |
 | `v0.1.4-rc.1` | 只修阻塞、冻结回归 | 用户发令后发布 |
 | `v0.1.4` | 正式 | 用户发令后切版本/tag/部署/三层指针 |
 
@@ -65,26 +65,26 @@
 
 ### 做：端到端验收与文档
 
-- [ ] 冻结 Studio 页面文案、路由与 API 字段；跑 `flutter analyze`、`flutter test`、`flutter build web --release --target=lib/main_admin.dart`。
-- [ ] 补/跑关键用户流程测试：学员登录提交 → 班委查看学籍对账 → 处理例外；旧 AdminShell 的概览/学员/作业导航与窄屏布局不回归。
-- [ ] 指南收口：学员提交、班委学籍对账、例外处理、管理员/平台入口与当前非目标（评审/公示/issue-PR）一致；应用内帮助同步。
+- [x] 冻结 Studio 页面文案、路由与 API 字段；跑 `flutter analyze`、`flutter test`、`flutter build web --release --target=lib/main_admin.dart`。
+- [x] 补/跑关键用户流程测试：学员登录提交 → 班委查看学籍对账 → 处理例外；旧 AdminShell 的概览/学员/作业导航与窄屏布局不回归。
+- [x] 指南收口：学员提交、班委学籍对账、例外处理、管理员/平台入口与当前非目标（评审/公示/issue-PR）一致；应用内帮助同步。
 - [ ] 发布 `studio/v0.1.4-beta.1` 并线上回读 `version.json`、浏览器启动、受保护端点匿名 401。
 
 ### 做：AdminShell 信息架构（2026-12-29 用户拍板，含班级一级入口补正）
 
-- [ ] 一级导航固定为 **概览 / 学员 / 班级 / 作业**：`成果` 文案、图标（`inventory_2`）与 `ArtifactsPage` 一级入口下线；`学员` 用人员类图标，`班级` 用班级/群组类图标（排在学员之后，因为班级是学员容器），`作业` 使用任务/编辑类图标。位置：`lib/admin/admin_shell.dart`。
-- [ ] 新增 `ClassesPage`（位置：`lib/admin/pages/classes_page.dart`，并在 `AdminApi` 增加 `fetchClasses()` 读取 `GET /classes`）：展示班级名称、状态、课程/ID；每行提供「查看作业」入口，切换到作业页并把 `AssignmentBoardPage.initialClassId` 设为该班。beta 不新建完整班级详情页。
-- [ ] `学员` 保留为一级入口；学籍状态/档案未来作为学员模块内二级标签，不占一级导航。位置：`lib/admin/pages/learners_page.dart`（本批只预留信息架构，不新建学籍档案页）。
-- [ ] `作业` 一级入口复用已验收的 `AssignmentBoardPage`（原生学籍对账 + 例外处理），不为旧 AdminShell 另造一套作业台账；为页面提供已认证的 `AssignmentApi` 与班级列表（复用 `/classes` 或既有班级数据），管理员可查看全部班级。
-- [ ] 原 `ArtifactsPage` 不删除：降级为 `学员` 模块内的二级「作品/成果」视图或只读入口，保留现有筛选与列表；一级导航不再出现「成果」。
+- [x] 一级导航固定为 **概览 / 学员 / 班级 / 作业**：`成果` 文案、图标（`inventory_2`）与 `ArtifactsPage` 一级入口下线；`学员` 用人员类图标，`班级` 用班级/群组类图标（排在学员之后，因为班级是学员容器），`作业` 使用任务/编辑类图标。位置：`lib/admin/admin_shell.dart`。
+- [x] 新增 `ClassesPage`（位置：`lib/admin/pages/classes_page.dart`，并在 `AdminApi` 增加 `fetchClasses()` 读取 `GET /classes`）：展示班级名称、状态、课程/ID；每行提供「查看作业」入口，切换到作业页并把 `AssignmentBoardPage.initialClassId` 设为该班。beta 不新建完整班级详情页。
+- [x] `学员` 保留为一级入口；学籍状态/档案未来作为学员模块内二级标签，不占一级导航。位置：`lib/admin/pages/learners_page.dart`（本批只预留信息架构，不新建学籍档案页）。
+- [x] `作业` 一级入口复用已验收的 `AssignmentBoardPage`（原生学籍对账 + 例外处理），不为旧 AdminShell 另造一套作业台账；为页面提供已认证的 `AssignmentApi` 与班级列表（复用 `/classes` 或既有班级数据），管理员可查看全部班级。
+- [x] 原 `ArtifactsPage` 不删除：降级为 `学员` 模块内的二级「作品/成果」视图或只读入口，保留现有筛选与列表；一级导航不再出现「成果」。
 
 ### 做：手机窄屏响应式（390×844 为验收视口；不用底部导航）
 
-- [ ] `AdminShell` 保持同一套导航结构并按宽度分流：宽屏（建议 ≥900px）保留固定 `NavigationRail` + 内容区；中屏可收窄 rail（只显图标/紧凑标签）；窄屏（<900px，含 390×844）隐藏固定 rail 与竖线，AppBar 显示汉堡按钮，点击打开 `Drawer`，Drawer 内复用同一组导航项与选中态。
-- [ ] 手机端导航抽屉宽度用 `min(86vw, 320px)` 左右，顶部保留产品名/当前身份，导航列表可纵向滚动；未来新增导航项时继续使用列表，不引入底部 `BottomNavigationBar`，不受 5 项限制。
-- [ ] 内容区在窄屏全宽并保留安全区；页面 padding 从 24 降到 16；DataTable/筛选区在窄屏可横向滚动或改为卡片，不挤压导航与主内容。
-- [ ] `DashboardPage` 统计卡重建：宽屏可三列等宽；中屏/窄屏用 `Wrap` 自适应（每卡 `min-width` 约 220–260）或纵向卡片列表，每卡含指标名称、图标、数值与合理 padding；数值用 `FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft)`、`softWrap: false` 或足够宽度，保证 `17` 不拆成 `1`/`7`。
-- [ ] 补 widget 测试：390×844 下初始无固定 `NavigationRail`/`VerticalDivider`、无 `BottomNavigationBar`；点汉堡打开 Drawer，四项导航（概览/学员/班级/作业，顺序固定）可见且可切换，选中后 Drawer 关闭；班级可跳到该班作业；统计数值单行/不溢出；桌面宽屏仍显示固定 rail。
+- [x] `AdminShell` 保持同一套导航结构并按宽度分流：宽屏（建议 ≥900px）保留固定 `NavigationRail` + 内容区；中屏可收窄 rail（只显图标/紧凑标签）；窄屏（<900px，含 390×844）隐藏固定 rail 与竖线，AppBar 显示汉堡按钮，点击打开 `Drawer`，Drawer 内复用同一组导航项与选中态。
+- [x] 手机端导航抽屉宽度用 `min(86vw, 320px)` 左右，顶部保留产品名/当前身份，导航列表可纵向滚动；未来新增导航项时继续使用列表，不引入底部 `BottomNavigationBar`，不受 5 项限制。
+- [x] 内容区在窄屏全宽并保留安全区；页面 padding 从 24 降到 16；DataTable/筛选区在窄屏可横向滚动或改为卡片，不挤压导航与主内容。
+- [x] `DashboardPage` 统计卡重建：宽屏可三列等宽；中屏/窄屏用 `Wrap` 自适应（每卡 `min-width` 约 220–260）或纵向卡片列表，每卡含指标名称、图标、数值与合理 padding；数值用 `FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft)`、`softWrap: false` 或足够宽度，保证 `17` 不拆成 `1`/`7`。
+- [x] 补 widget 测试：390×844 下初始无固定 `NavigationRail`/`VerticalDivider`、无 `BottomNavigationBar`；点汉堡打开 Drawer，四项导航（概览/学员/班级/作业，顺序固定）可见且可切换，选中后 Drawer 关闭；班级可跳到该班作业；统计数值单行/不溢出；桌面宽屏仍显示固定 rail。
 
 ### 做：访问安全事实核对
 

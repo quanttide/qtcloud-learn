@@ -157,7 +157,7 @@ class _AdminEntryState extends State<AdminEntry> {
 
     switch (_decision?.kind) {
       case HomeKind.adminShell:
-        return AdminShell(api: _adminApi);
+        return AdminShell(api: _adminApi, assignmentApi: _assignmentApi);
       case HomeKind.committeeBoard:
         return CommitteeBoardPage(
           memberships: _decision!.memberships,

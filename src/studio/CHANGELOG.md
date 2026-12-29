@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.1.4-beta.1] - 2026-12-29（预发布）
+
+### Added / Changed（管理壳信息架构与手机响应式）
+
+- Studio 管理壳一级导航固定为 **概览 / 学员 / 班级 / 作业**；新增 `ClassesPage` 与 `AdminApi.fetchClasses()`，班级行可「查看作业」并把班级带入作业核对台。
+- 手机端不使用底部导航：宽屏固定 `NavigationRail`，窄屏隐藏 rail/竖线并改用 AppBar 汉堡 `Drawer`；抽屉复用同一组导航项、选中态与纵向列表，未来增加入口不受 5 项限制。
+- 原「成果」一级入口下线；`ArtifactsPage` 保留并降级到「学员」模块内的「作品/成果」二级视图。
+- `DashboardPage` 统计卡改为响应式卡片：宽屏三列、中屏两列、窄屏纵向；数值使用 `FittedBox(scaleDown)` 与不换行，避免数字拆行。
+- 测试新增/改写：桌面四项导航与二级作品视图、班级跳转作业、390×844 汉堡抽屉导航且无 `BottomNavigationBar`。全量 `flutter analyze` 零问题、`flutter test` 30 全过、Web release 构建通过。
+
 ## [0.1.4-alpha.3] - 2026-12-29（预发布）
 
 ### Added（例外处理与留痕）

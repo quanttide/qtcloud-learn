@@ -1,10 +1,11 @@
 // 后台学员管理（对齐学习云 Learner 字段）：
-// 学员 / 标识 / 计数 / 备注。
+// 一级是学员列表；原作品/成果只读仓库降级为学员模块内二级视图。
 
 import 'package:flutter/material.dart';
 
 import '../admin_api.dart';
 import '../../models/learner.dart';
+import 'artifacts_page.dart';
 
 class LearnersPage extends StatefulWidget {
   const LearnersPage({super.key, required this.api});
@@ -16,6 +17,7 @@ class LearnersPage extends StatefulWidget {
 }
 
 class _LearnersPageState extends State<LearnersPage> {
+  int _subTab = 0;
   List<Learner>? _learners;
   String? _error;
 
@@ -43,6 +45,40 @@ class _LearnersPageState extends State<LearnersPage> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(
+                  value: 0,
+                  icon: Icon(Icons.people_outline),
+                  label: Text('学员'),
+                ),
+                ButtonSegment(
+                  value: 1,
+                  icon: Icon(Icons.inventory_2_outlined),
+                  label: Text('作品/成果'),
+                ),
+              ],
+              selected: {_subTab},
+              onSelectionChanged: (s) => setState(() => _subTab = s.first),
+            ),
+          ),
+        ),
+        Expanded(
+          child: _subTab == 0
+              ? _buildLearners()
+              : ArtifactsPage(api: widget.api),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLearners() {
     if (_error != null) {
       return Center(
         child: Column(
@@ -64,24 +100,29 @@ class _LearnersPageState extends State<LearnersPage> {
       children: [
         Text('学员管理', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 16),
-        DataTable(
-          columns: const [
-            DataColumn(label: Text('学员')),
-            DataColumn(label: Text('标识')),
-            DataColumn(label: Text('计数')),
-            DataColumn(label: Text('备注')),
-          ],
-          rows: [
-            for (final l in learners)
-              DataRow(
-                cells: [
-                  DataCell(Text(l.displayName)),
-                  DataCell(Text(l.id)),
-                  DataCell(Text(l.badge.isEmpty ? '—' : l.badge)),
-                  DataCell(Text(l.note.isEmpty ? '—' : l.note)),
-                ],
-              ),
-          ],
+        Card(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              columns: const [
+                DataColumn(label: Text('学员')),
+                DataColumn(label: Text('标识')),
+                DataColumn(label: Text('计数')),
+                DataColumn(label: Text('备注')),
+              ],
+              rows: [
+                for (final l in learners)
+                  DataRow(
+                    cells: [
+                      DataCell(Text(l.displayName)),
+                      DataCell(Text(l.id)),
+                      DataCell(Text(l.badge.isEmpty ? '—' : l.badge)),
+                      DataCell(Text(l.note.isEmpty ? '—' : l.note)),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ),
         if (learners.isEmpty)
           const Padding(

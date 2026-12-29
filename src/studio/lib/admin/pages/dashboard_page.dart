@@ -75,32 +75,47 @@ class _DashboardPageState extends State<DashboardPage> {
       children: [
         Text('概览', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: _StatCard(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 900;
+            final medium = constraints.maxWidth >= 600;
+            final cardWidth = wide
+                ? (constraints.maxWidth - 32) / 3
+                : medium
+                ? (constraints.maxWidth - 16) / 2
+                : constraints.maxWidth;
+            final cards = [
+              _StatCard(
                 icon: Icons.person_outline,
                 label: '学员数',
                 value: '${learners.length}',
+                width: cardWidth,
               ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _StatCard(
+              _StatCard(
                 icon: Icons.inventory_2_outlined,
                 label: '作品数',
                 value: '${artifacts.length}',
+                width: cardWidth,
               ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _StatCard(
+              _StatCard(
                 icon: Icons.workspace_premium_outlined,
                 label: '有作品学员',
                 value: '$owners',
+                width: cardWidth,
               ),
-            ),
-          ],
+            ];
+            if (wide) {
+              return Row(
+                children: [
+                  for (var i = 0; i < cards.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 16),
+                    cards[i],
+                  ],
+                ],
+              );
+            }
+            return Wrap(spacing: 16, runSpacing: 16, children: cards);
+          },
         ),
       ],
     );
@@ -112,41 +127,53 @@ class _StatCard extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    required this.width,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 18, color: Colors.grey[600]),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.grey[600]),
+    return SizedBox(
+      width: width,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 18, color: Colors.grey[600]),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Colors.grey[600]),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: Theme.of(
-                context,
-              ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
