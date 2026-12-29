@@ -1,4 +1,4 @@
-# provider TODO（v0.1.1 历史看板 + 班委服务端 v0.1.2→v0.1.5）
+# provider TODO（v0.1.1 历史看板 + 班委服务端 v0.1.2→v0.1.6）
 
 > **分工（2026-12-29）**：本文件承载 provider **技术实现与预发布任务**（模型/端点/鉴权/测试/迁移/alpha-beta）；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局契约与列车见根 [TODO.md](../../TODO.md)。
 
@@ -28,13 +28,18 @@
 - [x] POST 动作别名（`/memberships/{id}/update`、`/submissions/{id}/review`）绕开 FC PATCH 拦截；CORS 放行写方法。
 - [x] 集成测试 `cmd/server/integration_test.go`：完整闭环 + 鉴权矩阵 + CORS 契约；全量 `go test` 绿；已发 `v0.1.2-beta.3`（run `52501167554`）。
 
-### `v0.1.3` 评审与公示（下一列车）
+### `v0.1.3` 热修与入口纠偏（alpha.1 已发布）
+
+- [x] `/me/memberships`、`/me/submissions` 无数据返回 `[]`（不再返回 null）；回归集成测试。
+- [ ] 正式补丁号与 tag 待用户发令。
+
+### `v0.1.4` 评审与公示（下一业务列车）
 
 - [ ] 公示只读投影端点（按 assignment/class 产出可公开或本班可见汇总），复用鉴权；必要时增 `visibility` 与姓名公开授权字段。
 - [ ] 改判记录与审计事件（快照内 actor/动作/时间）；`ref`（issue/PR 编号/链接）字段与校验（原 beta.1 条目标注的 ref 尚未落字段）。
 - [ ] 集成测试：评审三态流转、公示投影不泄漏内部字段、跨班/匿名访问控制。
 
-### `v0.1.4` 纪要与班务、`v0.1.5` 交接与审计
+### `v0.1.5` 纪要与班务、`v0.1.6` 交接与审计
 
 - [ ] `MeetingNote` 模型/端点：`class_id/week/body/todos/created_by`，列表与 Markdown 导出所需字段（v0.1.4）。
 - [ ] 交接：批量 end membership + 任命新一届的服务端操作（管理员/教师授权）与审计记录；作业/纪要引用可追溯（v0.1.5）。
