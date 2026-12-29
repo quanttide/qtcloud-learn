@@ -10,6 +10,10 @@
 - `DashboardPage` 统计卡改为响应式卡片：宽屏三列、中屏两列、窄屏纵向；数值使用 `FittedBox(scaleDown)` 与不换行，避免数字拆行。
 - 测试新增/改写：桌面四项导航与二级作品视图、班级跳转作业、390×844 汉堡抽屉导航且无 `BottomNavigationBar`。全量 `flutter analyze` 零问题、`flutter test` 30 全过、Web release 构建通过。
 
+### 发布记录（2026-12-29）
+
+- tag `studio/v0.1.4-beta.1`（commit `2f76586`），Deploy Studio run `52531609674` success；线上 `version.json=0.1.4-beta.1`、index 200，`/me/memberships` 匿名 401。
+
 ## [0.1.4-alpha.3] - 2026-12-29（预发布）
 
 ### Added（例外处理与留痕）
