@@ -1,11 +1,39 @@
-# provider TODO（执行任务单 · beta 起点）
+# provider TODO（v0.1.1 历史看板 + 班委服务端 T1–T3）
 
-> **2026-12-28 版本决定（用户拍板）**：`v0.1.1` 的 alpha 序列在 `v0.1.1-alpha.10` 终止，**不再续 alpha.11+**；未完成功能全部编入 beta：
-> `v0.1.1-beta.N → v0.1.1-rc.1 → v0.1.1`。已发 alpha tag 是历史基线，不重打、不覆盖、不删除。
+> **分工（2026-12-29）**：本文件承载 provider **技术实现与预发布任务**（模型/端点/鉴权/测试/迁移/alpha-beta）；业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局契约与列车见根 [TODO.md](../../TODO.md)。
+
+> **2026-12-29 最终定位（用户拍板）**：班委主执行、**主战场是 Studio**；provider 是 Studio 班委工作台的服务端。全局列车与验收以应用根 [TODO.md](../../TODO.md) 为准，本文件只列 provider 可执行项；下方 v0.1.1 beta→正式是**已交付历史记录**。
 >
-> 兼容增量口径不变：新增可选字段/端点/巡检/流式修复都在 `v0.1.1`；破坏性收口统一留 `v0.2.0`（见文末）。
->
-> **发布授权（2026-12-28）**：每个 beta 批次按计划完成、本地闸门绿后，默认发布对应 `provider/v0.1.1-beta.N` 并线上回读验证，不再请示；但 `rc.1`、正式 `v0.1.1`、跨仓网关生产变更、terraform apply、生产数据 `-apply` 迁移仍需用户明确发令。
+> 班委写权限＝「所属班级 active membership + 角色 duty」的有限授权，**不发全局 admin token**；任命/改角色/跨班需管理员或教师；敏感名单最小化入库，公开投影继续裁剪内部字段。
+
+## 班委服务端任务（按版本号推进，兼容增量）
+
+### `v0.1.2-alpha.1` 班级角色与鉴权（✅ 代码完成，待发 tag 回读）
+
+- [x] 新增 `ClassMembership` 领域类型（`internal/domain/membership.go`：角色/动作域/任期/状态、`Allows/IsCurrent`）+ `membership` 快照存储（`internal/store/membership.go`，旧快照零值兼容）与 store 测试。
+- [x] 端点（`internal/handler/membership.go`）：`GET /classes/{id}/memberships`、`POST /classes/{id}/memberships`、`PATCH /memberships/{id}`、`GET /me/memberships`；`/me` 经身份云 `sub`→`Learners.FindByUserID`。
+- [x] 班级级鉴权：`MembershipStore.Authorize` + handler 复用入口 `AuthorizeClassAction`（供作业/纪要端点接入）；匿名写 401、跨班/越权 403、任命类非管理员 403；写记录 `AppointedBy/UpdatedAt`。
+- [x] 路由注册到 `cmd/server/router.go`；错误码补 `membership_not_found/exists/role_invalid/status_invalid/class_forbidden`。API 参考文档与网关新路由登记留发布收尾（不阻塞 FC 直连）。
+- [x] `gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1` 全绿；本地 HTTP 冒烟四个端点匿名 401、`/classes` 公开 200。
+- 落地：新增 5 个文件（domain/store/handler 实现 + domain/store 测试），改 router/errors/version/CHANGELOG；版本源 `0.1.2-alpha.1`。
+
+### `v0.1.2-beta.1` 作业循环与核对
+
+- [ ] `Assignment`/`Submission` 模型、存储与端点（布置、提交、列表、评审状态、公示）；班委写接 `AuthorizeClassAction`（动作域 `assignment:manage` / `submission:review`）。
+- [ ] 名单核对纯函数 + 单测：名字 trim/全半角归一、未交/已交/重复（只算最新）/名单外四类；空名单、重复提交、乱序。
+- [ ] 学员「仅本人」只读端点（供 Lite `lite/v0.1.1`）；不开放跨学员读 `note`。
+- [ ] issue/PR 仅存 `ref` 字符串字段，不实现研发治理状态机。
+
+### `v0.1.3-alpha.1` / `v0.1.4` 纪要、交接与审计
+
+- [ ] `MeetingNote` 模型/端点：`class_id/week/body/todos/created_by`，列表与 Markdown 导出所需字段。
+- [ ] 交接：批量 end membership + 任命新一届的服务端操作（管理员/教师授权）与审计记录；作业/纪要引用可追溯。
+- [ ] 审计查询（班委动作时间线）供 Studio 监督视图；不新建独立审计库前先用快照内事件记录。
+- [ ] 若新增持久化集合，补 `cmd/migrate` 幂等迁移（dry-run 缺省、`-apply` 前备份快照）。
+
+> 版本字段已在发版轮改为 `0.1.2-alpha.1`；tag `provider/v0.1.2-alpha.1` 触发 FC 部署，正式 `v0.1.2` 需真实班级作业闭环后由用户发令。
+
+## v0.1.1 历史看板（已发布，勿重开）
 
 ## 当前基线（磁盘 + tag 事实）
 

@@ -1,56 +1,52 @@
-# cli ROADMAP
+# cli ROADMAP（业务定位与正式版规划）
 
-qtcloud-learn 命令行（`src/cli/`，Rust，crate `qtcloud-learn-cli`，bin `qtcloud-learn`；当前 `0.0.1`，无 release tag/流水线）。现状是重写后的骨架：clap 仅 `version` 与 `learner` 命令组，API 客户端 `src/api.rs`（ureq），旧的 student/class/enrollment/progress/assessment 子命令与 `/api/v1` 前缀已移除。首个正式版 `v0.1.0`：提供**与 provider 现行契约一致的 learner / artifact 只读核心命令**；依赖 provider 托管端点的巡检运维命令作为兼容增量放 `v0.1.1`；命令面不兼容重构留 `v0.2.0`，让教师/agent 能在终端查学员、查作品、跑外链巡检，调用链为 `qtcloud-learn learner/artifact ... → https://api.quanttide.com/qtcloud-learn`。
+> **文件分工（2026-12-29 用户定）**
+> - 本 ROADMAP：CLI 为谁提供什么终端价值、业务边界与正式版规划。
+> - [TODO.md](TODO.md)：命令/参数/退出码实现、mock 测试、alpha 预发布任务与发布闸门。
+> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局技术列车见根 [TODO.md](../../TODO.md)。
 
-## v0.1.0（首个正式版）：learner / artifact 只读核心
+学习云命令行（`src/cli/`，Rust，crate `qtcloud-learn-cli`，bin `qtcloud-learn`；当前 `0.0.1` 骨架，无 release tag/流水线）。
 
-### 做
+## 1. 业务定位：终端里的只读查询与运维工具
 
-| 项 | 对应位置 | 验收 |
-| :-- | :-- | :-- |
-| 全局配置 | `src/main.rs`/`src/api.rs` | `--base-url`（env `QTCLOUD_LEARN_API_BASE`，缺省 `https://api.quanttide.com/qtcloud-learn`）、`--token`（env `QTCLOUD_LEARN_TOKEN`）；退出码：0 成功、2 参数/HTTP 4xx、1 连接/5xx（与仓族 CLI 惯例一致，最终以实现为准） |
-| `version` | `main.rs` | 打印 `qtcloud-learn <CARGO_PKG_VERSION>`，无额外字面量版本 |
-| `learner list/get` | `src/commands/learner.rs` | `list` 调 `GET /learners`，`get <id>` 调 `GET /learners/{id}`；默认表格，`--json` 原样输出公开投影；404 给可读错误与非零退出 |
-| `artifact list/get` | 新增 `src/commands/artifact.rs` | `list [--learner <id>] [--class <id>]` 调 `GET /artifacts`；`get <id>` 调 `/artifacts/{id}`；表格列含 id/作者/标题/状态/url；`--json` 透传 |
-| 本地测试 | `tests/`、`src/commands/*_test` | 用 `TcpListener` mock HTTP 覆盖成功/401/404/连接失败；`cargo fmt --check`、`cargo clippy -D warnings`、`cargo test` 绿 |
+CLI 服务于**教师、运营、agent 与（只读场景下的）班委**，让人或自动化脚本在终端快速查学员、查作品、跑巡检，而不必打开 Studio 后台或 Lite 页面。
 
-### 不做
+它不承担班委的日常管理主场景——收作业、核对、纪要、交接的交互主界面在 Studio；CLI 只做**只读与运维动作**，并为脚本化/定时巡检提供出口。
 
-- 不在 `0.1.0` 做 class/enrollment/progress 的完整写命令（旧实现已删，写操作先由 Studio/provider 承担；按真实使用再排后续 `v0.1.x`）。
-- 不在 CLI 实现作品快照抓取/镜像文件（托管固化由 lite `public/works`、OSS 与 provider archive 承担）。
-- 不实现 Gitea 提案流程命令；未来只考虑 `proposal_ref` 的读取/跳转。
-- 不内置密钥、不把 token 写配置文件明文（首期仅 env/参数，shell 历史风险在帮助中提示）。
+## 2. 为谁创造价值
 
-### 约束
-
-- 路径无 `/api/v1` 前缀，与 `src/provider/cmd/server/router.go` 逐字一致；错误体解析 `{error:{code,message}}`。
-- 网络 git 操作若后续引入，按仓族 AGENTS 用系统 `git` 而非 git2 走网络；本 CLI 首期只做 HTTP，不涉及。
-- cargo 命令在本机可能需 `--config 'http.proxy=""'` 绕过本地代理访问 crates.io（环境坑，写入开发者文档而非代码）。
-- 版本节奏（2026-12-28 拍板）：`0.0.1` 骨架 → `0.1.0-alpha.N`（learner/artifact 只读核心）→ `rc` → 首个正式 `v0.1.0`；`artifact check-links/archive` 等依赖 provider `v0.1.1` 管理端点的命令作为兼容新增放 **`v0.1.1`**；删除/重命名命令或退出码的不兼容重构才进 `v0.2.0`。**版本号、tag 与 release 流水线由用户拍板**，本期不发版。
-
-## 验证
-
-```bash
-cd src/cli
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-cargo run -- version
-cargo run -- --base-url http://localhost:8080 learner list
-cargo run -- artifact list --learner learner-01-lijiehan
-```
-
-线上验收（`cli/v0.1.0` 或对应 tag 发布后）：
-
-- 对 `https://api.quanttide.com/qtcloud-learn` 能列出 5 位学员与 17 件作品；
-- 无效 base-url / 404 / 401 均为可读错误 + 非零退出；
-- `artifact check-links` 在 provider `v0.1.1` 就绪后返回真实巡检计数。
-
-## v0.1.1（规划）：托管运维命令（兼容增量）
-
-| 项 | 验收 |
+| 使用者 | CLI 提供的业务价值 |
 | :-- | :-- |
-| `artifact check-links [--id]` | 调 `POST /admin/artifacts/check-links`（需管理员 token），打印 alive/dead/unknown 与 `last_checked_at`；provider 端点未上线（404）时提示「需 provider ≥0.1.1」并不崩溃 |
-| `artifact archive <id>` | 调 `POST /admin/artifacts/{id}/archive`，回显 `hosted_url/snapshot_at/version` |
+| **教师 / 运营** | 终端列出/检索学员与作品、查看状态与链接；触发外链/内容巡检与存档 |
+| **agent / 自动化** | 稳定的命令与 `--json` 输出，可嵌入脚本、定时任务与发布验收 |
+| **班委（有限）** | 后续可只读查看本班作业/提交/纪要摘要；不通过 CLI 做写操作 |
 
-> 这些是新增子命令，不改变 `v0.1.0` 既有命令与退出码；命令面 breaking 重构统一留 `v0.2.0`。
+## 3. 现状基线（事实）
+
+当前仅为重写后的骨架：clap 提供 `version` 与 `learner` 命令组，API 客户端用 ureq；旧的 student/class/enrollment/progress/assessment 子命令与 `/api/v1` 前缀已移除。尚无正式 `v0.1.0` tag，也无发布流水线。
+
+## 4. 正式版规划（业务结果；版本号为建议，由用户拍板）
+
+| 正式版（建议） | 交付的终端业务能力 | 业务验收（对线上 provider） |
+| :-- | :-- | :-- |
+| **`v0.1.0`**（首个正式版） | 学员与作品的只读核心：`learner list/get`、`artifact list/get`，支持表格与 `--json`、可读错误与稳定退出码 | 对 `https://api.quanttide.com/qtcloud-learn` 能列出真实学员与 17 件作品并读取详情；401/404/连接失败有非零退出与可读提示 |
+| **`v0.1.1`**（兼容增量） | 托管运维命令：`artifact check-links`（巡检计数）、`artifact archive`（存档登记）；可选班委只读摘要 | 管理员对真实作品跑巡检得到 alive/dead/unknown 计数；provider 端点缺失时优雅提示而非崩溃 |
+| **`v0.2.0`**（需发令） | 命令面收口：删除/重命名命令或退出码变更等不兼容重构；视需要引入班委只读摘要的稳定命令组 | 破坏性别名与退出码变更集中在此版并提供迁移说明 |
+
+> CLI 的正式版按「终端能力可用且对真实 provider 验收通过」推进，与 Studio/Lite 的班级业务版本解耦，不强行同号；它不承诺班委管理闭环。
+
+## 5. 业务与安全纪律
+
+1. **只做只读与经授权的运维写**：巡检/archive 等管理动作需管理员 token；不实现班委日常写命令，不内置密钥、不明文落盘 token。
+2. **契约跟随 provider**：路径与错误体与 provider 根路径 REST 一致，无 `/api/v1`；provider 能力分期上线时 CLI 对 404/未就绪做可读降级。
+3. **不做作品镜像/抓取**：作品固化与内容交付由 provider 内容端点、Gitea 与 OSS 承担，CLI 不复制源码或快照。
+4. **不实现研发治理流程**：不做 Gitea 提案/评审命令，最多读取/跳转 `proposal_ref`。
+5. **版本与发布归用户**：版本号、`cli/v*` tag 与 release 流水线由用户拍板；规划轮不改 `Cargo.toml` 版本。
+
+## 6. 破坏性边界（留 `v0.2.0`，需发令）
+
+删除或重命名已发布命令/参数、改变退出码语义、移除兼容输出；这些在首个正式 `v0.1.0` 发布之后才计为 breaking。新增子命令、`--json` 字段与只读视图为兼容增量，走 `v0.1.x`。
+
+## 7. 规划正本关系
+
+本文件是 CLI 业务/正式版规划；命令级实现、参数/退出码、mock 测试与 alpha 节奏在 [TODO.md](TODO.md)；全局业务与技术正本分别在根 [ROADMAP.md](../../ROADMAP.md)、[TODO.md](../../TODO.md)。

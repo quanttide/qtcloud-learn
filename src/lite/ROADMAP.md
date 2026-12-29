@@ -1,66 +1,55 @@
-# lite ROADMAP
+# lite ROADMAP（业务定位与正式版规划）
 
-qtcloud-learn 公开只读作品集站（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`）。当前预发布终点 `0.1.0-alpha.15`（无 `lite/v0.1.0` 正式 tag；**alpha 序列已终止，下一预发布为 `beta.1`**）：微信式底部三 Tab——**班级**、**作品**（默认首页，全部作品集清单）、**我的**（本机选择学员身份，学员账号未开通前不做登录）；学员档案与作品详情是压入页。作品内容调用 provider 公开端点并按请求从 Gitea 读取，不做静态作品快照。设计正本见 [作品托管与公开档案](../../docs/dev-guide/portfolio-hosting.md)，边界见 [Lite 与 Studio 职责划分](../../docs/dev-guide/lite-studio-split.md)。
+> **文件分工（2026-12-29 用户定）**
+> - 本 ROADMAP：Lite 的读者价值、业务边界与正式版规划。
+> - [TODO.md](TODO.md)：路由/组件/取数、只读守卫测试、alpha/beta 预发布任务与发布闸门。
+> - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局技术列车见根 [TODO.md](../../TODO.md)。
 
-## v0.1.0（建议）：两级公开档案 + 样板作品托管
+学习云的**公众与学员轻量只读站**（`src/lite/`，React + Vite，部署 `lite.learn.cloud.quanttide.com`），微信式底部三 Tab：**班级 / 作品 / 我的**，学员与作品为压入页。
 
-把「一个学员的公开档案」从 query 参数升级为可分享、可刷新的嵌套 URL，并让第一件作品脱离第三方沙箱稳定可玩；**lite 始终只读，不新增任何提交/编辑按钮**。
+## 1. 业务定位：被看见、可分享、查自己
 
-### 做
+Lite 回答三个面向公众和学员的问题：这个班在做什么、学员做出了什么、我自己的学习状态如何。它是学习云对外的「橱窗 + 个人状态页」，不是管理工具。
 
-| 项 | 对应位置 | 验收 |
+- 对**访客 / 招生对象**：浏览班级与学员作品，通过稳定链接直接试玩，判断课程真实产出。
+- 对**学员**：拥有长期、可分享的个人作品档案；未来可只读查看本人的报名、提交与评审状态。
+- 对**班委/教师**：Lite 不承担他们的管理工作——那些在 Studio。
+
+## 2. 不可越过的业务边界
+
+1. **Lite 始终轻量只读**：不做收作业、核对、分派、通知、周会纪要、审批、换届交接等任何管理功能，也不建班委工作台；这些统一归 Studio。
+2. **不持有班委写权限/token**；学员本人状态也只是只读视图，数据来自 provider 的「仅本人」自助读端点。
+3. **公开即授权**：只展示已授权公开的学员姓名与作品；公开投影不含 `note`、`user_id` 等内部字段。
+4. **作品是网站数据**：通过 provider 按请求读取，不把作品源码静态复制进本站仓库或 OSS/CDN。
+
+## 3. 已发布正式版（事实基线）
+
+### `lite/v0.1.0`（2026-12-28）—— 学员作品有了稳定的公开橱窗
+
+业务结果：三 Tab 作品集、班级/学员筛选、两级学员/作品可分享链接、作品在线试玩（HTML/图片/视频按类型渲染、缺失与死链统一态、弱网重试）上线；17 件作品可被公开浏览，不再只靠会过期的第三方沙箱链接。
+
+实现与发布明细（路由、组件、beta 批次、测试）见 [TODO.md](TODO.md) 与 `CHANGELOG.md`。
+
+## 4. 正式版规划（业务结果；版本号为建议，由用户拍板）
+
+| 正式版（建议） | 交付的读者/学员价值 | 业务验收（真实线上观察） |
 | :-- | :-- | :-- |
-| 极简 path 路由 | 新增 `src/lite/src/router.ts`、`main.tsx`/`App.tsx` 接 `popstate` | 解析 `/learners/:l/portfolios/:w`、`/learners/:l`、`/`；未知路径回默认档案而非白屏；浏览器后退可用 |
-| 集中 slug 映射 | 新增 `src/lite/src/slugs.ts` | 5 位学员 slug↔API id 单测通过；不暴露 `learner-01-*` 内部 id 到地址栏 |
-| 作品档案页 | 新增 `src/lite/src/PortfolioPage.tsx` + `App.css` | 渲染可玩区（iframe/图片/视频按类型）、标题/作者/班级/状态/存档版本/原始链接、反馈占位（未接提案置灰） |
-| 学员页作品卡改嵌套链接 | `App.tsx` 的 `WorkCard`/列表 | 卡片 href 为 `/learners/<l>/portfolios/<w>`；保留 `?learner=` 与根路径兼容 |
-| 样板作品快照 | `public/works/lijiehan/lianliankan-onet/` | 无 sharecode/无代理/断第三方 CDN 下 `npm run preview` 核心三关可玩；资源全部本地化 |
-| 路由与渲染测试 | `src/lite/src/App.test.tsx`、新增 `router.test.ts` | `npm test` 全绿，含深链渲染、slug 映射、只读守卫（页面无 button 提交写操作） |
-| 构建/lint/窄屏 | `npm run lint`、`npm run build` | 390px 作品可全屏、无横向溢出；产物资源路径用相对 base，适配子路径 |
+| **`lite/v0.1.1`**（可选、兼容增量） | 学员在「我的」页只读看到本人报名状态、作业提交与评审结果，不必私聊问班委 | 学员本人能查到与 Studio/provider 一致的状态；看不到他人内部备注；无任何管理控件；390px 可用 |
+| **`lite/v0.2.0`**（需发令） | 公开档案结构收口：旧查询参数入口与单页兼容层移除，两级嵌套 URL 成为唯一形态，外链/书签有重定向或明确失效提示 | 旧链接行为符合预期、深链刷新不 404；破坏性变更集中在此版 |
 
-### 不做
+> Lite 不对应「班委独立收作业/每周自转/换届」这些业务结果——它们的正式版在 Studio 与 provider；Lite 的版本只围绕公开浏览与学员本人只读价值推进，不因为 Studio 发版而强行同号。
 
-- 不做登录、报名、编辑、评论提交等任何写操作（反馈第一版仅外链/置灰占位）。
-- 不引入重型路由框架或状态库（除非页面/嵌套显著增长并经评估）。
-- 不在前端维护 17 件作品的完整数据副本；作品数据仍来自 provider，slug 映射只是过渡层。
-- 不一次性批量固化全部作品、不做视频托管（视频走后续 OSS 方案）。
-- 不绕过发布授权展示未授权学员/作品；真名与作品公开范围以课程方确认为准。
+## 5. 业务纪律
 
-### 约束
+- 新增能力先问「这是访客/学员只读价值，还是管理动作」：后者一律进 Studio。
+- 保持静态站低成本与高可用：能靠 provider 公开契约和现有静态托管解决的，不引入服务端写能力、重状态库或管理后台。
+- 真实姓名、作品与未来的状态信息公开前确认授权；未就绪的自助端点不做假数据。
+- 版本号、`package.json` 与 `lite/*` tag 由用户拍板，规划轮不改版本字段、不发版。
 
-- 只读守卫延续现有测试精神：lite 不出现管理动作；公开字段只用 `id/name/badge/bio` 与作品公开投影，不读 `note/user_id/artifact_refs`。
-- 静态资源缓存：`/assets/` 带 hash 长缓存，`index.html` no-cache；`/works/` 快照按版本目录存放，更新用新 `version` 目录或刷新策略。
-- 深链生产可用依赖 CDN/OSS SPA fallback（`manifests/terraform/lite.tf`，当前嵌套路径刷新 404）；terraform 变更与 `lite/*` 发版分开，且生产 apply 需用户发令。
-- 版本节奏（2026-12-28 拍板，当晚改为 beta 起点）：alpha 序列已发到 **`lite/v0.1.0-alpha.15` 并终止**（两级路由、三 Tab、作品 srcdoc/blob 渲染与重试均已上线，详见 CHANGELOG）；未完成项不再续 alpha，编入 **`lite/v0.1.0-beta.1`（切公开 `/portfolios` 契约，依赖 provider beta.1）→ `beta.2`（封面/空态/统一缺失状态）→ `beta.3`（视频 Range/弱网）→ `rc.1` → `lite/v0.1.0`**，执行细单见 [TODO.md](TODO.md)。beta 批次完成即默认发 beta tag 并回读；**`rc.1`/正式 tag、生产 terraform/CDN 仍由用户发令**，发布轮才改 `package.json` version。托管反馈对接等增强在正式版后的 `lite/v0.1.1`；只有删除 `?learner=<id>` 旧入口/单页兼容层这类 breaking 才进 `lite/v0.2.0`（见文末）。
+## 6. 破坏性边界（留 `lite/v0.2.0`，需发令）
 
-## v0.1.1（规划，兼容增量）：托管作品页接 provider 托管能力
+删除 `?learner=<id>` 旧入口与「默认取第一位学员」逻辑；两级嵌套路由唯一化；任何移除公开字段或改变托管 URL 结构且不保留重定向的改版。新增页面、只读状态、展示与体验优化均为兼容增量，走 `v0.1.x`。
 
-- 前置：provider 发布 `content_kind`（html/image/video/link）与 `hosted_url` 入口语义（`0.1.1-alpha.6`），且 API 网关登记 `GET /learners/{l}/portfolios/{w}`；未就绪前仅沿用 `public/works/` 静态样板。
-- 作品页从 `GET /learners/{l}/portfolios/{w}` 读 `hosted_url/content_kind/link_status/snapshot_at/version`，`content_kind` 决定 iframe/图片/视频渲染，死链自动切存档并显示状态角标；内容由 provider 公开内容端点按请求从 Gitea 读取，lite 不拷贝、不预复制。
-- 第二批作品校验（每件独立验收组）；图片/漫画用画廊布局；视频由 provider 内容端点按请求返回（不落 OSS）。
-- 反馈带接 `proposal_ref`（Gitea 外链/提案），定稿展示 `publish_ref`（GitHub），仍不在 lite 内实现流程。
-- 运营健康视图不在 lite（归 studio），lite 只呈现面向观众的状态。
+## 7. 规划正本关系
 
-## 验证
-
-```bash
-cd src/lite
-npm ci
-npm run lint
-npm test
-npm run build
-npm run preview     # 本地手工：深链刷新、样板游戏试玩、390px
-```
-
-线上验收（`lite/v0.1.0-rc.1` 与 terraform fallback 部署后）：
-
-- `curl -o /dev/null -w '%{http_code}' https://lite.learn.cloud.quanttide.com/learners/lijiehan/` → 200；
-- `…/portfolios/lianliankan-onet/` 浏览器直接刷新不 404，游戏可玩；
-- 合集成页 → 学员页 → 作品页全链路可点，手机移动网络可打开。
-
-## v0.2.0 破坏性变更边界（本线不做）
-
-- 删除 `?learner=<id>` 入口、默认取第一位学员的合集逻辑与单页兼容层，两级嵌套路由成为唯一形态；旧书签依赖重定向或失效提示。
-- 任何移除公开字段/改变托管 URL 结构且不保留重定向的改版。
-
-> 新增路由、新作品页、快照与健康角标均为兼容增量，在 `v0.1.x` 发布。
+本文件是 Lite 业务/正式版规划；路由、组件、取数、测试与预发布节奏在 [TODO.md](TODO.md)；全局业务与技术正本分别在根 [ROADMAP.md](../../ROADMAP.md)、[TODO.md](../../TODO.md)。

@@ -1,40 +1,65 @@
-# studio TODO（执行任务单）
+# studio TODO（执行任务单 · 班委主战场）
 
-> 版本策略（2026-12-28）：兼容的成果托管视图走 `studio/v0.1.2`（`v0.1.1` tag 已占用）；发布线/版本口径重置等破坏性动作留 `v0.2.0`。
+> **分工（2026-12-29）**：本文件只放 **Studio 技术实现与预发布任务**（组件/API 对接/测试/alpha-beta 批次）；Studio 对应的业务结果与正式版准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)；全局技术契约与列车见根 [TODO.md](../../TODO.md)。
 
-> Flutter 管理端可派发任务。当前只细化「成果仓库收口 + 健康视图降级」第一组；版本号/tag 未拍板前不改 `pubspec.yaml`、不打 `studio/v*` tag、不发 Web 部署。
+> **2026-12-29 最终定位（用户拍板）**：班委主执行、**Studio 是班委主战场**；Lite 只做公开作品与学员个人只读。本单按全局列车 T1–T4 组织，端内可独立验收。
+>
+> 版本策略：班委主线建议从 `studio/v0.1.2-alpha` 起（`v0.1.1` tag 已占用）；版本号/tag/pubspec 改动与发版由用户拍板，本单只做规划。
 
 ## 当前基线
 
-- `pubspec.yaml` version `1.0.0+1`；git 有历史 tag `studio/v0.1.0`、`studio/v0.1.1`（2026-08），与 pubspec 口径不一致（待定拍板）。
-- Unreleased：成果仓库只读页 + `AdminApi.fetchArtifacts`（`GET /artifacts`，按班级/学员筛选）；后台菜单为 概览/学员/成果；旧 Schedule/Task/立项页已移除。
-- 31 个 dart 文件，含 `lib/admin/pages/`、`lib/services/`、`lib/models/`。
+- `pubspec.yaml` `1.0.0+1`；tag `studio/v0.1.0`、`studio/v0.1.1`（2026-08），口径待统一。
+- Unreleased：成果仓库只读页 + `AdminApi.fetchArtifacts`（`GET /artifacts`）；菜单 概览/学员/成果；旧 Schedule/Task/立项页移除。
+- provider 已发布 `v0.1.1`；`ClassMembership`、Assignment/Submission、MeetingNote 与班级级鉴权端点待建（见 provider TODO T1–T3）。
+- 首试班级：主 `production-internship-1`（running），副 `ai-programming-1`（Issue/PR 活跃）。
 
 ---
 
-## 第一组（建议 `studio/v0.1.2-alpha.1` 范围）：成果页对齐 + 健康字段降级
+## 第 0 组：现状收口（不依赖新端点，可先做）
 
-- [ ] 核对 `AdminApi` 全部路径与 `src/provider/cmd/server/router.go` 一致（无 `/api`、`/api/v1`、`/proposals`）；不一致项列入修改。— 验收：`grep -rn "/api/v1\|/proposals" lib/` 无真实调用（注释除外）。
-- [ ] 成果 model 增加可选托管字段（`slug/hostedUrl/linkStatus/lastCheckedAt/proposalRef/publishRef`，全部可空），JSON 容错未知字段。— 验收：用当前线上 provider（无这些字段）响应解析不抛异常，`flutter test` 通过。
-- [ ] 成果表增加「健康」列：有 `linkStatus` 显示中文标签与颜色（dead 红、alive 绿、unknown 灰）；字段缺失显示「—」而非「未接入」报错。— 验收：widget 测试覆盖有/无字段两种响应。
-- [ ] 筛选增加「只看死链/未固化」（仅在字段存在时生效；provider 未上线前控件显示但结果为空态说明）。
-- [ ] 成果详情只读面板：展示作者、班级、状态文案、原始 `url`（可打开）、`hostedUrl`、`proposalRef`（外链跳转）；本期不做编辑。
-- [ ] `flutter analyze` 与 `flutter test` 全绿；Web 手工走查：登录态/401、空数据、长标题、窄屏表格横向滚动。
+- [ ] `AdminApi` 路径与 `src/provider/cmd/server/router.go` 对齐：无 `/api`、`/api/v1`、`/proposals` 真实调用。
+- [ ] 成果 model 补可空托管字段（`slug/hostedUrl/linkStatus/lastCheckedAt/proposalRef/publishRef/contentCheck`），JSON 容错；健康列与「只看死链/未固化」筛选在字段缺失时优雅降级。
+- [ ] 成果详情只读面板（作者/班级/状态/原始 url/hostedUrl/proposalRef 外链）；不做编辑。
+- [ ] 统一 401/403/404/空数据/加载/重试组件与窄屏表格滚动；`flutter analyze`、`flutter test` 绿。
 
-**迭代上限**：本組不接 check-links 写动作、不做编辑表单、不依赖 provider `0.1.1` 部署；所有新字段消费必须可空降级。
+## T1（建议 `studio/v0.1.2-alpha.1`）：登录、角色与班级工作台骨架
 
-## 第二组（provider `0.1.1-beta` 就绪后，标题级）
+- [ ] 身份云登录/令牌注入；新增 `MembershipApi.me()` → `GET /me/memberships`；按 active membership 的角色生成导航与默认班级。
+- [ ] 班委工作台骨架页：本班头（班级名/期次/我的角色/任期）、待办区、作业/周会/工具/交接入口；端点未就绪卡片显示「待接入」而非假数据。
+- [ ] 无角色学员不出现管理导航；教师/管理员进入现有后台 + 班级管理。
+- [ ] 成员角色管理页（管理员/教师）：列 `GET /classes/{id}/memberships`、任命（角色/任期/duty）、`PATCH /memberships/{id}` 回收/改期；403 态与冲突提示。
+- [ ] 测试：角色→导航映射、班委仅本班、401/403、membership 解析容错。
 
-- [ ] 管理员动作：触发 `check-links`（进度/计数结果）、`archive(id)`（登记快照坐标）。
-- [ ] 作品编辑：slug/hosted_url/proposal_ref/publish_ref 的表单与 `PATCH /artifacts/{id}` 回读、冲突（slug 409）提示。
-- [ ] 学员详情-作品区与计数对齐。
+## T2（建议 `studio/v0.1.2-beta`）：作业循环最小闭环
 
-## 发版组 `studio/v0.1.2`（标题级，需用户拍板版本）
+- [ ] Assignment：列表/布置（标题/说明/截止/状态），对接 provider。
+- [ ] Submission 与核对台：粘贴名单与提交记录（或拉取），展示未交/已交/重复（只算最新）/名单外三+一列；人工可改判并留痕。
+- [ ] 评审状态（待评/通过/需修改）与公示视图；登记 issue/PR 引用（编号/链接/状态）并外链跳转。
+- [ ] 班委写操作经班级级鉴权；前端不持有全局 admin token；操作带操作者与时间。
+- [ ] 用主班真实脱敏数据验收核对正确性；补 widget/逻辑测试（名字归一、重复、空态）；窄屏与平板布局走查。
 
-- [ ] 兼容发版：`pubspec.yaml` 版本与 `studio/v0.1.2` tag 对齐（具体 build 号由用户拍板，不擅自改）；`1.0.0+1` 与 `0.1.x` 发布线的彻底统一若需重置，另开 `studio/v0.2.0`。
-- [ ] 补 `src/studio/CHANGELOG.md` 版本节、构建 Web 产物、按现有 studio 部署流水线发布（生产动作需发令）。
+## T3（建议 `studio/v0.1.3`）：班务工具箱 + 周会纪要
+
+- [ ] 配方配置器：收作业核对（复用 T2）、分派与批改进度板、通知/催交三版草稿、反馈归类（原话不改/待确认）、报名问卷差集；选项实时改写提示词并可复制（对输出做 diff 测试）。
+- [ ] 端侧小工具优先 localStorage，敏感名单不上传；每个配方显示验收条件与能力边界。
+- [ ] MeetingNote：周会模板（进度/问题/待办/责任人/期限）、列表/编辑、待办勾选、Markdown 导出、与作业待办轻关联。
+- [ ] 文案来源标注，避免硬编码外部二手摘要；纪要可导出为交接材料。
+
+## T4（建议 `studio/v0.1.4`）：监督、个案、交接 + 托管收口
+
+- [ ] 监督审计视图（班助/教师/管理员）：跨班循环、核对异常、纪要、阻塞、issue/PR、班委任期时间线与操作审计。
+- [ ] 规则外个案队列：班委提交例外（准入/晋升/清退/付费/权限），裁决与回写留痕；规则内不进队列。
+- [ ] 换届交接：交接清单导出、确认、批量 end 旧 membership + 任命新一届、权限回收核对。
+- [ ] 班助总结：跨周/跨班纪要聚合、需求→原型/引用挂接（不实现需求状态机）。
+- [ ] 作品托管动作：`check-links`/`check-content`/`archive` 调用与计数/错误态；作品编辑与授权 `PATCH`、slug 409 提示；学员详情-作品区。
+
+## 发版组（版本号与 tag 需用户拍板）
+
+- [ ] 各批次：更新 CHANGELOG、`pubspec.yaml` version/build 与建议 tag 对齐（具体号由用户定）、构建 Web 产物、按现有 Studio 流水线发布；生产部署需发令。
+- [ ] `1.0.0+1` 与 `studio/v0.1.x` 发布线彻底统一若需重置，另开 `studio/v0.2.0`。
 
 ## 明确不在自动任务内
 
-- 打 tag、改 pubspec 版本、部署 Web/桌面产物、调用生产写接口、跨仓改 provider 或网关。
-- 学员侧学习工作台与付费/权益功能（不在本期成果托管主线）。
+- 打 tag、改 pubspec 版本、部署、调用生产写接口、跨仓改 provider/网关/terraform。
+- 在 Lite 复制班委管理界面；把班委操作做成需要全局 admin 的功能。
+- 课程内容研发与研发治理状态机；付费/权益规则本身的制定。

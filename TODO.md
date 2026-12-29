@@ -1,80 +1,164 @@
-# qtcloud-learn TODO（预发布晋级看板 · beta 起点）
+# qtcloud-learn TODO（技术实现分解与预发布节奏）
 
-> 本文件是给负责人看的**发布列车总览与晋级看板**：把 [ROADMAP.md](ROADMAP.md) 的正式版规划落成 `beta.N → rc.1 → 正式版` 的可勾选门槛。可直接派发的执行级任务单在 [src/provider/TODO.md](src/provider/TODO.md) 与 [src/lite/TODO.md](src/lite/TODO.md)。
+> **文件分工（2026-12-29 用户定）**
+> - **[ROADMAP.md](ROADMAP.md)**：业务目标分解、每个**正式版**的业务结果与准入。
+> - **本 TODO**：把业务结果翻译成跨四端的**技术实现任务、数据/端点契约、预发布列车（alpha/beta/rc）节奏与工程闸门**。端内实现细单：[provider](src/provider/TODO.md) · [studio](src/studio/TODO.md) · [lite](src/lite/TODO.md) · [cli](src/cli/TODO.md)。
 >
-> **2026-12-28 版本决定（用户拍板）**：qtcloud-learn **从 beta 重新编排**——两条线的 alpha 序列在 provider `v0.1.1-alpha.10`、lite `v0.1.0-alpha.15` 终止；未完成功能全部编入 beta。已发 alpha tag 是线上历史基线，**不重打、不覆盖、不删除**。
->
-> **发布授权**：每个 beta 批次按计划完成、本地闸门绿后，默认发对应 beta tag 并线上回读，不再请示；`rc.1`、正式版、跨仓网关生产变更、terraform apply、生产数据迁移 `-apply`、submodule 指针推送仍需用户明确发令。
+> **授权边界**：已授权调整各 scope 的 ROADMAP/TODO（规划层）。本文件的版本号、列车安排是**建议**；改代码可按任务推进，但改版本字段、打 tag、部署、terraform apply、生产迁移 `-apply`、三层 submodule 推送属发布动作：预发布批次本地闸门绿后按既有授权发 alpha/beta 并线上回读，正式 tag 与生产变更需用户发令。
 
-## 版本列车总览
+## 0. 当前技术基线（磁盘 + 线上事实）
 
-| 端位 | 已发布基线 | 目标正式版 | 新预发布序列（beta 起点） | 当前状态 |
-|:--|:--|:--|:--|:--|
-| provider | **正式 `v0.1.1`（2026-12-28）**；历史 `v0.1.0` / alpha.10 | **`v0.1.1` 已发布** | `beta.1✅→beta.2✅→beta.3✅→v0.1.1✅`（跳过 RC，用户发令） | tag `provider/v0.1.1`，run `52339264423` success；FC `/healthz`、`/portfolios` 200，Range 稳定 206（冷启动首次 502 重试恢复） |
-| lite | **正式 `lite/v0.1.0`（2026-12-28）**；历史 alpha.15 | **`lite/v0.1.0` 已发布** | `beta.1✅→beta.2✅→beta.3✅→lite/v0.1.0✅`（跳过 RC，用户发令） | tag `lite/v0.1.0`，run `52339878459` success；线上 bundle `index-CtUujlB0.js` 200，`/works/` 200 |
+| 端 | 版本字段 | 最新 tag | 已有技术能力 |
+| :-- | :-- | :-- | :-- |
+| provider | `internal/version/version.go` = `0.1.1` | `provider/v0.1.1` | Class/Enrollment/Learner/LearnArtifact；`/portfolios` 公开投影；两级档案 + 内容端点(Range/206)；archive/check-links/check-content/health；Gitea 只读 align；JSON/OSS 整表快照 |
+| lite | `package.json` = `0.1.0` | `lite/v0.1.0` | 三 Tab + 两级压入页；srcdoc/blob/视频、缺失态、筛选 |
+| studio | `pubspec.yaml` = `1.0.0+1` | `studio/v0.1.0`、`studio/v0.1.1` | 成果仓库只读页 + `AdminApi.fetchArtifacts`；旧 Schedule/Task/立项页移除 |
+| cli | `Cargo.toml` = `0.0.1` | 无 | clap `version` + `learner` 命令组；`src/api.rs`(ureq) |
 
-> 两条线版本号独立、不强行同号；但 **lite beta.1 依赖 provider beta.1** 的 `/portfolios` 与档案新字段，发布顺序 provider beta.1 → lite beta.1。
+线上数据（2026-12-29 查）：`/classes` 5 个，仅 `production-internship-1`=running，其余 4 个 recruiting；`/learners` 7；`/enrollments` 匿名 401（符合现状）。首试班：主 `production-internship-1`，副 `ai-programming-1`。
 
-## 当前位置（磁盘 + tag 事实）
+## 1. 目标技术架构（实现锚点）
 
-- provider `internal/version/version.go` = `0.1.1-beta.1`，tag 同号（beta.1 已发布，run `52297764070`）；已含托管字段、两级档案、slug 迁移、archive/health、Gitea 只读与 `proposal_ref` 对齐、外链 `check-links`、内容端点（按请求读 Gitea raw，不静态化）、CORS/inline、上游 5xx 重试，以及 beta.1 的公开 `GET /portfolios`、档案学员身份与全公开读 CORS。
-- lite `package.json` = `0.1.0-beta.1`，tag 同号（run `52298520932`，bundle `index-CA3_Q0MJ.js`）；线上 `lite.learn.cloud.quanttide.com` 为微信式三 Tab（作品/班级/我的）+ 学员/作品压入页，作品 srcdoc/blob 渲染与重试已验收（用户“可以了”）。
-- 下游消费者：qtclass（`~/repos/quanttide/defaults/quanttide-tech/apps/qtclass`）**2026-12-28 最终定为经 qtclass provider 集成**：qtclass provider `v0.6.1` 把学习云 beta.1 契约收敛为自己的稳定 `/portfolios`、两级档案与 content 接口（供 lite/studio/cli/跨服务继承），当前 `alpha.1` 已发（run `52299592074`）、`alpha.2` 做契约对齐+流式+路由；qtclass lite `v0.7.3-alpha.1` 已发（run `52299691169`），默认调 qtclass 同源，直连仅降级。学习云是作品能力唯一事实源，qtclass 是稳定门面。
-- 云端：provider 经 `https://api.quanttide.com/qtcloud-learn` 与 FC 直连域名可达；Gitea 组织 `quanttide-class` 16 个作品仓（kza 缺模块已补推 `engine/feedback/decor.mjs`）。
+四端 + 统一 provider；班委写操作经「班级成员角色 + 班级级授权」，不引入全局班委 admin。
 
----
+```
+Studio(Flutter, 班委主工作台/教师监督) ──┐
+Lite(React, 公开只读 + 学员本人只读) ──┼──> provider (Go, 根路径 REST) ──> JSON/OSS 快照; Gitea raw(作品)
+cli(Rust, 只读/运维) ─────────────────┘            └──> 身份云 token/sub
+```
 
-## ① Beta — 补缺口 + 真浏览器验收（当前阶段，批次可递增）
+### 1.1 新增领域契约（provider，兼容增量，不动 toolkit 三语言包）
 
-| Beta 批次 | provider `v0.1.1` 线 | lite `v0.1.0` 线 | 批次出口判据 |
-|:--|:--|:--|:--|
-| **beta.1（✅ 两端已发）** | 公开 `GET /portfolios`（过滤/limit/匿名白名单）；档案补 `learner_slug/learner_name`；全公开只读路由 CORS+OPTIONS；统一错误体 | 切 `listPublicPortfolios`（`/portfolios` 优先、旧 `/artifacts`+join 回退），三 Tab 与类型收敛 | provider FC 直连 curl 三项已验、lite 线上 17 卡+详情回读均通过（**网关 `/portfolios` 仍 404，待登记**） |
-| beta.2（候选批） | 仓内相对依赖巡检 `check-content`（缺入口/缺依赖/ok）+ 可选 migrate | 封面/占位、筛选计数/空态、统一 `DeadOrMissingState`（对接缺失依赖态） | 缺依赖夹具判 `missing_dependency`；390px 无溢出、空态不白屏 |
-| beta.3（候选批） | 内容端点流式 `OpenRaw` + Range/206/HEAD + ETag/304 + 分类缓存 | 视频 Range 直连可拖动、图片按需 blob、弱网骨架/超时 | `curl -r` 见范围行为；真机视频拖动、图片正常 |
+**ClassMembership（班级角色/任期，独立资源；不写进 `Learner.note`、不塞进 Enrollment）**
 
-- **Beta 出口判据（→ rc）**：三批承诺能力代码闭环并已发 beta 验证；关键路径（合集 → 班级/学员 → 作品详情 → 试玩）在手机与干净浏览器可用；阻塞缺陷清零或书面降级；匿名投影无内部字段泄漏。
+- 字段：`id`、`class_id`、`learner_id`、`role`（`monitor`/`vice_monitor`/`study_committee`/`committee`/`assistant`/`representative`/`member`）、`duty[]`（动作域，空=角色默认）、`term_start`/`term_end`、`status`（`appointed`/`active`/`ended`/`revoked`）、`appointed_by`、`created_at`/`updated_at`。
+- 端点：`GET /classes/{id}/memberships`、`POST /classes/{id}/memberships`（管理员/教师任命）、`PATCH /memberships/{id}`、`GET /me/memberships`（身份云 `sub`→Learner）。
+- 关系：Enrollment 管学籍，Membership 管角色，不互替。
 
-> **2026-12-28：用户直接发令正式版，跳过 RC**：`provider/v0.1.1`（commit `c33c7e0`，run `52339264423`）与 `lite/v0.1.0`（commit `cf0f8d3`，run `52339878459`）均已部署并线上回读。
+**Assignment / Submission（作业循环）**
 
-## ② RC — 冻结 + 完整回归（需用户发令）
+- Assignment：`id/class_id/title/brief/due_at/status/created_by/时间戳`。
+- Submission：`id/assignment_id/learner_id/url/note/submitted_at/review_state/review_note` + 核对派生 `matched/duplicate/outside_roster`。
+- 核对为服务端纯函数：名字 trim + 全半角/大小写归一；输出未交/已交/重复（同 learner 多次只算最新并标 duplicate）/名单外三类+一列。
+- issue/PR 仅存 `ref` 字符串，不实现研发治理状态机。
 
-- [ ] 发布 `provider/v0.1.1-rc.1`、`lite/v0.1.0-rc.1`（可分别发）；RC 只修阻塞缺陷。
-- [ ] provider 全量 `go vet`/`go test` + 网关经 `api.quanttide.com/qtcloud-learn` 回读；lite 全量 `lint/test/build` + 390×844 端到端 + 线上回读。
-- [ ] 跨仓网关路由与 SPA fallback/自定义域名等生产变更在此阶段由用户发令执行（见“待定”）。
-- **RC 出口判据（→ 正式）**：无未处理阻塞缺陷，CI/部署/线上回读一致，观察期达标，用户确认发正式。
+**MeetingNote（周会纪要/交接）**
 
-## ③ 正式 — `provider v0.1.1` / `lite v0.1.0`（需用户发令）
+- `id/class_id/week/body/todos[{owner,due,done}]/created_by/时间戳`；支持列表与 Markdown 导出字段。
+- 交接用 membership 批量 end + 新一届任命；审计先用快照内事件记录（actor/动作/时间），不引入独立审计库。
 
-- [ ] 用户拍板：CHANGELOG 折叠、版本源（`version.go`/`package.json`）切正式、打 tag（一条一推）、盯部署。
-- [ ] 线上回读与真机复验；parent/根仓 submodule 指针三层推送（需授权，走 repo-family-push）。
-- [ ] 正式后进入观察期（见下）。
+### 1.2 鉴权模型
 
----
+- 现有：Bearer + 身份云 `/userinfo`，`role=admin` 判全局管理员（教师/运营）。
+- 新增：班级级判定 `authorize(learner, class_id, action)`——命中该班 active membership 且 action ∈ 角色 duty（或教师/管理员）。
+- 状态码：匿名写 `401 authorization_required`；跨班/越权/非授权任命 `403`；slug/幂等冲突 `409`；错误体沿用 `{error:{code,message}}`，新 code 用 snake_case。
+- 班委**不获得**全局 admin token；任命、改角色、跨班、规则外裁决仅教师/管理员。
 
-## 阻塞缺陷口径（任一命中即阻塞对应正式版，修复后重新起算观察期）
+### 1.3 端位技术边界
 
-1. 学员作品页出现无解释 404/白屏，或样板作品在干净浏览器（无缓存、无代理）无法完成核心交互。
-2. 公开响应泄露 `note`/`user_id`/`artifact_refs`/`proposal_ref`/`check_detail` 等内部字段，或 lite 出现任何写操作/提交按钮（破坏只读守卫）。
-3. 两级 URL 刷新或外部分享在生产返回 404（SPA fallback / 尾斜杠问题未解决）。
-4. provider 迁移命令在真实 OSS/JSON 快照上非幂等、损坏或不可回滚（迁移前必须备份 `artifact.json`）。
-5. 未授权把含真实学员姓名的作品批量公开到新公开仓或 GitHub 发布。
-6. 巡检/存档端点缺少管理员鉴权，或能被匿名触发写操作/批量外联。
+- **Studio**：班委全部管理界面（登录/角色路由、作业核对台、班务配置器、纪要、交接）+ 教师监督/配置；一个 Flutter 客户端按角色渲染。Web 优先，窄屏/平板自适应。
+- **Lite**：不加管理路由；仅在 provider 学员自助读端点就绪后，`我的` 页只读展示本人报名/提交/评审；保留公开只读守卫测试。
+- **cli**：`v0.1.0` learner/artifact 只读核心；`v0.1.1` 巡检/archive；班委只读摘要随 T3 端点以新增子命令加入；不做写操作。
 
-## 观察期
+## 2. 预发布列车总览（技术批次 → 支撑的正式业务版）
 
-- lite RC 后至少 **3 天**真实使用；手机移动网络走通“合集 → 班级/学员 → 作品页 → 试玩”闭环。
-- provider RC 后至少一个巡检周期：`check-links`/`check-content` 连续 3 次结果稳定、误报可解释。
+> 技术批次 T1–T4 是**实现/预发布节奏**；它们映射到 ROADMAP §4 的正式业务版，但**不是 1:1 发版号**。一个正式版由若干 alpha/beta 列车累积，业务验收通过后由用户发令切正式。
 
-## v0.2 破坏性积压（本线不做，启动前需用户发令）
+| 技术列车 | 预发布建议号（provider / studio） | 技术目标（完成定义） | 支撑的正式业务版 |
+| :-- | :-- | :-- | :-- |
+| **T1 身份角色** | provider `v0.1.2-alpha.N`；studio `studio/v0.1.2-alpha.N` | ClassMembership 模型/存储/端点、`/me/memberships`、班级鉴权中间件；Studio 登录+角色路由+成员管理页 | `v0.1.2` 的前置（与 T2 共同支撑） |
+| **T2 作业闭环** | provider `v0.1.2-beta.N`；studio `studio/v0.1.2-beta.N`；lite 可选 `lite/v0.1.1-alpha/beta` | Assignment/Submission + 核对纯函数 + 学员自助读；Studio 作业台/核对/评审公示；真实脏数据核对正确 | **正式 `v0.1.2`：班委独立收齐核对一次作业** |
+| **T3 班务+纪要** | provider `v0.1.3-alpha/beta`；studio `studio/v0.1.3-alpha/beta`；cli `v0.1.1` | 班务配方配置器（端侧优先）、MeetingNote 端点/编辑器/导出、cli 只读摘要 | **正式 `v0.1.3`：每周节奏自转** |
+| **T4 监督交接** | provider `v0.1.3`/`v0.1.4` 预发布；studio `studio/v0.1.4-alpha/beta` | 审计时间线、个案队列、交接/批量授权回收、班助总结、托管动作收口 | **正式 `v0.1.4`：换届不丢摊** |
+| **T5 复制标准化**（远景） | 视范围进 `v0.2.0-alpha` | 班级运营标准包/模板、第二个班套用所需多班隔离与复制能力 | **正式 `v0.2.0`：班级运营可复制** |
 
-- provider：移除 `url`/`source_url` 双写兼容层；slug 收紧为必需公开主键、调整 `/artifacts/{id}` 寻址；收紧匿名投影；不兼容 schema 升级；模型是否升入 `quanttide-learn-toolkit`。
-- lite：删除 `?learner=<id>` 入口与单页兼容层，两级路由唯一化（保留重定向/失效提示）。
-- cli/studio：首个正式版后的不兼容命令/发布线重置，各自独立排期。
+> Studio 历史 tag `studio/v0.1.1` 已占用，班委列车从 `studio/v0.1.2-alpha` 起；`pubspec 1.0.0+1` 与 `0.1.x` 口径统一若需重置留 `studio/v0.2.0`。provider 已正式 `v0.1.1`，新功能走 `v0.1.2` 兼容线（不续 `v0.1.1-alpha`，因该序列已终止）。
 
-## 自主推进项与客观发布闸门（agent 每轮自行判断，不上抛方案选择）
+## 3. 各列车技术任务（可勾选）
 
-1. **beta.2/beta.3 写码与预发布**：按授权直接实现、发 beta tag 并回读，无需请示；正式 `v0.1.1`/`lite/v0.1.0` 的 tag 与生产 terraform apply 属既有发布闸门，到 rc 后按发布纪律收口。
-2. **跨仓 API 网关（agent 自行执行的发布收尾，非决策上抛）**：正本 `categories/quanttide-platform/scripts/api-gateway/deploy.sh`。① **qtclass 对外稳定入口（跨服务继承，优先）**——qtclass 段新增 `GET /qtclass/portfolios`、`GET /qtclass/learners/{l}/portfolios/{w}`、`GET /qtclass/learners/{l}/portfolios/{w}/content/{path...}` 指向 `$QTCLASS_FC`，由 agent 在发布窗口改脚本、DeployApi、回读；② 服务间回源已不依赖公网网关——qtclass provider alpha.4 起用 `QTCLASS_LEARN_API_BASE_URL` 直连 learn FC，故 learn `/portfolios`、content 公网路由仅作运维/降级可选。多级 `{path...}` 网关不支持时，content 公网入口走 FC 域名，不阻塞。
-3. **lite SPA fallback 与 FC 自定义域名/attachment 根治**：agent 自行排序，先用 srcdoc/blob 与尾斜杠现状保证可用，自定义域名/网关 content 代理排入 beta.3/平台批次并自行实施 terraform（生产 apply 走既有 CI 发布闸门）。
-4. **学员授权与巡检调度**：agent 给默认方案（公开只读投影 + cli/外部定时 check）推进；涉及真实学员姓名的 GitHub 公开发布仍属合规闸门，未确认前只在内部/受限公开面展示。
-5. **OSS 桶命名与 studio/cli 节奏**：是否统一环境后缀；studio `v0.1.2`、cli `v0.1.0/0.1.1` 是否在本主线正式版后再排（避免并行铺开）。
+### T1 身份与班级角色
+
+**provider**
+- [ ] `internal/domain` 增 `ClassMembership`（本地扩展类型，参照 LearnArtifact 模式 + 字段集对照测试）。
+- [ ] store 增 membership 快照读写（与现有 Persister/SnapshotStorage 同构，旧快照零值兼容）。
+- [ ] handler + router：4 个 memberships 端点；`/me/memberships` 接身份云 `sub`。
+- [ ] 鉴权辅助 `authorize` + 单元测试：角色/duty 矩阵、跨班 403、匿名 401、任命非管理员 403、任期 ended/revoked 失效。
+- [ ] 写审计字段 `actor_id/created_at/updated_at`；API 参考补端点与错误码；网关路由登记材料。
+- [ ] 闸门：`gofmt -l` 无输出、`go vet ./...`、`go test ./...`。
+
+**studio**
+- [ ] 身份云登录/token 注入（复用现有 AdminApi 鉴权）；`MembershipApi.me()` 与模型/JSON 容错。
+- [ ] 按角色的路由/导航守卫：班委工作台骨架、教师管理区、无角色无管理入口；401/403 态。
+- [ ] 成员角色管理页：列表/任命/改期/回收，对接端点；`flutter analyze` + `flutter test`。
+
+### T2 作业循环最小闭环
+
+**provider**
+- [ ] Assignment/Submission 模型、store、端点（CRUD + 列表按 class/assignment）；班委写接 T1 `authorize`。
+- [ ] 核对纯函数 `Reconcile(roster, submissions)` + 表驱动测试（空格/全半角/重复/空名单/乱序/名单外）。
+- [ ] 学员自助只读端点（仅本人报名/提交/评审）供 lite；不泄漏他人 `note`。
+- [ ] issue/PR `ref` 字段；迁移子命令（如需新集合）幂等、dry-run、备份。
+
+**studio**
+- [ ] 作业列表/布置表单；提交录入与粘贴；核对结果四列视图（未交/已交/重复/名单外）+ 人工改判留痕。
+- [ ] 评审状态与公示视图；issue/PR 引用登记/外链；操作审计。
+- [ ] 用主试班脱敏脏数据做核对验收；窄屏/平板走查；widget 测试覆盖归一/重复/空态。
+
+**lite（可选，只读）**
+- [ ] `我的`页接学员自助读端点展示本人状态；无管理控件；保留只读守卫与 390px 回归；`npm lint/test/build`。
+
+### T3 班务工具箱 + 周会纪要
+
+**studio**
+- [ ] 配方配置器：收作业核对（复用 T2）、分派进度板、通知/催交三版、反馈归类、报名问卷差集；选项实时改写提示词（对输出做 diff 测试）、一键复制；端侧 localStorage 优先、敏感数据不上传。
+- [ ] MeetingNote 编辑器/列表：周模板、待办 owner/due/done、Markdown 导出、与作业待办轻关联；文案来源标注。
+
+**provider**
+- [ ] MeetingNote 模型/端点/存储；导出所需字段；（可选）班务工具默认不入库，仅存必要纪要。
+
+**cli**
+- [ ] `artifact check-links/archive`（`v0.1.1`，管理员）；班委只读摘要子命令（本班作业/提交/纪要）随端点新增；mock HTTP 测试与退出码。
+
+### T4 监督、个案与交接
+
+**studio**
+- [ ] 监督审计视图（跨班循环/异常/纪要/阻塞/issue·PR/任期时间线）。
+- [ ] 规则外个案队列与裁决回写；班助跨周总结（需求→原型仅引用）。
+- [ ] 换届交接向导：清单导出、确认、批量 end 旧 membership + 任命新一届、权限回收核对。
+- [ ] 作品托管动作 `check-links/check-content/archive`、编辑/授权、slug 409 提示；学员详情-作品区。
+
+**provider**
+- [ ] 审计事件查询；个案裁决字段/端点；批量交接操作（管理员授权）；托管动作对齐 v0.1.1。
+
+### T5 复制标准化（远景，另立）
+
+- [ ] 多班模板/标准包数据结构与一键建班；跨班隔离与权限模板；在副试班 `ai-programming-1` 验证。视破坏性决定是否进 `v0.2.0`。
+
+## 4. 预发布节奏与工程闸门
+
+1. **alpha**：契约/字段/端点/鉴权在真实代码中迭代，允许连发与修正；每个 alpha 必须本地闸门绿、可部署到预发布并线上回读核心路径；不承诺稳定。
+2. **beta**：契约冻结，只修缺陷与体验；用主试班真实（脱敏）数据验证业务闭环与安全边界；完成对应 ROADMAP 正式版业务验收所需证据。
+3. **rc（可选）**：只修阻塞、冻结回归；上一轮 v0.1.1 曾跳过 RC，是否设置由发布时风险与用户决定。
+4. **正式**：满足 ROADMAP §5 准入且用户发令；改版本字段 + CHANGELOG + tag（一条一推），盯 CI/部署，线上回读；随后三层 submodule 推送走 `repo-family-push`。
+5. **每端闸门命令**：
+   - provider：`gofmt -l ./...`（无输出）、`go vet ./...`、`go test ./...`。
+   - studio：`flutter analyze`、`flutter test`、`flutter run -d chrome` 手工走查。
+   - lite：`npm run lint`、`npm test`、`npm run build` + 390×844 真浏览器回归。
+   - cli：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`。
+
+## 5. 阻塞缺陷（命中即不得切对应正式版）
+
+1. 班委越权写非本班数据、拿到全局 admin token，或写无身份/无审计。
+2. 公开响应泄漏 `note/user_id/手机号/名单`；lite 出现管理写控件。
+3. 敏感名单被默认上传/公开，或第三方链接失效且无回退致核心流程不可用。
+4. 核对把「名单外」并入「未交」、重复计数错误，或与人工复核不一致。
+5. 换届后过程记录/权限丢失，重新依赖班委私人记忆/本地文件。
+6. 未授权公开含真实学员姓名的作品/纪要到公开仓或 GitHub。
+7. provider 迁移在真实快照上非幂等、损坏或不可回滚（迁移前备份快照）。
+
+## 6. 发布与平台事项
+
+- 预发布 tag 触发真实部署：发布后必须线上回读（FC/网关/OSS bundle），冷启动 502 按既有重试判，不把一次 504 当故障。
+- 新路由（memberships/assignments/submissions/notes/me）需在跨仓 `categories/quanttide-platform/scripts/api-gateway/deploy.sh` 登记并回读；生产网关变更与 terraform apply 需用户发令。
+- 存储纪律：状态进 RDS/快照、Git/POSIX 进 NAS、静态资产与备份进 OSS+CDN；环境物理隔离；作品仍按请求从 Gitea 读取，不静态复制。
+- 学生「回流」站仅作需求探针/交互参照，不照抄配方、不改其站；吸收具体做法前确认作者与授权。
