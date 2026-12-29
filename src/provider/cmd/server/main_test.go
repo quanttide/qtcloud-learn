@@ -233,23 +233,30 @@ func TestRouter_AssignmentFlow(t *testing.T) {
 		t.Fatalf("assignment id missing: %s", rec.Body.String())
 	}
 
-	// 名单核对：3 人名单，1 人提交、1 条名单外。
-	reconcileBody := `{"roster":[{"learner_id":"l1","name":"张三"},{"learner_id":"l2","name":"李四"},{"learner_id":"l3","name":"王五"}],
-		"submissions":[{"learner_id":"l1","name":"张三","url":"https://x/1","submitted_at":"2026-12-29T10:00:00Z"},{"name":"赵六","url":"https://x/2"}]}`
-	req = httptest.NewRequest(http.MethodPost, "/classes/c1/assignments/reconcile", strings.NewReader(reconcileBody))
+	// 旧粘贴核对端点已下线（认证后请求也 404）。
+	req = httptest.NewRequest(http.MethodPost, "/classes/c1/assignments/reconcile", strings.NewReader(`{}`))
 	req.Header.Set("Content-Type", "application/json")
 	auth(req)
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("old paste reconcile = %d, want 404", rec.Code)
+	}
+
+	// 原生学籍对账：初始无学籍/提交 -> 200 空汇总。
+	req = httptest.NewRequest(http.MethodGet, "/assignments/"+asgID+"/reconcile", nil)
+	auth(req)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("reconcile = %d, want 200: %s", rec.Code, rec.Body.String())
+		t.Fatalf("native reconcile = %d, want 200: %s", rec.Code, rec.Body.String())
 	}
 	var summary map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &summary); err != nil {
 		t.Fatal(err)
 	}
-	if summary["submitted"].(float64) != 1 || summary["missing"].(float64) != 2 || summary["outside_roster"].(float64) != 1 {
-		t.Fatalf("reconcile summary wrong: %s", rec.Body.String())
+	if summary["total_roster"].(float64) != 0 || summary["outside_roster"].(float64) != 0 {
+		t.Fatalf("native reconcile empty summary wrong: %s", rec.Body.String())
 	}
 
 	// 登记提交（admin 代 l2）。
@@ -261,6 +268,23 @@ func TestRouter_AssignmentFlow(t *testing.T) {
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create submission = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+
+	// 对账把无学籍的 l2 提交归到名单外。
+	req = httptest.NewRequest(http.MethodGet, "/assignments/"+asgID+"/reconcile", nil)
+	auth(req)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("native reconcile after submission = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	var afterSummary map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &afterSummary); err != nil {
+		t.Fatal(err)
+	}
+	if afterSummary["total_roster"].(float64) != 0 || afterSummary["outside_roster"].(float64) != 1 ||
+		afterSummary["submitted"].(float64) != 0 {
+		t.Fatalf("native reconcile outside summary wrong: %s", rec.Body.String())
 	}
 
 	// 列出提交。

@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.1.4-alpha.2] - 2026-12-29（预发布）
+
+### Added / Changed（学籍对账，去粘贴）
+
+- 新增 `GET /assignments/{id}/reconcile`：以本班 Enrollment 名单 + 本作业提交记录算出已交／未交／名单外；按登录学员 ID 匹配，不靠姓名；重复提交按最新计并标 `duplicate`；不接收请求体 `roster` / `submissions`。
+- 认证先于资源：匿名 401、非本班 `submission:review` 403、作业不存在 404。
+- 下线旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile`（404）；移除 `reconcileRequest` 解析路径。
+- 集成测试更新：`TestIntegration_CommitteeAssignmentLifecycle` 走原生对账（名单 2 人、重复提交、名单外、旧端点 404）；鉴权矩阵改用 `GET /assignments/{id}/reconcile`。
+- 文档：`docs/api-references/provider.md` 增加学籍对账契约与旧端点下线说明。
+- 闸门：`gofmt -l .` 干净、`go vet ./...`、`go test ./... -count=1` 全绿。
+
 ## [0.1.4-alpha.1] - 2026-12-29（预发布）
 
 ### Added（学员账号提交底座）

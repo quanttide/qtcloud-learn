@@ -1,4 +1,4 @@
-// 作业循环 API：作业列表/布置 + 无状态名单核对。
+// 作业循环 API：作业列表/布置 + 按学籍名单对账（只读 GET）。
 // 写操作只用 GET/POST（FC HTTP 触发器在平台层拦截 PATCH）。
 
 import 'dart:convert';
@@ -7,7 +7,6 @@ import 'package:http/http.dart' as http;
 
 import '../models/assignment.dart';
 import 'auth_store.dart';
-import 'roster_parse.dart';
 
 class AssignmentApi {
   AssignmentApi({http.Client? client, required this.auth, String? baseUrl})
@@ -31,7 +30,10 @@ class AssignmentApi {
 
   Future<List<Assignment>> listByClass(String classId) async {
     final resp = await _client
-        .get(Uri.parse('$baseUrl/classes/$classId/assignments'), headers: _headers)
+        .get(
+          Uri.parse('$baseUrl/classes/$classId/assignments'),
+          headers: _headers,
+        )
         .timeout(const Duration(seconds: 15));
     if (resp.statusCode != 200) {
       throw AssignmentApiException('HTTP ${resp.statusCode}');
@@ -69,29 +71,13 @@ class AssignmentApi {
     );
   }
 
-  /// 无状态核对：直接发送粘贴解析出的名单/提交。
-  Future<ReconcileSummary> reconcile({
-    required String classId,
-    required List<ParsedPerson> roster,
-    required List<ParsedSubmission> submissions,
-  }) async {
+  /// 原生学籍对账：服务端以本班 Enrollment 名单 + 本作业提交记录算出
+  /// 已交/未交/名单外；不再发送粘贴名单或提交记录。
+  Future<ReconcileSummary> reconcile(String assignmentId) async {
     final resp = await _client
-        .post(
-          Uri.parse('$baseUrl/classes/$classId/assignments/reconcile'),
+        .get(
+          Uri.parse('$baseUrl/assignments/$assignmentId/reconcile'),
           headers: _headers,
-          body: jsonEncode({
-            'roster': roster
-                .map((p) => {'learner_id': p.learnerId, 'name': p.name})
-                .toList(),
-            'submissions': submissions
-                .map((s) => {
-                  'learner_id': s.learnerId,
-                  'name': s.name,
-                  if (s.url.isNotEmpty) 'url': s.url,
-                  if (s.submittedAt.isNotEmpty) 'submitted_at': s.submittedAt,
-                })
-                .toList(),
-          }),
         )
         .timeout(const Duration(seconds: 20));
     if (resp.statusCode != 200) {
@@ -104,9 +90,12 @@ class AssignmentApi {
 
   String _error(http.Response resp) {
     try {
-      final body = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+      final body =
+          jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
       final err = body['error'];
-      if (err is Map<String, dynamic>) return (err['message'] ?? err['code']).toString();
+      if (err is Map<String, dynamic>) {
+        return (err['message'] ?? err['code']).toString();
+      }
       return body['message']?.toString() ?? 'HTTP ${resp.statusCode}';
     } on FormatException {
       return 'HTTP ${resp.statusCode}';

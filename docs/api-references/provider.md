@@ -193,11 +193,12 @@
 
 相关错误码：`invalid_body`、`class_id_required`、`learner_or_user_id_required`、`class_not_found`、`learner_not_found`、`enrollment_not_saved`。
 
-## 作业与提交（v0.1.4-alpha.1 起）
+## 作业与提交（v0.1.4-alpha.2 起）
 
 - 作业读取：`GET /classes/{id}/assignments`、`GET /assignments/{id}` 对平台 admin、本班在任班级角色成员、本班有 Enrollment 的学员开放；未入班/未绑定 403，匿名 401。
 - 学员提交：`POST /assignments/{id}/submissions` 必须已登录且该学员在本班学籍名单内；服务端按登录 token 的 `sub → Learner` 确定提交人，忽略/拒绝请求体中的 `learner_id` 与自填姓名（不允许自填学号）；未入班 403，匿名 401。班委 `submission:review` 的代登记能力保留。
-- 学籍是名单唯一权威：对账/名单展示以 `Enrollment` 为准，不接收粘贴名单；v0.1.2 的粘贴核对路径为过渡形态，将在 v0.1.4-alpha.2 退出。
+- 学籍对账：`GET /assignments/{id}/reconcile` 按本班学籍名单（Enrollment）+ 本作业提交记录计算，返回 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`；只读，不接收请求体的 `roster`/`submissions`。匿名 401，非本班 `submission:review` 403，作业不存在 404；同一学员多次提交按最新计并标 `duplicate`。
+- 学籍是名单唯一权威：对账/名单展示以 `Enrollment` 为准，不接收粘贴名单。旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile` 已于 v0.1.4-alpha.2 下线（404）。
 
 ## 课时完成度
 

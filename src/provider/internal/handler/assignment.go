@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -254,30 +255,109 @@ func (h *AssignmentHandler) ReviewSubmission(w http.ResponseWriter, r *http.Requ
 	writeJSON(w, http.StatusOK, updated)
 }
 
-type reconcileRequest struct {
-	Roster      []domain.RosterEntry     `json:"roster"`
-	Submissions []domain.SubmissionInput `json:"submissions"`
+// Reconcile GET /assignments/{id}/reconcile：
+// 原生学籍对账：以本班学籍（Enrollment）名单 + 本作业的提交记录，算出
+// 已交 / 未交 / 名单外；不接收请求体的名单或提交输入。匿名 401，
+// 非本班评审权限 403，作业不存在 404（认证先于资源查询）。
+func (h *AssignmentHandler) Reconcile(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticate(w, r, h.Auth)
+	if !ok {
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	a, exists := h.Assignments.Get(id)
+	if !exists {
+		writeError(w, http.StatusNotFound, codeAssignmentNotFound, "assignment not found")
+		return
+	}
+	if !h.authorizeForClass(w, r, user, a.ClassID, domain.ActionSubmissionReview) {
+		return
+	}
+	writeJSON(w, http.StatusOK, h.nativeReconcile(a))
 }
 
-// Reconcile POST /classes/{id}/assignments/reconcile：
-// 无状态核对（名单 + 粘贴的提交记录），返回四分类结果；班委有评审/工具权限即可。
-// 认证与班级授权先于班级存在性查询，避免未登录探测班级是否存在。
-func (h *AssignmentHandler) Reconcile(w http.ResponseWriter, r *http.Request) {
-	classID := strings.TrimSpace(r.PathValue("id"))
-	if _, _, ok := h.Membership.AuthorizeClassAction(w, r, classID, domain.ActionSubmissionReview); !ok {
-		return
+// nativeReconcile 用学籍名单与提交记录构建对账结果：
+//   - 学籍中每人：有提交 → submitted（多条标 duplicate、count 为条数，取最新一条）；
+//     无提交 → missing。
+//   - 提交里出现但不在学籍名单的 learner：outside_roster（不并入 missing）。
+func (h *AssignmentHandler) nativeReconcile(a *domain.Assignment) domain.ReconcileSummary {
+	roster := h.Enrollments.List(a.ClassID)
+	submissions := h.Submissions.ListByAssignment(a.ID)
+
+	type agg struct {
+		count  int
+		latest *domain.Submission
 	}
-	if _, exists := h.Classes.Get(classID); !exists {
-		writeError(w, http.StatusNotFound, codeClassNotFound, "class not found")
-		return
+	byLearner := map[string]*agg{}
+	for _, sub := range submissions {
+		g := byLearner[sub.LearnerID]
+		if g == nil {
+			g = &agg{}
+			byLearner[sub.LearnerID] = g
+		}
+		g.count++
+		// ListByAssignment 已按 submitted_at 升序；>= 保留最后一条为最新。
+		if g.latest == nil || sub.SubmittedAt >= g.latest.SubmittedAt {
+			g.latest = sub
+		}
 	}
-	var req reconcileRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
-		return
+
+	summary := domain.ReconcileSummary{TotalRoster: len(roster)}
+	rows := make([]domain.ReconcileRow, 0, len(roster)+len(byLearner))
+	rosterIDs := map[string]bool{}
+	for _, e := range roster {
+		rosterIDs[e.LearnerID] = true
+		name := strings.TrimSpace(e.Username)
+		if learner, found := h.Learners.Get(e.LearnerID); found && strings.TrimSpace(learner.Name) != "" {
+			name = learner.Name
+		}
+		row := domain.ReconcileRow{
+			LearnerID: e.LearnerID,
+			Name:      name,
+			Status:    "missing",
+		}
+		if g, found := byLearner[e.LearnerID]; found && g.latest != nil {
+			row.Status = "submitted"
+			row.Count = g.count
+			row.Duplicate = g.count > 1
+			row.LatestURL = g.latest.URL
+			row.LatestAt = g.latest.SubmittedAt
+			summary.Submitted++
+			if row.Duplicate {
+				summary.DuplicateNames++
+			}
+		} else {
+			summary.Missing++
+		}
+		rows = append(rows, row)
 	}
-	summary := domain.Reconcile(req.Roster, req.Submissions)
-	writeJSON(w, http.StatusOK, summary)
+
+	outsideIDs := make([]string, 0)
+	for learnerID := range byLearner {
+		if !rosterIDs[learnerID] {
+			outsideIDs = append(outsideIDs, learnerID)
+		}
+	}
+	sort.Strings(outsideIDs)
+	for _, learnerID := range outsideIDs {
+		g := byLearner[learnerID]
+		name := strings.TrimSpace(g.latest.LearnerName)
+		if name == "" {
+			name = learnerID
+		}
+		rows = append(rows, domain.ReconcileRow{
+			LearnerID: learnerID,
+			Name:      name,
+			Status:    "outside_roster",
+			Count:     g.count,
+			Duplicate: g.count > 1,
+			LatestURL: g.latest.URL,
+			LatestAt:  g.latest.SubmittedAt,
+		})
+		summary.OutsideRoster++
+	}
+	summary.Rows = rows
+	return summary
 }
 
 // MySubmissions GET /me/submissions：当前学员查看自己的提交（可带 class_id）。

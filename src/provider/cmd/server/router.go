@@ -68,8 +68,8 @@ func newRouter() *http.ServeMux {
 	// Assignments / submissions（作业循环 + 名单核对）：班委按班级动作域授权。
 	mux.HandleFunc("GET /classes/{id}/assignments", assignmenth.ListByClass)
 	mux.HandleFunc("POST /classes/{id}/assignments", assignmenth.Create)
-	mux.HandleFunc("POST /classes/{id}/assignments/reconcile", assignmenth.Reconcile)
 	mux.HandleFunc("GET /assignments/{id}", assignmenth.Get)
+	mux.HandleFunc("GET /assignments/{id}/reconcile", assignmenth.Reconcile)
 	mux.HandleFunc("GET /assignments/{id}/submissions", assignmenth.ListSubmissions)
 	mux.HandleFunc("POST /assignments/{id}/submissions", assignmenth.CreateSubmission)
 	mux.HandleFunc("PATCH /submissions/{id}/review", assignmenth.ReviewSubmission)

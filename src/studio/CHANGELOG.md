@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.1.4-alpha.2] - 2026-12-29（预发布）
+
+### Changed（学籍对账，去粘贴）
+
+- 班委核对台改为原生学籍对账：选作业 → 点「查看核对」→ 显示已交／未交／名单外与逐行结果；不再有班级名单/提交记录输入框、粘贴按钮或「开始核对」。
+- `AssignmentApi.reconcile` 改为 `GET /assignments/{id}/reconcile`（只读、无请求体）；移除 `roster_parse.dart` 及解析测试；粘贴能力彻底退出 Studio。
+- 应用内帮助与用户指南改写为「账号提交 + 学籍对账」流程，并更新当前版本还不能做的例外处理/评审/公示边界。
+- 测试：`assignment_board_test.dart` 重写为原生核对流程，断言页面无粘贴入口/无 `.开始核对`、403 反馈与帮助文案；全量 `flutter analyze` 零问题、`flutter test` 27 全过、Web 构建通过。
+
 ## [0.1.4-alpha.1] - 2026-12-29（预发布）
 
 ### Added（学员账号提交视图）

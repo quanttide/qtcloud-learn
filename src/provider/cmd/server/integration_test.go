@@ -132,24 +132,47 @@ func TestIntegration_CommitteeAssignmentLifecycle(t *testing.T) {
 	if sub["learner_id"] != "l-stu" {
 		t.Fatalf("self submission learner_id = %v, want l-stu（body 伪造必须被忽略）", sub["learner_id"])
 	}
+	// 同一学员再次提交，对账须标重复并取最新。
+	rec = reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "student-token",
+		`{"url":"https://x/me-v2"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("student second submit = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
 
-	// 班长核对：名单 3 人，仅 l-stu 已交；另含 1 名单外 + 1 重复。
-	reconcile := `{"roster":[
-		{"learner_id":"l-mon","name":"班长甲"},
-		{"learner_id":"l-stu","name":"学员乙"},
-		{"learner_id":"l-out","name":"外班丙"}],
-		"submissions":[
-		{"name":"学员乙","url":"https://x/me"},
-		{"name":"学员乙","url":"https://x/me-v2"},
-		{"name":"名单外","url":"https://x/out"}]}`
-	rec = reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments/reconcile", "monitor-token", reconcile)
+	// 班长也入 c1 学籍（名单 2 人：班长未交、学员已交）；admin 代名单外 l-out 提交。
+	if rec := reqJSON(t, mux, http.MethodPost, "/admin/enrollments", "admin-token",
+		`{"class_id":"c1","learner_id":"l-mon","username":"monitor"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("enroll monitor l-mon: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "admin-token",
+		`{"learner_id":"l-out","learner_name":"外班丙","url":"https://x/out"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("admin outside submit = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+
+	// 原生学籍对账：名单 2 人；l-stu 已交（重复 2 次）、l-mon 未交、l-out 名单外。
+	rec = reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/reconcile", "monitor-token", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("monitor reconcile = %d, want 200: %s", rec.Code, rec.Body.String())
 	}
 	sum := mustDecode(t, rec)
-	if sum["submitted"].(float64) != 1 || sum["missing"].(float64) != 2 ||
-		sum["outside_roster"].(float64) != 1 || sum["duplicate_names"].(float64) != 1 {
-		t.Fatalf("reconcile summary wrong: %s", rec.Body.String())
+	if sum["total_roster"].(float64) != 2 || sum["submitted"].(float64) != 1 ||
+		sum["missing"].(float64) != 1 || sum["outside_roster"].(float64) != 1 ||
+		sum["duplicate_names"].(float64) != 1 {
+		t.Fatalf("native reconcile summary wrong: %s", rec.Body.String())
+	}
+	rows, _ := sum["rows"].([]any)
+	statusByLearner := map[string]string{}
+	for _, raw := range rows {
+		row := raw.(map[string]any)
+		statusByLearner[row["learner_id"].(string)] = row["status"].(string)
+	}
+	if statusByLearner["l-stu"] != "submitted" || statusByLearner["l-mon"] != "missing" ||
+		statusByLearner["l-out"] != "outside_roster" {
+		t.Fatalf("native reconcile rows wrong: %s", rec.Body.String())
+	}
+	// 旧粘贴核对端点必须下线。
+	if rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments/reconcile", "monitor-token", `{}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("old paste reconcile = %d, want 404", rec.Code)
 	}
 
 	// 班长用 POST 别名评审通过（FC 不支持 PATCH，这是生产实际路径）。
@@ -172,7 +195,7 @@ func TestIntegration_CommitteeAssignmentLifecycle(t *testing.T) {
 		t.Fatalf("PATCH review_state = %v, want changes_requested", got)
 	}
 
-	// 班长可列提交；学员本人 /me/submissions 只看到自己的 1 条。
+	// 班长可列提交；学员本人 /me/submissions 只看到自己的 2 条。
 	if rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/submissions", "monitor-token", ""); rec.Code != http.StatusOK {
 		t.Fatalf("monitor list submissions = %d: %s", rec.Code, rec.Body.String())
 	}
@@ -181,8 +204,8 @@ func TestIntegration_CommitteeAssignmentLifecycle(t *testing.T) {
 		t.Fatalf("student /me/submissions = %d: %s", rec.Code, rec.Body.String())
 	}
 	var mine []map[string]any
-	if err := json.Unmarshal(rec.Body.Bytes(), &mine); err != nil || len(mine) != 1 {
-		t.Fatalf("student own submissions = %s err=%v, want 1", rec.Body.String(), err)
+	if err := json.Unmarshal(rec.Body.Bytes(), &mine); err != nil || len(mine) != 2 {
+		t.Fatalf("student own submissions = %s err=%v, want 2", rec.Body.String(), err)
 	}
 }
 
@@ -192,10 +215,10 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 	mux := newRouter()
 	seedClassAndPeople(t, mux)
 
-	// 未登录：写作业、核对、评审、任命、成员列表均 401（不是 404，路由已注册）。
+	// 未登录：写作业、对账、评审、任命、成员列表均 401（不是 404，路由已注册）。
 	for _, tc := range []struct{ method, path, body string }{
 		{http.MethodPost, "/classes/c1/assignments", `{"title":"x"}`},
-		{http.MethodPost, "/classes/c1/assignments/reconcile", `{}`},
+		{http.MethodGet, "/assignments/nope/reconcile", ""},
 		{http.MethodPost, "/submissions/s1/review", `{"review_state":"approved"}`},
 		{http.MethodPost, "/classes/c1/memberships", `{"learner_id":"l-stu","role":"monitor"}`},
 		{http.MethodGet, "/classes/c1/memberships", ""},
@@ -220,7 +243,7 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 	authSubID := mustDecode(t, subRec)["id"].(string)
 	for _, tc := range []struct{ method, path, body string }{
 		{http.MethodPost, "/classes/c1/assignments", `{"title":"x"}`},
-		{http.MethodPost, "/classes/c1/assignments/reconcile", `{}`},
+		{http.MethodGet, "/assignments/" + authAsgID + "/reconcile", ""},
 		{http.MethodPost, "/submissions/" + authSubID + "/review", `{"review_state":"approved"}`},
 		{http.MethodGet, "/classes/c1/memberships", ""},
 	} {
@@ -230,8 +253,8 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 		}
 	}
 
-	// 外班学员（已绑定 learner 但非 c1 成员）核对 c1 -> 403。
-	rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments/reconcile", "outsider-token", `{}`)
+	// 外班学员（已绑定 learner 但非 c1 成员）对账 c1 作业 -> 403。
+	rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+authAsgID+"/reconcile", "outsider-token", "")
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("outsider reconcile = %d, want 403", rec.Code)
 	}
