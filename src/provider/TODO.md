@@ -66,7 +66,7 @@
 
 **发布记录（2026-12-29）**：commit `767da62`，tag `provider/v0.1.4-alpha.3`，Deploy Provider run `52527360047` success；线上 FC `/healthz` ok、网关例外列表/处理路由匿名 401。
 
-## v0.1.4-beta.3（当前批）角色极简化
+## v0.1.4-beta.3（已发布）角色极简化
 
 - [x] `domain.ClassMembership` 新增 `admin` 班级管理员角色；`IsManagerRole` 统一识别新管理员与历史班委角色。
 - [x] `ClassMembership.Allows` 对管理角色统一放行 `assignment:manage` / `submission:review` 等当前班级管理动作；学生和代表不获得管理权限。
@@ -86,3 +86,13 @@
 
 - **rc.1**：只修阻塞；回归全绿；用户发令后发 `provider/v0.1.4-rc.1`。
 - **v0.1.4**：用户发令后切版本字段、CHANGELOG 正式节、tag、生产部署与三层指针。
+
+## v0.2.0（破坏性预发布，待 v0.1.4 正式版验收后发令）
+
+目标：下线历史兼容，学习云收敛为内部管理；普通学员入口归 qtclass。任务在启动时按本清单拆分预发布批次。
+
+- [ ] 角色兼容清理：只保留 `admin`（班级管理员）与 `member`（学生）；删除 `monitor` / `vice_monitor` / `study_committee` / `committee` / `assistant` / `representative` 历史角色及 Duty 动作域兼容分支；旧角色写入必须拒绝。
+- [ ] 身份/账号绑定清理：按 qtclass 接管后的单一身份契约切换；删除 `Learner.user_id` 旧登录映射、按 `sub` 查 Learner 的旧路径与 `POST /admin/enrollments` 的旧 `user_id` 分支；不留双读。
+- [ ] 旧契约清理：删除只为旧快照/旧客户端服务的字段、公开读筛选、别名与 `cmd/migrate` 历史迁移子命令（一次性数据脚本在正式发版前执行并删除）；确认无兼容层残留。
+- [ ] 学员日常入口迁出：移除学员自助提交/本人作业与状态旧路径；学习云只保留内部管理接口与公开读；旧学员端点在 provider 与网关按新契约返回明确 404/410。
+- [ ] 测试与文档：删除旧兼容测试，新增“旧角色/旧字段/旧账号绑定/旧路径明确失败”的契约测试；更新 API 文档与 CHANGELOG 迁移说明；`gofmt` / `go vet` / `go test` 全绿；发布并线上回读。

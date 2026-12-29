@@ -33,3 +33,7 @@
 ### cli/v0.1.1-beta.1（候选，兼容增量，依赖 provider 0.1.1-beta）
 
 **范围**：`artifact check-links [--id ID]`（`POST /admin/artifacts/check-links`，管理员 token，输出 alive/dead/unknown 与 `last_checked_at`；404 提示需 provider ≥0.1.1）；`artifact archive <id>`（`POST /admin/artifacts/{id}/archive`）；401/403 引导设置 `QTCLOUD_LEARN_TOKEN`。不兼容重构留 `v0.2.0`。
+
+### cli/v0.2.0（破坏性，规划，待发令）
+
+**范围**：跟随 provider v0.2 单一新契约，删除旧字段/旧命令/旧参数/别名与旧退出码；不保留兼容层或双读。**出口**：旧契约明确失败，CHANGELOG 提供迁移说明。
