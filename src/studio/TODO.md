@@ -166,7 +166,7 @@
 - 不关联课程云、不同步课时、不保存课时外键；课时—作业映射归上层量潮课堂主数据。
 - 不把作品重新放回学员模块；不做跨班作品总览、评审、公示、导入导出。
 
-**发布记录（2026-12-29）**：commit `f9d9580`，tag `studio/v0.1.4-beta.4`，Deploy Studio run `52543712488` success；线上 `version.json=0.1.4-beta.4`、`/me/memberships` 匿名 401。数据订正：AI编程班 7 个作业、AI创意班 4 个作业，17 件作品全部回填 `assignment_id`。
+**发布记录（2026-12-29）**：commit `f9d9580`，tag `studio/v0.1.4-beta.4`，Deploy Studio run `52543712488` success；线上 `version.json=0.1.4-beta.4`、`/me/memberships` 匿名 401。数据订正：AI编程班 7 个作业、AI创意班 4 个作业，17 件作品全部回填 `assignment_id`。 网关修复：平台 `deploy.sh` 补 `assignment_id` 透传并强制刷新线上 API，公网回读 `asn-1`=5、`asn-2`=1、`asn-8`=3。
 
 ## rc.1 / v0.1.4
 

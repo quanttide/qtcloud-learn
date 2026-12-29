@@ -14,6 +14,7 @@
 
 - tag `studio/v0.1.4-beta.4`（commit `f9d9580`），Deploy Studio run `52543712488` success；线上 `version.json=0.1.4-beta.4`、`/me/memberships` 匿名 401。
 - 数据：AI编程班 7 个作业、AI创意班 4 个作业，17 件作品全部关联到对应作业（串串摊系列 5 件、展示而非告知系列 3 件，其余按作品标题一作一作业）。
+- 网关修复：补 `GET /artifacts` 的 `assignment_id` 查询参数透传并强制刷新；公网按作业过滤生效（asn-1=5、asn-2=1、asn-8=3）。
 ## [0.1.4-beta.3] - 2026-12-29（预发布）
 
 ### Changed（角色极简化界面）
