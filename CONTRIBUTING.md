@@ -30,6 +30,7 @@
 6. **列表端点永远返回数组**：Go 的 nil slice 会编码成 `null`；`/me/*` 等列表端点必须显式返回 `[]`。
 7. **平台约束**：FC HTTP 触发器不认 `PATCH`，写操作挂 POST 动作别名并保留 PATCH 给本地/网关；新路由要在 `categories/quanttide-platform/scripts/api-gateway/deploy.sh` 登记并回读；CORS 放行 `Authorization` 与写方法。
 8. **最小披露与隐私**：公开投影不含 `note`、`user_id` 等内部字段；名单按班级角色授权可见；真实姓名/作品/纪要公开需授权。
+9. **班级标识与招生口径**：班级 `id` 与 `course` 风格对齐（如 `vibe-coding`、`vibe-creating`、`production-internship`），不加 `-1` 等实例后缀；`name` 只表示班级业务名（AI编程班等）。当前采用滚动招生，不引入「首期」、期次名、`term`、`cohort_name` 或固定开课窗口作为业务字段；历史班级快照里的此类字段应清空或忽略。
 
 ## 4. 端位技术边界
 
