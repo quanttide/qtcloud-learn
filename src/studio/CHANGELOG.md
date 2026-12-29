@@ -15,6 +15,12 @@
 - 真实班级端到端：需班委账号（qtcloud-auth）+ 管理员任命；本批用单测与构建保证，线上真实名单联调在发布后进行。
 - 提交评审/公示的细操作、周会纪要、班务工具仍在后续 beta/`v0.1.3`。
 
+### 发布记录（2026-12-29）
+
+- tag `studio/v0.1.2-beta.1`（commit `f972821`）触发 run `52498262873` success，部署到新桶 `qtcloud-learn-studio` 并刷 CDN。
+- 构建变量临时指 FC 直连 `qtcloudarn-prod-eqphqlhpoh...`（网关未登记 assignment/membership 路由），发布后已恢复 `https://api.quanttide.com/qtcloud-learn`；bundle grep 含 `assignments/reconcile`，`version.json` 回读 `0.1.2-beta.1`，真浏览器启动正常（未登录显示登录页）。
+- provider 配套：`v0.1.2-beta.1`（run `52495790765`）+ `v0.1.2-beta.2`（run `52496292581`，FC PATCH 拦截的 POST 别名 + reconcile 认证顺序）；评审端点认证顺序小修在 main `2b01052`（未单独发 tag，随下版）。
+
 ## [0.1.2-alpha.1] - 2026-12-29
 
 ### Added（班委主战场：登录 → 角色分流 → 工作台骨架）
