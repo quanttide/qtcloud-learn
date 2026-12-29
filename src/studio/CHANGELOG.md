@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [0.1.2-rc.1] - 2026-12-29
+
+### Changed（网关接通后的 rc 候选）
+
+- 12 条班委/作业路由已在生产 API 网关创建并发布（平台仓 `9a54976` 的逐条落地，网关 group `qtcloud`），公网 `https://api.quanttide.com/qtcloud-learn/...` 回读：受保护端点匿名 401、`/classes` 与 `/healthz` 200。
+- 构建基址从临时 FC 直连切回正式网关（`QTCLOUD_LEARN_API_URL=https://api.quanttide.com/qtcloud-learn`），本 rc 包改走统一入口；FC 直连仍保留为后端兜底。
+- rc 闸门：`flutter analyze` 零问题、`flutter test` 29 全过、Web release 构建通过；provider 侧 8 包测试与集成测试全绿（线上 `v0.1.2-beta.3`）。
+
+### 范围说明
+
+- 本 rc 对应正式 `v0.1.2` 业务结果＝班委独立收齐并核对一次作业（布置 + 粘贴 + 四分类核对 + 指南）。评审/改判/公示属 `v0.1.3`，不阻塞本版。
+- 正式 `studio/v0.1.2` tag 与 provider 正式 tag 仍待用户明确发令。
+
 ## [0.1.2-beta.2] - 2026-12-29
 
 ### Added（端到端测试 + 用户指南，正式 v0.1.2 验收口径）
