@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [0.1.2-alpha.1] - 2026-12-29
+
+### Added（班委主线 T1：班级角色与授权地基）
+
+- 新增 `ClassMembership` 领域模型与 `membership` 快照集合：学员在班级内的角色（`monitor` / `vice_monitor` / `study_committee` / `committee` / `assistant` / `representative` / `member`）、动作域 `duty`、任期 `term_start/term_end` 与状态（`appointed/active/ended/revoked`）；角色默认动作域在领域层定义，显式 `duty` 覆盖默认。
+- 新增端点：`GET /classes/{id}/memberships`（管理员或本班成员可读名单）、`POST /classes/{id}/memberships`（管理员任命）、`PATCH /memberships/{id}`（管理员改角色/任期/回收）、`GET /me/memberships`（当前身份在任班级角色，供 Studio 路由）。
+- 班级级授权：`MembershipStore.Authorize(learner, class, action)` 与 handler 复用入口 `AuthorizeClassAction`（供后续作业/纪要端点接入）；班委仅本班、动作域内放行，跨班/越权 403，匿名写 401；任命/改角色仍需平台 `role=admin`，不向班委发放全局管理员。
+- 任期与换届语义：同一班级同一学员只允许一条当前在任记录（重复任命 409），旧任期 `ended/revoked` 后可新建；角色变更未显式给 `duty` 时重置为新角色默认动作，避免旧权限残留。
+
+### 验证
+
+- `gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1` 全绿（含新增 domain 授权/任期测试与 store 任命、冲突、换届、改角色、文件快照重载测试）。
+- 本地 `DATA_DIR` 起服务 HTTP 冒烟：`/healthz` 200；四个 membership 写/读端点匿名均 401（统一 `authorization_required`）；`GET /classes` 公开 200 不受影响。
+
+### 不在本批
+
+- Assignment/Submission 与名单核对（下一 alpha/beta）、MeetingNote、Studio 界面、网关新路由登记（服务间/前端经 FC 直连与后续发布收尾）。
+
 ## [0.1.1] - 2026-12-28
 
 ### Added（相对正式基线 `v0.1.0`）

@@ -28,6 +28,7 @@ func newRouter() *http.ServeMux {
 	enrollmentStore := store.NewEnrollmentStore()
 	progressStore := store.NewProgressStore(snap)
 	artifactStore := store.NewLearnArtifactStore(snap)
+	membershipStore := store.NewMembershipStore(snap)
 
 	if persister != nil {
 		enrollmentStore.SetPersister(persister)
@@ -40,6 +41,7 @@ func newRouter() *http.ServeMux {
 	classh := handler.NewClassHandler(classStore, enrollmentStore, artifactStore, auth)
 	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, progressStore, auth)
 	artifacth := handler.NewArtifactHandler(artifactStore, learnerStore, classStore, auth)
+	membershiph := handler.NewMembershipHandler(membershipStore, classStore, learnerStore, auth)
 
 	mux := http.NewServeMux()
 
@@ -50,6 +52,12 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("PUT /classes/{id}", classh.Update)
 	mux.HandleFunc("PATCH /classes/{id}", classh.Update)
 	mux.HandleFunc("DELETE /classes/{id}", classh.Delete)
+
+	// Class memberships（班级角色/任期）：名单本班可见，任命/改角色需管理员。
+	mux.HandleFunc("GET /classes/{id}/memberships", membershiph.ListByClass)
+	mux.HandleFunc("POST /classes/{id}/memberships", membershiph.Create)
+	mux.HandleFunc("PATCH /memberships/{id}", membershiph.Update)
+	mux.HandleFunc("GET /me/memberships", membershiph.Me)
 
 	// Enrollment（报名）：学员报名自己；管理员查看名单与计数、导入既有报名
 	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)

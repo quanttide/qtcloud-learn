@@ -40,6 +40,12 @@ const (
 	codeClassNotOpen       = "class_not_open_for_enrollment"
 	codeClassNotSaved      = "class_not_saved"
 
+	codeMembershipNotFound      = "membership_not_found"
+	codeMembershipExists        = "membership_already_exists"
+	codeMembershipRoleInvalid   = "invalid_membership_role"
+	codeMembershipStatusInvalid = "invalid_membership_status"
+	codeClassForbidden          = "class_forbidden"
+
 	codeEnrollmentNotFound = "enrollment_not_found"
 	codeEnrollmentNotSaved = "enrollment_not_saved"
 	codeNotEnrollmentOwner = "not_enrollment_owner"
