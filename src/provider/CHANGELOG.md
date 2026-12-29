@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.3-alpha.1] - 2026-12-29
+
+### Fixed（v0.1.2 上线后白屏热修）
+
+- 未绑定 Learner 的账号（含平台 admin）调 `GET /me/memberships` 与 `GET /me/submissions` 时，store 返回 nil 切片被 JSON 序列化为字面 `null`；Studio 按 `List` 解析触发 `type 'minified:tC' is not a subtype of type 'List<dynamic>'`，表现为「加载班级角色失败」白屏。两个 `/me` 端点现在保证返回 `[]`。
+- 新增回归测试 `TestIntegration_MeEndpointsAlwaysArrays`，断言两个端点对未绑定身份返回 `[]` 而非 `null`。
+
 ## [0.1.2] - 2026-12-29（正式版）
 
 ### 业务结果

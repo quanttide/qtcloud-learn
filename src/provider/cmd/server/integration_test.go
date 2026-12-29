@@ -267,12 +267,31 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 	}
 }
 
+// TestIntegration_MeEndpointsAlwaysArrays 回归线上白屏：
+// admin-sub 未绑定 Learner 时，/me/memberships 与 /me/submissions 曾返回字面 null，
+// Studio 按 List 解析崩溃。必须返回 []。
+func TestIntegration_MeEndpointsAlwaysArrays(t *testing.T) {
+	startIdentityDirectory(t)
+	mux := newRouter()
+
+	for _, path := range []string{"/me/memberships", "/me/submissions"} {
+		rec := reqJSON(t, mux, http.MethodGet, path, "admin-token", "")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s = %d, want 200: %s", path, rec.Code, rec.Body.String())
+		}
+		body := strings.TrimSpace(rec.Body.String())
+		if body != "[]" {
+			t.Fatalf("GET %s body = %q, want []（不得为 null）", path, body)
+		}
+	}
+}
+
 // TestIntegration_CORSWriteMethods 预检必须放行写方法与授权头（浏览器班委工作台依赖）。
 func TestIntegration_CORSWriteMethods(t *testing.T) {
 	// CORS 中间件在 main.go 于 newRouter() 外层包裹，测试须同样包裹才反映真实行为。
 	h := handler.CORS(newRouter())
 	req := httptest.NewRequest(http.MethodOptions, "/classes/c1/assignments", nil)
-	req.Header.Set("Origin", "https://learn.cloud.quanttide.com")
+	req.Header.Set("Origin", "https://studio.learn.cloud.quanttide.com")
 	req.Header.Set("Access-Control-Request-Method", "POST")
 	req.Header.Set("Access-Control-Request-Headers", "content-type,authorization")
 	rec := httptest.NewRecorder()

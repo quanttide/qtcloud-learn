@@ -103,7 +103,8 @@ func (h *MembershipHandler) Update(w http.ResponseWriter, r *http.Request) {
 }
 
 // Me GET /me/memberships：当前身份在各班级的在任角色（供 Studio 路由）。
-// 未绑定 learner 的账号返回空数组而非自动建档。
+// 未绑定 learner 的账号（如平台 admin）返回空数组 [] 而非 null——
+// 前端按 List 解析，字面 null 会触发类型转换崩溃。
 func (h *MembershipHandler) Me(w http.ResponseWriter, r *http.Request) {
 	user, ok := authenticate(w, r, h.Auth)
 	if !ok {
@@ -114,7 +115,11 @@ func (h *MembershipHandler) Me(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, []*domain.ClassMembership{})
 		return
 	}
-	writeJSON(w, http.StatusOK, h.Store.CurrentForLearner(learner.ID, time.Now()))
+	rows := h.Store.CurrentForLearner(learner.ID, time.Now())
+	if rows == nil {
+		rows = []*domain.ClassMembership{}
+	}
+	writeJSON(w, http.StatusOK, rows)
 }
 
 // AuthorizeClassAction 是班委业务写端点（T2 起）复用的班级级鉴权：

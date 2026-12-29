@@ -276,6 +276,7 @@ func (h *AssignmentHandler) Reconcile(w http.ResponseWriter, r *http.Request) {
 }
 
 // MySubmissions GET /me/submissions：当前学员查看自己的提交（可带 class_id）。
+// 未绑定 learner 返回空数组 []，不返回 null。
 func (h *AssignmentHandler) MySubmissions(w http.ResponseWriter, r *http.Request) {
 	user, ok := authenticate(w, r, h.Auth)
 	if !ok {
@@ -287,7 +288,11 @@ func (h *AssignmentHandler) MySubmissions(w http.ResponseWriter, r *http.Request
 		return
 	}
 	classID := strings.TrimSpace(r.URL.Query().Get("class_id"))
-	writeJSON(w, http.StatusOK, h.Submissions.ListByLearner(learner.ID, classID))
+	rows := h.Submissions.ListByLearner(learner.ID, classID)
+	if rows == nil {
+		rows = []domain.Submission{}
+	}
+	writeJSON(w, http.StatusOK, rows)
 }
 
 // canReadClass 判定已登录用户是否可读本班作业：管理员或本班在任成员（任一动作域）。
