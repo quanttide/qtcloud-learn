@@ -42,18 +42,19 @@ class AssessmentListScreen extends StatelessWidget {
                           ? Colors.deepPurple
                           : Colors.teal,
                     ),
-                    title: Text(a.title,
-                        style:
-                            const TextStyle(fontWeight: FontWeight.bold)),
+                    title: Text(
+                      a.title,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     subtitle: Text('截止: ${a.deadline}  |  ${a.fullScore}分'),
-                    trailing: Text(a.type.label,
-                        style:
-                            TextStyle(color: Colors.grey[600], fontSize: 12)),
+                    trailing: Text(
+                      a.type.label,
+                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    ),
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                            AssessmentDetailScreen(assessment: a),
+                        builder: (_) => AssessmentDetailScreen(assessment: a),
                       ),
                     ),
                   ),

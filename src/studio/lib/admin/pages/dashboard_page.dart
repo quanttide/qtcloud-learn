@@ -1,22 +1,23 @@
-// 后台概览：学员数 / 在读与已完成 / 作品数统计卡。
+// 班级工作空间概览：本班学籍数、作品数、有作品学员数。
 
 import 'package:flutter/material.dart';
 
 import '../admin_api.dart';
 import '../../models/artifact.dart';
-import '../../models/learner.dart';
+import '../../models/class_enrollment.dart';
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key, required this.api});
+  const DashboardPage({super.key, required this.api, required this.classId});
 
   final AdminApi api;
+  final String classId;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  List<Learner>? _learners;
+  List<ClassEnrollment>? _enrollments;
   List<LearnArtifact>? _artifacts;
   String? _error;
 
@@ -26,22 +27,39 @@ class _DashboardPageState extends State<DashboardPage> {
     _load();
   }
 
+  @override
+  void didUpdateWidget(covariant DashboardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.classId != widget.classId) {
+      setState(() {
+        _enrollments = null;
+        _artifacts = null;
+        _error = null;
+      });
+      _load();
+    }
+  }
+
   Future<void> _load() async {
+    if (widget.classId.isEmpty) {
+      setState(() => _error = '尚未选择班级工作空间');
+      return;
+    }
     try {
       final results = await Future.wait([
-        widget.api.fetchLearners(),
-        widget.api.fetchArtifacts(),
+        widget.api.fetchClassEnrollments(widget.classId),
+        widget.api.fetchArtifacts(classId: widget.classId),
       ]);
       if (mounted) {
         setState(() {
-          _learners = results[0] as List<Learner>;
+          _enrollments = results[0] as List<ClassEnrollment>;
           _artifacts = results[1] as List<LearnArtifact>;
           _error = null;
         });
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _error = '加载概览失败，请稍后重试');
+        setState(() => _error = '加载班级概览失败，请稍后重试');
       }
     }
   }
@@ -60,9 +78,9 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
       );
     }
-    final learners = _learners;
+    final enrollments = _enrollments;
     final artifacts = _artifacts;
-    if (learners == null || artifacts == null) {
+    if (enrollments == null || artifacts == null) {
       return const Center(child: CircularProgressIndicator());
     }
     final owners = artifacts
@@ -71,9 +89,9 @@ class _DashboardPageState extends State<DashboardPage> {
         .toSet()
         .length;
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       children: [
-        Text('概览', style: Theme.of(context).textTheme.headlineSmall),
+        Text('班级概览', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 16),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -87,13 +105,13 @@ class _DashboardPageState extends State<DashboardPage> {
             final cards = [
               _StatCard(
                 icon: Icons.person_outline,
-                label: '学员数',
-                value: '${learners.length}',
+                label: '本班学籍',
+                value: '${enrollments.length}',
                 width: cardWidth,
               ),
               _StatCard(
                 icon: Icons.inventory_2_outlined,
-                label: '作品数',
+                label: '本班作品',
                 value: '${artifacts.length}',
                 width: cardWidth,
               ),

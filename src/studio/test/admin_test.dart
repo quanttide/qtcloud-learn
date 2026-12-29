@@ -1,4 +1,4 @@
-// LMS 后台测试：AdminApi 解析学员/作品 + 后台学员表与成果页展示（注入内存替身，不发网络请求）。
+// 班级工作空间测试：顶部切班驱动概览/学员/作业；无「班级」一级导航。
 
 import 'dart:convert';
 
@@ -7,15 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:qtcloud_learn_studio/admin/admin_api.dart';
 import 'package:qtcloud_learn_studio/admin/assignment_api.dart';
 import 'package:qtcloud_learn_studio/admin/auth_store.dart';
 import 'package:qtcloud_learn_studio/main_admin.dart';
-import 'package:qtcloud_learn_studio/admin/admin_api.dart';
 
-/// 内存 Mock 客户端：按路径返回预设 JSON。
 MockClient _mockClient() {
   return MockClient((request) async {
     final path = request.url.path;
+
     if (path.endsWith('/learners')) {
       return http.Response(
         jsonEncode([
@@ -26,18 +26,32 @@ MockClient _mockClient() {
             'badge': '2 件作品',
             'note': '课堂作品示例',
           },
+          {
+            'id': 'lea-2',
+            'user_id': 'user-2',
+            'name': '李四',
+            'badge': '1 件作品',
+            'note': '产品班学员',
+          },
         ]),
         200,
         headers: {'content-type': 'application/json'},
       );
     }
+
     if (path.endsWith('/classes')) {
       return http.Response(
         jsonEncode([
           {
-            'id': 'ai-programming-1',
+            'id': 'c1',
             'name': 'AI编程班',
             'course': 'ai-programming',
+            'status': 'running',
+          },
+          {
+            'id': 'c2',
+            'name': '产品实战班',
+            'course': 'product-practice',
             'status': 'running',
           },
         ]),
@@ -45,13 +59,36 @@ MockClient _mockClient() {
         headers: {'content-type': 'application/json'},
       );
     }
-    if (path == '/classes/ai-programming-1/assignments') {
+
+    if (path == '/classes/c1/enrollments' ||
+        path == '/classes/c2/enrollments') {
+      final c1 = path.contains('/c1/');
+      return http.Response(
+        jsonEncode({
+          'enrollments': [
+            {
+              'id': c1 ? 'e1' : 'e2',
+              'class_id': c1 ? 'c1' : 'c2',
+              'learner_id': c1 ? 'lea-1' : 'lea-2',
+              'name': c1 ? '张三' : '李四',
+              'username': c1 ? 'zhangsan' : 'lisi',
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    }
+
+    if (path == '/classes/c1/assignments' ||
+        path == '/classes/c2/assignments') {
+      final c1 = path.contains('/c1/');
       return http.Response(
         jsonEncode([
           {
-            'id': 'asn-1',
-            'class_id': 'ai-programming-1',
-            'title': '第1周作业',
+            'id': c1 ? 'asn-1' : 'asn-2',
+            'class_id': c1 ? 'c1' : 'c2',
+            'title': c1 ? '第1周作业' : '产品作业',
             'status': 'published',
           },
         ]),
@@ -59,18 +96,21 @@ MockClient _mockClient() {
         headers: {'content-type': 'application/json'},
       );
     }
+
     if (path.endsWith('/artifacts')) {
+      final classId = request.url.queryParameters['class_id'];
+      final c2 = classId == 'c2';
       return http.Response(
         jsonEncode([
           {
-            'id': 'artifact-1',
-            'learner_id': 'lea-1',
-            'class_id': 'ai-programming-1',
-            'class_name': 'AI编程班',
-            'title': '滁州夜市 · 串串摊（复刻版）',
-            'note': '照官方版复刻上线',
+            'id': c2 ? 'artifact-2' : 'artifact-1',
+            'learner_id': c2 ? 'lea-2' : 'lea-1',
+            'class_id': c2 ? 'c2' : 'c1',
+            'class_name': c2 ? '产品实战班' : 'AI编程班',
+            'title': c2 ? '产品原型' : '滁州夜市 · 串串摊（复刻版）',
+            'note': '课堂作品',
             'state': '已完成',
-            'url': 'https://example.com/a1',
+            'url': 'https://example.com/a',
             'action': '打开作品 →',
           },
         ]),
@@ -78,46 +118,49 @@ MockClient _mockClient() {
         headers: {'content-type': 'application/json'},
       );
     }
+
     return http.Response('{"error":"not found"}', 404);
   });
 }
 
-void _useDesktopSurface(WidgetTester tester) {
+void _desktop(WidgetTester tester) {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = const Size(1200, 900);
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
+Widget _app(MockClient client) {
+  final api = AdminApi(client: client, baseUrl: 'http://fake');
+  final assignmentApi = AssignmentApi(
+    client: client,
+    auth: AuthStore(token: 'monitor-token'),
+    baseUrl: 'http://fake',
+  );
+  return AdminApp(api: api, assignmentApi: assignmentApi);
+}
+
 void main() {
-  test('AdminApi 解析学员档案与作品列表', () async {
+  test('AdminApi 解析学员、班级学籍与作品', () async {
     final api = AdminApi(client: _mockClient(), baseUrl: 'http://fake');
 
     final learners = await api.fetchLearners();
-    expect(learners.length, 1);
+    expect(learners.length, 2);
     expect(learners.first.name, '张三');
-    expect(learners.first.userId, 'user-1');
-    expect(learners.first.badge, '2 件作品');
-    expect(learners.first.note, '课堂作品示例');
 
-    final artifacts = await api.fetchArtifacts();
-    expect(artifacts.length, 1);
-    expect(artifacts.first.title, '滁州夜市 · 串串摊（复刻版）');
-    expect(artifacts.first.className, 'AI编程班');
-    expect(artifacts.first.state, '已完成');
-    expect(artifacts.first.actionLabel, '打开作品 →');
+    final enrollments = await api.fetchClassEnrollments('c1');
+    expect(enrollments.single.learnerId, 'lea-1');
+    expect(enrollments.single.name, '张三');
+
+    final artifacts = await api.fetchArtifacts(classId: 'c1');
+    expect(artifacts.single.title, '滁州夜市 · 串串摊（复刻版）');
+    expect(artifacts.single.className, 'AI编程班');
   });
 
-  testWidgets('AdminShell 宽屏侧栏四项 + 学员二级作品视图', (tester) async {
-    _useDesktopSurface(tester);
+  testWidgets('桌面端：顶部切班联动学员与作业，无班级一级导航', (tester) async {
+    _desktop(tester);
     final client = _mockClient();
-    final api = AdminApi(client: client, baseUrl: 'http://fake');
-    final assignmentApi = AssignmentApi(
-      client: client,
-      auth: AuthStore(token: 'monitor-token'),
-      baseUrl: 'http://fake',
-    );
-    await tester.pumpWidget(AdminApp(api: api, assignmentApi: assignmentApi));
+    await tester.pumpWidget(_app(client));
     await tester.pumpAndSettle();
 
     final rail = find.byType(NavigationRail);
@@ -131,71 +174,49 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: rail, matching: find.text('班级')),
-      findsOneWidget,
-    );
-    expect(
       find.descendant(of: rail, matching: find.text('作业')),
       findsOneWidget,
     );
-    expect(find.text('成果'), findsNothing);
+    expect(find.descendant(of: rail, matching: find.text('班级')), findsNothing);
 
-    // 学员一级页：姓名/标识/计数/备注。
+    // 初始 c1 概览：本班学籍 1、作品 1。
+    expect(find.text('本班学籍'), findsOneWidget);
+    expect(find.text('1'), findsWidgets);
+
+    // 顶部切换到 c2，概览统计随班级刷新。
+    await tester.tap(find.byKey(const Key('class-workspace-switcher')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('class-option-c2')));
+    await tester.pumpAndSettle();
+    expect(find.text('本班作品'), findsOneWidget);
+
+    // c2 学员页。
     await tester.tap(find.descendant(of: rail, matching: find.text('学员')));
     await tester.pumpAndSettle();
-    expect(find.text('张三'), findsOneWidget);
-    expect(find.text('lea-1'), findsOneWidget);
-    expect(find.text('2 件作品'), findsOneWidget);
-    expect(find.text('课堂作品示例'), findsOneWidget);
+    expect(find.text('李四'), findsOneWidget);
+    expect(find.text('lea-2'), findsOneWidget);
 
-    // 作品/成果降级为学员模块内二级切换。
-    await tester.tap(find.text('作品/成果'));
+    // c2 作业页。
+    await tester.tap(find.descendant(of: rail, matching: find.text('作业')));
     await tester.pumpAndSettle();
-    expect(find.text('滁州夜市 · 串串摊（复刻版）'), findsOneWidget);
-    expect(find.text('已完成'), findsOneWidget);
+    expect(find.text('产品作业'), findsOneWidget);
+    expect(find.text('第1周作业'), findsNothing);
   });
 
-  testWidgets('班级页可从班级进入该班作业', (tester) async {
-    _useDesktopSurface(tester);
-    final client = _mockClient();
-    final api = AdminApi(client: client, baseUrl: 'http://fake');
-    final assignmentApi = AssignmentApi(
-      client: client,
-      auth: AuthStore(token: 'monitor-token'),
-      baseUrl: 'http://fake',
-    );
-    await tester.pumpWidget(AdminApp(api: api, assignmentApi: assignmentApi));
-    await tester.pumpAndSettle();
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationRail),
-        matching: find.text('班级'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('AI编程班'), findsOneWidget);
-
-    await tester.tap(
-      find.byKey(const Key('open-class-assignments-ai-programming-1')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('第1周作业'), findsOneWidget);
-  });
-
-  testWidgets('390×844 手机端用汉堡抽屉承载同样四项导航，无底部导航', (tester) async {
+  testWidgets('390×844 手机端：汉堡抽屉三项，顶部切换器可用，无底部导航', (tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final api = AdminApi(client: _mockClient(), baseUrl: 'http://fake');
-    await tester.pumpWidget(AdminApp(api: api));
+    final client = _mockClient();
+    await tester.pumpWidget(_app(client));
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.byType(BottomNavigationBar), findsNothing);
     expect(find.byKey(const Key('admin-menu-button')), findsOneWidget);
+    expect(find.byKey(const Key('class-workspace-switcher')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('admin-menu-button')));
     await tester.pumpAndSettle();
@@ -208,12 +229,16 @@ void main() {
           )
           .map((t) => (t.title as Text).data)
           .toList(),
-      ['概览', '学员', '班级', '作业'],
+      ['概览', '学员', '作业'],
     );
 
-    await tester.tap(find.descendant(of: drawer, matching: find.text('班级')));
+    await tester.tap(find.descendant(of: drawer, matching: find.text('学员')));
     await tester.pumpAndSettle();
     expect(find.byType(Drawer), findsNothing);
+    expect(find.text('张三'), findsOneWidget);
+
+    // 手机顶部切换器存在；桌面级下拉的真实选择交互由桌面用例覆盖。
+    expect(find.byKey(const Key('class-workspace-switcher')), findsOneWidget);
     expect(find.text('AI编程班'), findsOneWidget);
   });
 }

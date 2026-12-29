@@ -1,21 +1,28 @@
-// LMS 管理后台框架页：响应式同一侧边导航结构。
-// 一级导航固定为：概览 / 学员 / 班级 / 作业（学员是主体，班级是学员容器）。
-// 宽屏固定 NavigationRail；窄屏用 AppBar 汉堡打开 Drawer，不使用底部导航。
+// 管理壳：班级工作空间（ClassWorkspace）。
+// 顶部班级切换器决定当前班级；空间内一级导航固定为 概览 / 学员 / 作业。
+// 宽屏固定侧边栏；窄屏汉堡抽屉 + 顶部紧凑切换器，不使用底部导航。
 
 import 'package:flutter/material.dart';
 
+import '../models/admin_class.dart';
 import 'admin_api.dart';
 import 'assignment_api.dart';
 import 'pages/assignment_board_page.dart';
-import 'pages/classes_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/learners_page.dart';
+import 'widgets/class_workspace_switcher.dart';
 
 class AdminShell extends StatefulWidget {
-  const AdminShell({super.key, required this.api, this.assignmentApi});
+  const AdminShell({
+    super.key,
+    required this.api,
+    this.assignmentApi,
+    this.initialClassId,
+  });
 
   final AdminApi api;
   final AssignmentApi? assignmentApi;
+  final String? initialClassId;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -24,8 +31,10 @@ class AdminShell extends StatefulWidget {
 class _AdminShellState extends State<AdminShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   int _index = 0;
-  String? _assignmentClassId;
-  List<String> _classIds = const [];
+  List<AdminClass> _classes = const [];
+  String? _selectedClassId;
+  bool _loadingClasses = true;
+  String? _classesError;
 
   static const _destinations = <_AdminDestination>[
     _AdminDestination(
@@ -39,11 +48,6 @@ class _AdminShellState extends State<AdminShell> {
       selectedIcon: Icons.person,
     ),
     _AdminDestination(
-      label: '班级',
-      icon: Icons.groups_outlined,
-      selectedIcon: Icons.groups,
-    ),
-    _AdminDestination(
       label: '作业',
       icon: Icons.assignment_outlined,
       selectedIcon: Icons.assignment,
@@ -53,16 +57,41 @@ class _AdminShellState extends State<AdminShell> {
   @override
   void initState() {
     super.initState();
-    _loadClassIds();
+    _selectedClassId = widget.initialClassId;
+    _loadClasses();
   }
 
-  Future<void> _loadClassIds() async {
+  Future<void> _loadClasses() async {
+    setState(() {
+      _loadingClasses = true;
+      _classesError = null;
+    });
     try {
       final classes = await widget.api.fetchClasses();
       if (!mounted) return;
-      setState(() => _classIds = classes.map((c) => c.id).toList());
-    } catch (_) {
-      // 班级筛选失败不阻断概览/学员；班级页自身有重试。
+      String? selected = _selectedClassId;
+      if (selected == null || !classes.any((c) => c.id == selected)) {
+        selected = classes
+            .firstWhere(
+              (c) => c.status == 'running',
+              orElse: () => classes.isNotEmpty
+                  ? classes.first
+                  : const AdminClass(id: '', name: ''),
+            )
+            .id;
+      }
+      setState(() {
+        _classes = classes;
+        _selectedClassId = selected?.isEmpty == true ? null : selected;
+        _loadingClasses = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loadingClasses = false;
+          _classesError = '班级列表加载失败';
+        });
+      }
     }
   }
 
@@ -72,10 +101,12 @@ class _AdminShellState extends State<AdminShell> {
     if (scaffold?.isDrawerOpen ?? false) Navigator.of(context).pop();
   }
 
-  void _openAssignments(String classId) {
+  void _switchClass(String id) {
+    if (id == _selectedClassId) return;
     setState(() {
-      _assignmentClassId = classId;
-      _index = 3;
+      _selectedClassId = id;
+      // 切班后回到概览，避免旧班的学员/作业状态短暂留在屏幕上。
+      _index = 0;
     });
   }
 
@@ -84,46 +115,20 @@ class _AdminShellState extends State<AdminShell> {
     final width = MediaQuery.sizeOf(context).width;
     final fixedRail = width >= 600;
     final compactRail = width >= 600 && width < 900;
-
+    final classId = _selectedClassId ?? '';
     final assignmentApi = widget.assignmentApi;
+
     final pages = <Widget>[
-      DashboardPage(api: widget.api),
-      LearnersPage(api: widget.api),
-      ClassesPage(api: widget.api, onOpenAssignments: _openAssignments),
+      DashboardPage(api: widget.api, classId: classId),
+      LearnersPage(api: widget.api, classId: classId),
       if (assignmentApi == null)
         const Center(child: Text('作业接口未配置'))
       else
-        KeyedSubtree(
-          key: ValueKey('assignment-board-${_assignmentClassId ?? "all"}'),
-          child: AssignmentBoardPage(
-            api: assignmentApi,
-            classIds: _classIds,
-            initialClassId: _assignmentClassId,
-          ),
-        ),
+        AssignmentBoardPage(api: assignmentApi, classId: classId),
     ];
 
     return Scaffold(
       key: _scaffoldKey,
-      appBar: AppBar(
-        title: const Text('量潮学习云 · LMS 后台'),
-        leading: fixedRail
-            ? null
-            : IconButton(
-                key: const Key('admin-menu-button'),
-                tooltip: '打开导航',
-                icon: const Icon(Icons.menu),
-                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-              ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
-              child: Text('v0.1', style: Theme.of(context).textTheme.bodySmall),
-            ),
-          ),
-        ],
-      ),
       drawer: fixedRail
           ? null
           : Drawer(
@@ -132,11 +137,14 @@ class _AdminShellState extends State<AdminShell> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
                       child: Text(
                         '量潮学习云',
-                        style: Theme.of(context).textTheme.titleLarge,
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                     const Divider(),
@@ -162,33 +170,123 @@ class _AdminShellState extends State<AdminShell> {
                 ),
               ),
             ),
-      body: fixedRail
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                NavigationRail(
-                  selectedIndex: _index,
-                  onDestinationSelected: _selectIndex,
-                  extended: width >= 900,
-                  labelType: width >= 900
-                      ? NavigationRailLabelType.none
-                      : compactRail
-                      ? NavigationRailLabelType.selected
-                      : NavigationRailLabelType.all,
-                  destinations: [
-                    for (final d in _destinations)
-                      NavigationRailDestination(
-                        icon: Icon(d.icon),
-                        selectedIcon: Icon(d.selectedIcon),
-                        label: Text(d.label),
-                      ),
-                  ],
+      body: SafeArea(
+        child: Column(
+          children: [
+            _WorkspaceHeader(
+              fixedRail: fixedRail,
+              scaffoldKey: _scaffoldKey,
+              classes: _classes,
+              selectedClassId: _selectedClassId,
+              loading: _loadingClasses,
+              error: _classesError,
+              onRetry: _loadClasses,
+              onChanged: _switchClass,
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: fixedRail
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        NavigationRail(
+                          selectedIndex: _index,
+                          onDestinationSelected: _selectIndex,
+                          extended: width >= 900,
+                          labelType: width >= 900
+                              ? NavigationRailLabelType.none
+                              : compactRail
+                              ? NavigationRailLabelType.selected
+                              : NavigationRailLabelType.all,
+                          destinations: [
+                            for (final d in _destinations)
+                              NavigationRailDestination(
+                                icon: Icon(d.icon),
+                                selectedIcon: Icon(d.selectedIcon),
+                                label: Text(d.label),
+                              ),
+                          ],
+                        ),
+                        const VerticalDivider(width: 1),
+                        Expanded(child: pages[_index]),
+                      ],
+                    )
+                  : pages[_index],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkspaceHeader extends StatelessWidget {
+  const _WorkspaceHeader({
+    required this.fixedRail,
+    required this.scaffoldKey,
+    required this.classes,
+    required this.selectedClassId,
+    required this.loading,
+    required this.error,
+    required this.onRetry,
+    required this.onChanged,
+  });
+
+  final bool fixedRail;
+  final GlobalKey<ScaffoldState> scaffoldKey;
+  final List<AdminClass> classes;
+  final String? selectedClassId;
+  final bool loading;
+  final String? error;
+  final VoidCallback onRetry;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final mobile = width < 600;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(mobile ? 8 : 16, 8, 16, 8),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              if (!fixedRail)
+                IconButton(
+                  key: const Key('admin-menu-button'),
+                  tooltip: '打开导航',
+                  icon: const Icon(Icons.menu),
+                  onPressed: () => scaffoldKey.currentState?.openDrawer(),
                 ),
-                const VerticalDivider(width: 1),
-                Expanded(child: pages[_index]),
+              if (fixedRail) ...[
+                const Icon(Icons.school_outlined),
+                const SizedBox(width: 8),
               ],
-            )
-          : pages[_index],
+              Expanded(
+                child: Text(
+                  '量潮学习云 · 班级工作空间',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Text('v0.1', style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClassWorkspaceSwitcher(
+            classes: classes,
+            selectedClassId: selectedClassId,
+            onChanged: onChanged,
+            loading: loading,
+            error: error,
+            onRetry: onRetry,
+            compact: mobile,
+          ),
+        ],
+      ),
     );
   }
 }

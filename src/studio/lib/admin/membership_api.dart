@@ -71,7 +71,9 @@ class MembershipApi {
     String? termStart,
     String? termEnd,
   }) async {
-    final start = (termStart != null && termStart.isNotEmpty) ? termStart : null;
+    final start = (termStart != null && termStart.isNotEmpty)
+        ? termStart
+        : null;
     final end = (termEnd != null && termEnd.isNotEmpty) ? termEnd : null;
     final body = <String, dynamic>{
       'learner_id': learnerId,
@@ -117,9 +119,12 @@ class MembershipApi {
 
   String _error(http.Response resp) {
     try {
-      final body = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+      final body =
+          jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
       final err = body['error'];
-      if (err is Map<String, dynamic>) return (err['message'] ?? err['code']).toString();
+      if (err is Map<String, dynamic>) {
+        return (err['message'] ?? err['code']).toString();
+      }
       return body['message']?.toString() ?? 'HTTP ${resp.statusCode}';
     } on FormatException {
       return 'HTTP ${resp.statusCode}';

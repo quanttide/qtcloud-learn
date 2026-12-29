@@ -34,9 +34,11 @@ Widget harness({
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<LearnDataService>.value(
-          value: data ?? LearnDataService()),
+        value: data ?? LearnDataService(),
+      ),
       ChangeNotifierProvider<AssessmentService>.value(
-          value: assessment ?? AssessmentService()),
+        value: assessment ?? AssessmentService(),
+      ),
     ],
     child: MaterialApp(home: child),
   );
@@ -72,8 +74,12 @@ void main() {
       expect(service.isEnrolled('class-2', 'student-1'), isTrue);
       expect(service.getMyClasses('student-1').length, 2);
 
-      service.reportProgress('class-1', 'student-1',
-          percent: 0.9, finished: true);
+      service.reportProgress(
+        'class-1',
+        'student-1',
+        percent: 0.9,
+        finished: true,
+      );
       final p = service.getProgress('class-1', 'student-1');
       expect(p, isNotNull);
       expect(p!.percent, 0.9);
@@ -107,7 +113,8 @@ void main() {
       final data = await loadData(tester);
       final assessment = await loadAssessment(tester);
       await tester.pumpWidget(
-          QtcloudLearnApp(dataService: data, assessmentService: assessment));
+        QtcloudLearnApp(dataService: data, assessmentService: assessment),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('飞书登录（本地模拟）'));
       await tester.pumpAndSettle();
@@ -119,14 +126,17 @@ void main() {
       final data = await loadData(tester);
       final assessment = await loadAssessment(tester);
       await tester.pumpWidget(
-          QtcloudLearnApp(dataService: data, assessmentService: assessment));
+        QtcloudLearnApp(dataService: data, assessmentService: assessment),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('飞书登录（本地模拟）'));
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('课表'),
-      ));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('课表'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Python 基础'), findsOneWidget);
     });
@@ -135,10 +145,12 @@ void main() {
   group('页面渲染', () {
     testWidgets('仪表盘显示学员指标', (tester) async {
       final data = await loadData(tester);
-      await tester.pumpWidget(harness(
-        data: data,
-        child: DashboardScreen(student: demoStudent, onLogout: () {}),
-      ));
+      await tester.pumpWidget(
+        harness(
+          data: data,
+          child: DashboardScreen(student: demoStudent, onLogout: () {}),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.textContaining('你好，张三'), findsOneWidget);
       expect(find.text('我的课程'), findsWidgets);
@@ -146,10 +158,12 @@ void main() {
 
     testWidgets('我的课程页显示已选课程与报名区', (tester) async {
       final data = await loadData(tester);
-      await tester.pumpWidget(harness(
-        data: data,
-        child: MyCoursesScreen(student: demoStudent),
-      ));
+      await tester.pumpWidget(
+        harness(
+          data: data,
+          child: MyCoursesScreen(student: demoStudent),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('已选课程 (1)'), findsOneWidget);
       expect(find.text('选课报名'), findsOneWidget);
@@ -157,10 +171,9 @@ void main() {
 
     testWidgets('课表页按状态分组', (tester) async {
       final data = await loadData(tester);
-      await tester.pumpWidget(harness(
-        data: data,
-        child: const ScheduleScreen(),
-      ));
+      await tester.pumpWidget(
+        harness(data: data, child: const ScheduleScreen()),
+      );
       await tester.pumpAndSettle();
       expect(find.text('正在上课'), findsOneWidget);
       expect(find.text('即将开始'), findsOneWidget);
@@ -169,10 +182,7 @@ void main() {
 
     testWidgets('班级管理页显示班级列表', (tester) async {
       final data = await loadData(tester);
-      await tester.pumpWidget(harness(
-        data: data,
-        child: const ClassScreen(),
-      ));
+      await tester.pumpWidget(harness(data: data, child: const ClassScreen()));
       await tester.pumpAndSettle();
       expect(find.text('浙理班级'), findsOneWidget);
       expect(find.text('杭电班级'), findsOneWidget);
@@ -181,15 +191,20 @@ void main() {
     testWidgets('班级详情显示教师与学员', (tester) async {
       final data = await loadData(tester);
       final c = data.classes.first;
-      await tester.pumpWidget(harness(
-        data: data,
-        child: ClassDetailScreen(classModel: c),
-      ));
+      await tester.pumpWidget(
+        harness(
+          data: data,
+          child: ClassDetailScreen(classModel: c),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('授课教师'), findsOneWidget);
       expect(find.text('学员列表 (3)'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('考核管理'), 200,
-          scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('考核管理'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('考核管理'), findsOneWidget);
     });
   });

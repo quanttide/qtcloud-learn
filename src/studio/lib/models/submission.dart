@@ -25,7 +25,9 @@ class Submission {
       id: json['id'] as String,
       assessmentId: json['assessmentId'] as String,
       studentId: json['studentId'] as String,
-      status: SubmissionStatus.fromString(json['status'] as String? ?? 'submitted'),
+      status: SubmissionStatus.fromString(
+        json['status'] as String? ?? 'submitted',
+      ),
       score: (json['score'] as num?)?.toDouble(),
       comment: json['comment'] as String?,
       submittedAt: json['submittedAt'] as String? ?? '',
@@ -33,14 +35,14 @@ class Submission {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'assessmentId': assessmentId,
-        'studentId': studentId,
-        'status': status.name,
-        if (score != null) 'score': score,
-        if (comment != null) 'comment': comment,
-        'submittedAt': submittedAt,
-      };
+    'id': id,
+    'assessmentId': assessmentId,
+    'studentId': studentId,
+    'status': status.name,
+    if (score != null) 'score': score,
+    if (comment != null) 'comment': comment,
+    'submittedAt': submittedAt,
+  };
 
   Submission copyWith({
     String? id,

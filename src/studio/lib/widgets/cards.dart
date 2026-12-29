@@ -22,24 +22,27 @@ class MetricCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.copyWith(color: Colors.grey[600])),
+              Text(
+                label,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
+              ),
               const SizedBox(height: 8),
-              Text(value,
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineLarge
-                      ?.copyWith(fontWeight: FontWeight.bold)),
+              Text(
+                value,
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(trend,
-                  style: TextStyle(
-                      color: trend.startsWith('⚠')
-                          ? Colors.orange
-                          : Colors.green,
-                      fontSize: 12)),
+              Text(
+                trend,
+                style: TextStyle(
+                  color: trend.startsWith('⚠') ? Colors.orange : Colors.green,
+                  fontSize: 12,
+                ),
+              ),
             ],
           ),
         ),
@@ -53,11 +56,7 @@ class DetailCard extends StatelessWidget {
   final String label;
   final String value;
 
-  const DetailCard({
-    super.key,
-    required this.label,
-    required this.value,
-  });
+  const DetailCard({super.key, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -67,11 +66,17 @@ class DetailCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              Text(value,
-                  style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.bold)),
-              Text(label,
-                  style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                label,
+                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+              ),
             ],
           ),
         ),
@@ -85,11 +90,7 @@ class InfoRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const InfoRow({
-    super.key,
-    required this.label,
-    required this.value,
-  });
+  const InfoRow({super.key, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -99,8 +100,7 @@ class InfoRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 80,
-            child: Text(label,
-                style: TextStyle(color: Colors.grey[600])),
+            child: Text(label, style: TextStyle(color: Colors.grey[600])),
           ),
           Text(value),
         ],

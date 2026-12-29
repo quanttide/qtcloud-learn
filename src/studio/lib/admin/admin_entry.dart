@@ -52,7 +52,8 @@ class _AdminEntryState extends State<AdminEntry> {
       widget.assignmentApi ?? AssignmentApi(auth: widget.auth);
   late final StudentApi _studentApi =
       widget.studentApi ?? StudentApi(auth: widget.auth);
-  late final AdminApi _adminApi = widget.adminApi ?? AdminApi();
+  late final AdminApi _adminApi =
+      widget.adminApi ?? AdminApi(auth: widget.auth);
 
   bool _loading = false;
   String? _error;
@@ -157,7 +158,15 @@ class _AdminEntryState extends State<AdminEntry> {
 
     switch (_decision?.kind) {
       case HomeKind.adminShell:
-        return AdminShell(api: _adminApi, assignmentApi: _assignmentApi);
+        final currentClassId = _decision!.memberships
+            .where((m) => m.isCurrent && m.classId.isNotEmpty)
+            .map((m) => m.classId)
+            .firstOrNull;
+        return AdminShell(
+          api: _adminApi,
+          assignmentApi: _assignmentApi,
+          initialClassId: currentClassId,
+        );
       case HomeKind.committeeBoard:
         return CommitteeBoardPage(
           memberships: _decision!.memberships,

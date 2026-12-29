@@ -27,7 +27,9 @@ class AuthApi {
   }) async {
     final resp = await _client
         .post(
-          Uri.parse('${authBaseUrl.replaceFirst(RegExp(r'/$'), '')}/oauth/token'),
+          Uri.parse(
+            '${authBaseUrl.replaceFirst(RegExp(r'/$'), '')}/oauth/token',
+          ),
           headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
           body: {
             'grant_type': 'password',
@@ -39,7 +41,8 @@ class AuthApi {
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
       throw AuthApiException(_errorMessage(resp), resp.statusCode);
     }
-    final body = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    final body =
+        jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     final token = body['access_token'] as String?;
     if (token == null || token.isEmpty) {
       throw const AuthApiException('登录失败：认证服务未返回 token');
@@ -56,7 +59,10 @@ class AuthApi {
         )
         .timeout(const Duration(seconds: 15));
     if (resp.statusCode != 200) {
-      throw AuthApiException('获取账号信息失败（HTTP ${resp.statusCode}）', resp.statusCode);
+      throw AuthApiException(
+        '获取账号信息失败（HTTP ${resp.statusCode}）',
+        resp.statusCode,
+      );
     }
     return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
   }
@@ -66,7 +72,8 @@ class AuthApi {
       return '认证服务正在唤醒（首次访问可能约 1 分钟），请稍后重试';
     }
     try {
-      final body = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+      final body =
+          jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
       return body['error_description'] as String? ??
           body['error'] as String? ??
           '登录失败（HTTP ${resp.statusCode}）';

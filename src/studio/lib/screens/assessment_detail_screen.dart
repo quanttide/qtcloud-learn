@@ -45,8 +45,10 @@ class AssessmentDetailScreen extends StatelessWidget {
                             : Colors.teal,
                       ),
                       const SizedBox(width: 8),
-                      Text(assessment.type.label,
-                          style: const TextStyle(fontSize: 16)),
+                      Text(
+                        assessment.type.label,
+                        style: const TextStyle(fontSize: 16),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -54,25 +56,30 @@ class AssessmentDetailScreen extends StatelessWidget {
                   _infoRow('及格线', '${assessment.passScore}'),
                   _infoRow('截止日期', assessment.deadline),
                   const SizedBox(height: 8),
-                  Text('提交数: ${submissions.length}',
-                      style: TextStyle(color: Colors.grey[600])),
+                  Text(
+                    '提交数: ${submissions.length}',
+                    style: TextStyle(color: Colors.grey[600]),
+                  ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 16),
 
-          Text('提交列表 (${submissions.length})',
-              style:
-                  const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          Text(
+            '提交列表 (${submissions.length})',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 8),
           if (submissions.isEmpty)
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Center(
-                  child:
-                      Text('暂无提交', style: TextStyle(color: Colors.grey[500])),
+                  child: Text(
+                    '暂无提交',
+                    style: TextStyle(color: Colors.grey[500]),
+                  ),
                 ),
               ),
             )
@@ -83,8 +90,7 @@ class AssessmentDetailScreen extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   leading: CircleAvatar(
-                    child: Text(
-                        studentName.isNotEmpty ? studentName[0] : '?'),
+                    child: Text(studentName.isNotEmpty ? studentName[0] : '?'),
                   ),
                   title: Text(studentName),
                   subtitle: Column(
@@ -94,27 +100,40 @@ class AssessmentDetailScreen extends StatelessWidget {
                         children: [
                           _statusBadge(s.status),
                           const SizedBox(width: 8),
-                          Text('提交: ${s.submittedAt}',
-                              style: const TextStyle(fontSize: 11)),
+                          Text(
+                            '提交: ${s.submittedAt}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
                         ],
                       ),
                       if (s.score != null)
-                        Text('得分: ${s.score}',
-                            style: TextStyle(
-                                color: s.score! >= assessment.passScore
-                                    ? Colors.green
-                                    : Colors.red,
-                                fontWeight: FontWeight.bold)),
+                        Text(
+                          '得分: ${s.score}',
+                          style: TextStyle(
+                            color: s.score! >= assessment.passScore
+                                ? Colors.green
+                                : Colors.red,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       if (s.comment != null && s.comment!.isNotEmpty)
-                        Text('评语: ${s.comment}',
-                            style: TextStyle(
-                                color: Colors.grey[600], fontSize: 12)),
+                        Text(
+                          '评语: ${s.comment}',
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 12,
+                          ),
+                        ),
                     ],
                   ),
                   trailing: IconButton(
                     icon: const Icon(Icons.edit),
                     onPressed: () => _showScoreDialog(
-                        context, assessmentService, s, assessment),
+                      context,
+                      assessmentService,
+                      s,
+                      assessment,
+                    ),
                   ),
                 ),
               );
@@ -136,21 +155,25 @@ class AssessmentDetailScreen extends StatelessWidget {
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(status.label,
-          style: TextStyle(fontSize: 10, color: color)),
+      child: Text(status.label, style: TextStyle(fontSize: 10, color: color)),
     );
   }
 
-  void _showScoreDialog(BuildContext context, AssessmentService service,
-      Submission submission, Assessment assessment) {
+  void _showScoreDialog(
+    BuildContext context,
+    AssessmentService service,
+    Submission submission,
+    Assessment assessment,
+  ) {
     final studentName = context
         .read<LearnDataService>()
         .getStudentsByClass(assessment.classId)
         .where((s) => s.id == submission.studentId)
         .fold<String>('?', (prev, s) => s.name);
     double score = submission.score ?? 0;
-    final commentController =
-        TextEditingController(text: submission.comment ?? '');
+    final commentController = TextEditingController(
+      text: submission.comment ?? '',
+    );
 
     showDialog(
       context: context,
@@ -170,12 +193,15 @@ class AssessmentDetailScreen extends StatelessWidget {
                     max: assessment.fullScore.toDouble(),
                     divisions: assessment.fullScore,
                     label: score.toInt().toString(),
-                    onChanged: (v) =>
-                        setDialogState(() => score = v),
+                    onChanged: (v) => setDialogState(() => score = v),
                   ),
-                  Text('${score.toInt()} 分',
-                      style: const TextStyle(
-                          fontSize: 24, fontWeight: FontWeight.bold)),
+                  Text(
+                    '${score.toInt()} 分',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: commentController,
@@ -220,8 +246,10 @@ class AssessmentDetailScreen extends StatelessWidget {
         children: [
           SizedBox(
             width: 80,
-            child: Text(label,
-                style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+            child: Text(
+              label,
+              style: TextStyle(color: Colors.grey[600], fontSize: 13),
+            ),
           ),
           Text(value, style: const TextStyle(fontSize: 13)),
         ],

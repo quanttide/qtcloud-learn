@@ -30,14 +30,17 @@ class LoginScreen extends StatelessWidget {
                 children: [
                   const Icon(Icons.school, size: 72, color: Colors.teal),
                   const SizedBox(height: 16),
-                  Text('量潮学习云',
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.bold)),
+                  Text(
+                    '量潮学习云',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   const SizedBox(height: 8),
-                  const Text('AI 原生学员学习中心',
-                      style: TextStyle(color: Colors.grey)),
+                  const Text(
+                    'AI 原生学员学习中心',
+                    style: TextStyle(color: Colors.grey),
+                  ),
                   const SizedBox(height: 48),
                   if (students.isNotEmpty)
                     DropdownButtonFormField<String>(
@@ -47,10 +50,12 @@ class LoginScreen extends StatelessWidget {
                         border: OutlineInputBorder(),
                       ),
                       items: students
-                          .map((s) => DropdownMenuItem(
-                                value: s.id,
-                                child: Text('${s.name}（${s.plan.label}）'),
-                              ))
+                          .map(
+                            (s) => DropdownMenuItem(
+                              value: s.id,
+                              child: Text('${s.name}（${s.plan.label}）'),
+                            ),
+                          )
                           .toList(),
                       onChanged: (_) {},
                     ),
@@ -64,15 +69,18 @@ class LoginScreen extends StatelessWidget {
                           : () {
                               final selectedId = students.first.id;
                               onLogin(
-                                  students.firstWhere((s) => s.id == selectedId));
+                                students.firstWhere((s) => s.id == selectedId),
+                              );
                             },
                       icon: const Icon(Icons.login),
                       label: const Text('飞书登录（本地模拟）'),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text('认证 API 未排期，当前为本地模拟登录',
-                      style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  const Text(
+                    '认证 API 未排期，当前为本地模拟登录',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
                 ],
               ),
             ),

@@ -10,23 +10,19 @@ class AssignmentBoardPage extends StatefulWidget {
   const AssignmentBoardPage({
     super.key,
     required this.api,
-    required this.classIds,
-    this.initialClassId,
+    required this.classId,
   });
 
   final AssignmentApi api;
-  final List<String> classIds;
-  final String? initialClassId;
+
+  /// 当前班级工作空间 ID；由 AdminShell 顶部切换器统一控制。
+  final String classId;
 
   @override
   State<AssignmentBoardPage> createState() => _AssignmentBoardPageState();
 }
 
 class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
-  late String _classId =
-      widget.initialClassId ??
-      (widget.classIds.isNotEmpty ? widget.classIds.first : '');
-
   final _titleCtrl = TextEditingController();
 
   bool _busy = false;
@@ -41,7 +37,25 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
   @override
   void initState() {
     super.initState();
-    if (_classId.isNotEmpty) _loadAssignments();
+    if (widget.classId.isNotEmpty) _loadAssignments();
+  }
+
+  @override
+  void didUpdateWidget(covariant AssignmentBoardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.classId != widget.classId) {
+      _resetClassState();
+      if (widget.classId.isNotEmpty) _loadAssignments();
+    }
+  }
+
+  void _resetClassState() {
+    _summary = null;
+    _summaryTitle = null;
+    _exceptions = const [];
+    _error = null;
+    _assignments = const [];
+    _titleCtrl.clear();
   }
 
   @override
@@ -53,25 +67,13 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
   Future<void> _loadAssignments() async {
     setState(() => _loadingAssignments = true);
     try {
-      final rows = await widget.api.listByClass(_classId);
+      final rows = await widget.api.listByClass(widget.classId);
       if (mounted) setState(() => _assignments = rows);
     } catch (_) {
       // 列表失败不阻断布置；核对按钮只对已加载作业可用。
     } finally {
       if (mounted) setState(() => _loadingAssignments = false);
     }
-  }
-
-  void _switchClass(String? id) {
-    if (id == null || id == _classId) return;
-    setState(() {
-      _classId = id;
-      _summary = null;
-      _summaryTitle = null;
-      _exceptions = const [];
-      _error = null;
-    });
-    _loadAssignments();
   }
 
   Future<void> _createAssignment() async {
@@ -82,7 +84,7 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
     }
     setState(() => _busy = true);
     try {
-      await widget.api.create(classId: _classId, title: title);
+      await widget.api.create(classId: widget.classId, title: title);
       _titleCtrl.clear();
       _snack('已布置：$title');
       await _loadAssignments();
@@ -195,25 +197,6 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
         key: const Key('assignment-board-list'),
         padding: const EdgeInsets.all(16),
         children: [
-          Row(
-            children: [
-              const Text('班级：'),
-              const SizedBox(width: 8),
-              Expanded(
-                child: DropdownButton<String>(
-                  isExpanded: true,
-                  value: widget.classIds.contains(_classId) ? _classId : null,
-                  hint: const Text('选择班级'),
-                  items: [
-                    for (final c in widget.classIds)
-                      DropdownMenuItem(value: c, child: Text(c)),
-                  ],
-                  onChanged: _busy ? null : _switchClass,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
           _buildCreateCard(),
           const SizedBox(height: 16),
           _buildAssignmentList(),

@@ -14,7 +14,11 @@ class DashboardScreen extends StatelessWidget {
   final Student student;
   final VoidCallback onLogout;
 
-  const DashboardScreen({super.key, required this.student, required this.onLogout});
+  const DashboardScreen({
+    super.key,
+    required this.student,
+    required this.onLogout,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -37,11 +41,12 @@ class DashboardScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('你好，${student.name}',
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.bold)),
+                child: Text(
+                  '你好，${student.name}',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
               IconButton(
                 tooltip: '退出登录',
@@ -51,41 +56,52 @@ class DashboardScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text('权益：${student.plan.label} · 学号 ${student.id}',
-              style: TextStyle(color: Colors.grey[600])),
+          Text(
+            '权益：${student.plan.label} · 学号 ${student.id}',
+            style: TextStyle(color: Colors.grey[600]),
+          ),
           const SizedBox(height: 24),
           Row(
             children: [
-              MetricCard(label: '我的课程', value: '${myClasses.length}', trend: '已选'),
+              MetricCard(
+                label: '我的课程',
+                value: '${myClasses.length}',
+                trend: '已选',
+              ),
               const SizedBox(width: 16),
               MetricCard(
-                  label: '进行中班级',
-                  value: '${dataService.activeClasses}',
-                  trend: '平台'),
+                label: '进行中班级',
+                value: '${dataService.activeClasses}',
+                trend: '平台',
+              ),
               const SizedBox(width: 16),
               MetricCard(
-                  label: '待完成考核',
-                  value: '$unsubmittedCount',
-                  trend: unsubmittedCount > 0 ? '⚠' : '✓'),
+                label: '待完成考核',
+                value: '$unsubmittedCount',
+                trend: unsubmittedCount > 0 ? '⚠' : '✓',
+              ),
             ],
           ),
           const SizedBox(height: 16),
           Row(
             children: [
               MetricCard(
-                  label: '平均进度',
-                  value: '${(avgProgress * 100).toInt()}%',
-                  trend: avgProgress > 0 ? '继续加油' : '—'),
+                label: '平均进度',
+                value: '${(avgProgress * 100).toInt()}%',
+                trend: avgProgress > 0 ? '继续加油' : '—',
+              ),
               const SizedBox(width: 16),
               MetricCard(
-                  label: '即将上课',
-                  value: '${dataService.upcomingSessions.length}',
-                  trend: '本周'),
+                label: '即将上课',
+                value: '${dataService.upcomingSessions.length}',
+                trend: '本周',
+              ),
               const SizedBox(width: 16),
               MetricCard(
-                  label: '学员数',
-                  value: '${dataService.totalStudents}',
-                  trend: '平台'),
+                label: '学员数',
+                value: '${dataService.totalStudents}',
+                trend: '平台',
+              ),
             ],
           ),
           const SizedBox(height: 24),
@@ -99,11 +115,14 @@ class DashboardScreen extends StatelessWidget {
                     title: '我的课程',
                     emptyHint: '还未选课，去报名吧',
                     items: myClasses
-                        .map((c) => _SimpleItem(
-                              name: c.name,
-                              subtitle: '${c.refName} · ${c.status.label} · '
-                                  '${(c.progress * 100).toInt()}%',
-                            ))
+                        .map(
+                          (c) => _SimpleItem(
+                            name: c.name,
+                            subtitle:
+                                '${c.refName} · ${c.status.label} · '
+                                '${(c.progress * 100).toInt()}%',
+                          ),
+                        )
                         .toList(),
                     onViewAll: () => Navigator.push(
                       context,
@@ -124,11 +143,13 @@ class DashboardScreen extends StatelessWidget {
                     emptyHint: '暂无课次',
                     items: dataService.upcomingSessions
                         .take(5)
-                        .map((s) => _SimpleItem(
-                              name: s.lessonTitle,
-                              subtitle:
-                                  '${dataService.classNameOf(s.classId) ?? ''} · ${s.location}',
-                            ))
+                        .map(
+                          (s) => _SimpleItem(
+                            name: s.lessonTitle,
+                            subtitle:
+                                '${dataService.classNameOf(s.classId) ?? ''} · ${s.location}',
+                          ),
+                        )
                         .toList(),
                     onViewAll: () => Navigator.push(
                       context,
@@ -152,11 +173,13 @@ class _SimpleItem {
   const _SimpleItem({required this.name, required this.subtitle});
 }
 
-Widget _buildSectionPanel(BuildContext context,
-    {required String title,
-    required String emptyHint,
-    required List<_SimpleItem> items,
-    VoidCallback? onViewAll}) {
+Widget _buildSectionPanel(
+  BuildContext context, {
+  required String title,
+  required String emptyHint,
+  required List<_SimpleItem> items,
+  VoidCallback? onViewAll,
+}) {
   return Card(
     child: Padding(
       padding: const EdgeInsets.all(16),
@@ -166,35 +189,37 @@ Widget _buildSectionPanel(BuildContext context,
           Row(
             children: [
               Expanded(
-                child: Text(title,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.bold)),
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
               if (onViewAll != null)
-                TextButton(
-                  onPressed: onViewAll,
-                  child: const Text('查看全部 →'),
-                ),
+                TextButton(onPressed: onViewAll, child: const Text('查看全部 →')),
             ],
           ),
           const SizedBox(height: 12),
           Expanded(
             child: items.isEmpty
                 ? Center(
-                    child: Text(emptyHint,
-                        style: TextStyle(color: Colors.grey[500])))
+                    child: Text(
+                      emptyHint,
+                      style: TextStyle(color: Colors.grey[500]),
+                    ),
+                  )
                 : ListView.separated(
                     itemCount: items.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (_, i) => ListTile(
                       dense: true,
                       title: Text(items[i].name),
-                      subtitle: Text(items[i].subtitle,
-                          style:
-                              TextStyle(color: Colors.grey[600], fontSize: 12)),
+                      subtitle: Text(
+                        items[i].subtitle,
+                        style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                      ),
                     ),
                   ),
           ),

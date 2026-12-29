@@ -40,9 +40,10 @@ class ClassScreen extends StatelessWidget {
                         ClassStatus.ended => Colors.grey,
                       },
                     ),
-                    title: Text(c.name,
-                        style:
-                            const TextStyle(fontWeight: FontWeight.bold)),
+                    title: Text(
+                      c.name,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -56,9 +57,13 @@ class ClassScreen extends StatelessWidget {
                       children: [
                         StatusChip(status: c.status),
                         const SizedBox(height: 2),
-                        Text('👤 ${c.studentCount}',
-                            style: TextStyle(
-                                color: Colors.grey[600], fontSize: 13)),
+                        Text(
+                          '👤 ${c.studentCount}',
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 13,
+                          ),
+                        ),
                         const SizedBox(height: 2),
                         SizedBox(
                           width: 80,
@@ -72,8 +77,7 @@ class ClassScreen extends StatelessWidget {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                            ClassDetailScreen(classModel: c),
+                        builder: (_) => ClassDetailScreen(classModel: c),
                       ),
                     ),
                   ),
@@ -109,9 +113,13 @@ class ClassDetailScreen extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(classModel.name,
-                            style: const TextStyle(
-                                fontSize: 20, fontWeight: FontWeight.bold)),
+                        child: Text(
+                          classModel.name,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                       StatusChip(status: classModel.status),
                     ],
@@ -119,14 +127,17 @@ class ClassDetailScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   _infoRow('引用', classModel.refName),
                   _infoRow(
-                      '学段', '${classModel.startDate} - ${classModel.endDate}'),
+                    '学段',
+                    '${classModel.startDate} - ${classModel.endDate}',
+                  ),
                   _infoRow('学员数', '${classModel.studentCount}'),
                   const SizedBox(height: 8),
                   LinearProgressIndicator(value: classModel.progress),
                   const SizedBox(height: 4),
-                  Text('进度 ${(classModel.progress * 100).toInt()}%',
-                      style:
-                          TextStyle(color: Colors.grey[600], fontSize: 12)),
+                  Text(
+                    '进度 ${(classModel.progress * 100).toInt()}%',
+                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                  ),
                 ],
               ),
             ),
@@ -139,22 +150,24 @@ class ClassDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('授课教师',
-                      style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold)),
+                  const Text(
+                    '授课教师',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 8),
                   if (teachers.isEmpty)
                     Text('暂无教师', style: TextStyle(color: Colors.grey[500]))
                   else
-                    ...teachers.map((t) => ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(
-                            child: Text(
-                                t.name.isNotEmpty ? t.name[0] : '?'),
-                          ),
-                          title: Text(t.name),
-                          subtitle: Text(t.title ?? t.email),
-                        )),
+                    ...teachers.map(
+                      (t) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          child: Text(t.name.isNotEmpty ? t.name[0] : '?'),
+                        ),
+                        title: Text(t.name),
+                        subtitle: Text(t.title ?? t.email),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -167,22 +180,27 @@ class ClassDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('学员列表 (${students.length})',
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(
+                    '学员列表 (${students.length})',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   if (students.isEmpty)
                     Text('暂无学员', style: TextStyle(color: Colors.grey[500]))
                   else
-                    ...students.map((s) => ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(
-                            child: Text(
-                                s.name.isNotEmpty ? s.name[0] : '?'),
-                          ),
-                          title: Text(s.name),
-                          subtitle: Text(s.email),
-                        )),
+                    ...students.map(
+                      (s) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          child: Text(s.name.isNotEmpty ? s.name[0] : '?'),
+                        ),
+                        title: Text(s.name),
+                        subtitle: Text(s.email),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -219,8 +237,10 @@ class ClassDetailScreen extends StatelessWidget {
         children: [
           SizedBox(
             width: 60,
-            child: Text(label,
-                style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+            child: Text(
+              label,
+              style: TextStyle(color: Colors.grey[600], fontSize: 13),
+            ),
           ),
           Text(value, style: const TextStyle(fontSize: 13)),
         ],

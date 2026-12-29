@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.1.4-beta.2] - 2026-12-29（预发布）
+
+### Changed（班级工作空间）
+
+- 撤销 beta.1 的「班级」一级导航；班级改为顶部 `ClassWorkspaceSwitcher` 驱动的工作上下文，空间内只保留 **概览 / 学员 / 作业**。
+- `AdminShell` 持有唯一 `selectedClassId`，初始化优先当前班委所属班级，否则选择 running/第一个班级；切班后概览、学员学籍、作品与作业统一跟随。
+- 学员页以 `GET /classes/{id}/enrollments` 为权威名单并 join Learner 档案；作品/成果保留为学员模块二级视图并按当前班级过滤。
+- `AssignmentBoardPage` 改为受控 `classId`，移除页内独立班级选择器；切班清空上一班的核对结果、例外与表单状态。
+- 手机端保持汉堡抽屉三项导航，班级切换器放在顶部独立区域；不使用底部导航。
+- 测试：新增桌面/手机班级工作空间用例，覆盖无班级一级导航、顶部切班、学员/作业随班联动；全量 `flutter analyze` 零问题、`flutter test` 29 全过、Web release 构建通过。
+
 ## [0.1.4-beta.1] - 2026-12-29（预发布）
 
 ### Added / Changed（管理壳信息架构与手机响应式）

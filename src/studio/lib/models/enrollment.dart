@@ -27,10 +27,10 @@ class Enrollment {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'classId': classId,
-        'studentId': studentId,
-        'status': status,
-        if (enrolledAt != null) 'enrolledAt': enrolledAt,
-      };
+    'id': id,
+    'classId': classId,
+    'studentId': studentId,
+    'status': status,
+    if (enrolledAt != null) 'enrolledAt': enrolledAt,
+  };
 }

@@ -167,13 +167,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      _wrap(
-        AssignmentBoardPage(
-          api: api,
-          classIds: const ['c1'],
-          initialClassId: 'c1',
-        ),
-      ),
+      _wrap(AssignmentBoardPage(api: api, classId: 'c1')),
     );
     await tester.pumpAndSettle();
 
@@ -210,13 +204,7 @@ void main() {
       baseUrl: 'http://fake',
     );
     await tester.pumpWidget(
-      _wrap(
-        AssignmentBoardPage(
-          api: api,
-          classIds: const ['c1'],
-          initialClassId: 'c1',
-        ),
-      ),
+      _wrap(AssignmentBoardPage(api: api, classId: 'c1')),
     );
     await tester.pumpAndSettle();
 
@@ -246,7 +234,7 @@ void main() {
       baseUrl: 'http://fake',
     );
     await tester.pumpWidget(
-      _wrap(AssignmentBoardPage(api: api, classIds: const ['c1'])),
+      _wrap(AssignmentBoardPage(api: api, classId: 'c1')),
     );
     await tester.pumpAndSettle();
 
@@ -265,7 +253,7 @@ void main() {
       baseUrl: 'http://fake',
     );
     await tester.pumpWidget(
-      _wrap(AssignmentBoardPage(api: api, classIds: const ['c1'])),
+      _wrap(AssignmentBoardPage(api: api, classId: 'c1')),
     );
     await tester.pumpAndSettle();
 
@@ -285,7 +273,7 @@ void main() {
       baseUrl: 'http://fake',
     );
     await tester.pumpWidget(
-      _wrap(AssignmentBoardPage(api: api, classIds: const ['c1'])),
+      _wrap(AssignmentBoardPage(api: api, classId: 'c1')),
     );
     await tester.pumpAndSettle();
 

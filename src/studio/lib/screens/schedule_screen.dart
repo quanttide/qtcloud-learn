@@ -16,7 +16,8 @@ class ScheduleScreen extends StatelessWidget {
       builder: (context, service, _) {
         if (service.loading) {
           return const Scaffold(
-              body: Center(child: CircularProgressIndicator()));
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
         if (service.error != null && service.sessions.isEmpty) {
           return Scaffold(
@@ -27,8 +28,9 @@ class ScheduleScreen extends StatelessWidget {
                   Text('加载失败: ${service.error}'),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                      onPressed: () => service.load(),
-                      child: const Text('重试')),
+                    onPressed: () => service.load(),
+                    child: const Text('重试'),
+                  ),
                 ],
               ),
             ),
@@ -40,18 +42,21 @@ class ScheduleScreen extends StatelessWidget {
             children: [
               if (service.inProgressSessions.isNotEmpty) ...[
                 _sectionHeader(context, '正在上课'),
-                ...service.inProgressSessions
-                    .map((s) => _SessionCard(sessionId: s.id, isHighlighted: true)),
+                ...service.inProgressSessions.map(
+                  (s) => _SessionCard(sessionId: s.id, isHighlighted: true),
+                ),
               ],
               if (service.upcomingSessions.isNotEmpty) ...[
                 _sectionHeader(context, '即将开始'),
-                ...service.upcomingSessions
-                    .map((s) => _SessionCard(sessionId: s.id)),
+                ...service.upcomingSessions.map(
+                  (s) => _SessionCard(sessionId: s.id),
+                ),
               ],
               if (service.completedSessions.isNotEmpty) ...[
                 _sectionHeader(context, '历史课程'),
-                ...service.completedSessions
-                    .map((s) => _SessionCard(sessionId: s.id)),
+                ...service.completedSessions.map(
+                  (s) => _SessionCard(sessionId: s.id),
+                ),
               ],
               if (service.sessions.isEmpty)
                 const Padding(
@@ -68,11 +73,12 @@ class ScheduleScreen extends StatelessWidget {
   Widget _sectionHeader(BuildContext context, String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(title,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold)),
+      child: Text(
+        title,
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      ),
     );
   }
 }
@@ -86,8 +92,7 @@ class _SessionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final service = context.watch<LearnDataService>();
-    final sessions =
-        service.sessions.where((s) => s.id == sessionId).toList();
+    final sessions = service.sessions.where((s) => s.id == sessionId).toList();
     if (sessions.isEmpty) return const SizedBox.shrink();
     final session = sessions.first;
     final className = service.classNameOf(session.classId) ?? '';
@@ -109,10 +114,13 @@ class _SessionCard extends StatelessWidget {
             color: Colors.white,
           ),
         ),
-        title: Text(session.lessonTitle,
-            style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(
+          session.lessonTitle,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         subtitle: Text(
-            '$className · $timeStr · ${session.location}\n授课：$teacherName'),
+          '$className · $timeStr · ${session.location}\n授课：$teacherName',
+        ),
         isThreeLine: true,
         trailing: isInProgress
             ? ElevatedButton(
@@ -120,7 +128,8 @@ class _SessionCard extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => ClassroomScreen(sessionId: session.id)),
+                      builder: (_) => ClassroomScreen(sessionId: session.id),
+                    ),
                   );
                 },
                 child: const Text('进入课堂'),
@@ -130,7 +139,8 @@ class _SessionCard extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-                builder: (_) => ClassroomScreen(sessionId: session.id)),
+              builder: (_) => ClassroomScreen(sessionId: session.id),
+            ),
           );
         },
       ),

@@ -57,7 +57,7 @@ class LearnDataService extends ChangeNotifier {
       _sessions.where((s) => s.status == SessionStatus.completed).toList();
 
   LearnDataService({this.baseUrl, http.Client? client})
-      : client = client ?? http.Client();
+    : client = client ?? http.Client();
 
   void markLoaded() {
     _loaded = true;
@@ -98,12 +98,17 @@ class LearnDataService extends ChangeNotifier {
     _students = await _decodeList('assets/students.json', Student.fromJson);
     _teachers = await _decodeList('assets/teachers.json', Teacher.fromJson);
     _sessions = await _decodeList('assets/sessions.json', Session.fromJson);
-    _enrollments = await _decodeList('assets/enrollments.json', Enrollment.fromJson);
+    _enrollments = await _decodeList(
+      'assets/enrollments.json',
+      Enrollment.fromJson,
+    );
     _progress = await _decodeList('assets/progress.json', Progress.fromJson);
   }
 
   Future<List<T>> _decodeList<T>(
-      String asset, T Function(Map<String, dynamic>) fromJson) async {
+    String asset,
+    T Function(Map<String, dynamic>) fromJson,
+  ) async {
     try {
       final str = await rootBundle.loadString(asset);
       return (json.decode(str) as List<dynamic>)
@@ -200,9 +205,9 @@ class LearnDataService extends ChangeNotifier {
 
   // ---- 选课 / 报名 ----
 
-  bool isEnrolled(String classId, String studentId) =>
-      _enrollments.any(
-          (e) => e.classId == classId && e.studentId == studentId && e.isEnrolled);
+  bool isEnrolled(String classId, String studentId) => _enrollments.any(
+    (e) => e.classId == classId && e.studentId == studentId && e.isEnrolled,
+  );
 
   List<ClassModel> getMyClasses(String studentId) {
     final ids = _enrollments
@@ -227,7 +232,8 @@ class LearnDataService extends ChangeNotifier {
 
   void withdraw(String classId, String studentId) {
     final index = _enrollments.indexWhere(
-        (e) => e.classId == classId && e.studentId == studentId && e.isEnrolled);
+      (e) => e.classId == classId && e.studentId == studentId && e.isEnrolled,
+    );
     if (index == -1) return;
     final e = _enrollments[index];
     _enrollments[index] = Enrollment(
@@ -251,8 +257,12 @@ class LearnDataService extends ChangeNotifier {
     return list.isEmpty ? null : list.first;
   }
 
-  void reportProgress(String classId, String studentId,
-      {double percent = 0.0, bool finished = false}) {
+  void reportProgress(
+    String classId,
+    String studentId, {
+    double percent = 0.0,
+    bool finished = false,
+  }) {
     final existing = getProgress(classId, studentId);
     if (existing != null) {
       _progress = [
@@ -269,8 +279,10 @@ class LearnDataService extends ChangeNotifier {
           else
             p,
       ];
-      _apiPut('/progress/${existing.id}',
-          _progress.firstWhere((p) => p.id == existing.id).toJson());
+      _apiPut(
+        '/progress/${existing.id}',
+        _progress.firstWhere((p) => p.id == existing.id).toJson(),
+      );
     } else {
       final p = Progress(
         id: _nextId(),
@@ -288,14 +300,20 @@ class LearnDataService extends ChangeNotifier {
 
   // ---- 课次 / 考勤 ----
 
-  void markAttendance(String sessionId, String studentId, AttendanceStatus status) {
+  void markAttendance(
+    String sessionId,
+    String studentId,
+    AttendanceStatus status,
+  ) {
     final index = _sessions.indexWhere((s) => s.id == sessionId);
     if (index == -1) return;
     final session = _sessions[index];
     final attendances = [
       for (final a in session.attendances)
-        if (a.studentId == studentId) Attendance(studentId: studentId, status: status)
-        else a,
+        if (a.studentId == studentId)
+          Attendance(studentId: studentId, status: status)
+        else
+          a,
     ];
     if (!attendances.any((a) => a.studentId == studentId)) {
       attendances.add(Attendance(studentId: studentId, status: status));
@@ -308,10 +326,12 @@ class LearnDataService extends ChangeNotifier {
     if (index == -1) return;
     final session = _sessions[index];
     final attendances = session.attendances.isEmpty
-        ? _students.map((s) => Attendance(studentId: s.id, status: status)).toList()
+        ? _students
+              .map((s) => Attendance(studentId: s.id, status: status))
+              .toList()
         : [
             for (final a in session.attendances)
-              Attendance(studentId: a.studentId, status: status)
+              Attendance(studentId: a.studentId, status: status),
           ];
     _updateSession(session, attendances: attendances);
   }
@@ -377,7 +397,9 @@ class _Api {
   _Api(this.baseUrl, this.client);
 
   Future<List<T>> getList<T>(
-      String resource, T Function(Map<String, dynamic>) fromJson) async {
+    String resource,
+    T Function(Map<String, dynamic>) fromJson,
+  ) async {
     final uri = Uri.parse('$baseUrl/api/v1/$resource');
     final resp = await client.get(uri);
     if (resp.statusCode != 200) {

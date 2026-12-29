@@ -47,7 +47,8 @@ class _MembersPageState extends State<MembersPage> {
   }
 
   Future<void> _loadLearners() async {
-    final api = widget.learnersApi ??
+    final api =
+        widget.learnersApi ??
         LearnersApi(auth: widget.api.auth, baseUrl: widget.api.baseUrl);
     setState(() => _loadingLearners = true);
     try {
@@ -90,8 +91,11 @@ class _MembersPageState extends State<MembersPage> {
         roles: _assignableRoles,
         learners: _learners,
         loadingLearners: _loadingLearners,
-        onSubmit: (learnerId, role) =>
-            widget.api.appoint(classId: widget.classId, learnerId: learnerId, role: role),
+        onSubmit: (learnerId, role) => widget.api.appoint(
+          classId: widget.classId,
+          learnerId: learnerId,
+          role: role,
+        ),
       ),
     );
     if (created == true) {
@@ -124,7 +128,10 @@ class _MembersPageState extends State<MembersPage> {
                   Center(child: Text('加载失败：${snap.error}')),
                   const SizedBox(height: 12),
                   Center(
-                    child: OutlinedButton(onPressed: _refresh, child: const Text('重试')),
+                    child: OutlinedButton(
+                      onPressed: _refresh,
+                      child: const Text('重试'),
+                    ),
                   ),
                 ],
               );
@@ -184,7 +191,8 @@ class _AppointSheet extends StatefulWidget {
   final List<String> roles;
   final List<Learner> learners;
   final bool loadingLearners;
-  final Future<ClassMembership> Function(String learnerId, String role) onSubmit;
+  final Future<ClassMembership> Function(String learnerId, String role)
+  onSubmit;
 
   @override
   State<_AppointSheet> createState() => _AppointSheetState();
@@ -240,8 +248,10 @@ class _AppointSheetState extends State<_AppointSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('任命班级角色 · ${widget.classId}',
-              style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            '任命班级角色 · ${widget.classId}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 16),
           if (widget.learners.isNotEmpty)
             DropdownButtonFormField<String>(
@@ -255,8 +265,10 @@ class _AppointSheetState extends State<_AppointSheet> {
                 for (final l in widget.learners)
                   DropdownMenuItem(
                     value: l.id,
-                    child: Text('${l.displayName}（${l.id}）',
-                        overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      '${l.displayName}（${l.id}）',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
               ],
               onChanged: (v) => setState(() {
@@ -294,7 +306,10 @@ class _AppointSheetState extends State<_AppointSheet> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ],
           const SizedBox(height: 16),
           SizedBox(
@@ -303,7 +318,10 @@ class _AppointSheetState extends State<_AppointSheet> {
               onPressed: _submitting ? null : _submit,
               child: _submitting
                   ? const SizedBox(
-                      width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text('任命'),
             ),
           ),

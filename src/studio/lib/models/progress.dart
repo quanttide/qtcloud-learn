@@ -29,11 +29,11 @@ class Progress {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'studentId': studentId,
-        'classId': classId,
-        'percent': percent,
-        'finished': finished,
-        if (updatedAt != null) 'updatedAt': updatedAt,
-      };
+    'id': id,
+    'studentId': studentId,
+    'classId': classId,
+    'percent': percent,
+    'finished': finished,
+    if (updatedAt != null) 'updatedAt': updatedAt,
+  };
 }

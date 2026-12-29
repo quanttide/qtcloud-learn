@@ -36,7 +36,8 @@ class Session {
       durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 0,
       location: json['location'] as String? ?? '',
       status: SessionStatus.fromString(json['status'] as String? ?? 'upcoming'),
-      attendances: (json['attendances'] as List<dynamic>?)
+      attendances:
+          (json['attendances'] as List<dynamic>?)
               ?.map((e) => Attendance.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
@@ -44,16 +45,16 @@ class Session {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'classId': classId,
-        'lessonTitle': lessonTitle,
-        'teacherId': teacherId,
-        'startTime': startTime.toIso8601String(),
-        'durationMinutes': durationMinutes,
-        'location': location,
-        'status': status.name,
-        'attendances': attendances.map((a) => a.toJson()).toList(),
-      };
+    'id': id,
+    'classId': classId,
+    'lessonTitle': lessonTitle,
+    'teacherId': teacherId,
+    'startTime': startTime.toIso8601String(),
+    'durationMinutes': durationMinutes,
+    'location': location,
+    'status': status.name,
+    'attendances': attendances.map((a) => a.toJson()).toList(),
+  };
 }
 
 /// 考勤记录（`qtclass` AttendanceStatus）。
@@ -66,12 +67,14 @@ class Attendance {
   factory Attendance.fromJson(Map<String, dynamic> json) {
     return Attendance(
       studentId: json['studentId'] as String,
-      status: AttendanceStatus.fromString(json['status'] as String? ?? 'unknown'),
+      status: AttendanceStatus.fromString(
+        json['status'] as String? ?? 'unknown',
+      ),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'studentId': studentId,
-        'status': status.name,
-      };
+    'studentId': studentId,
+    'status': status.name,
+  };
 }

@@ -45,11 +45,13 @@ class ClassModel {
       endDate: json['endDate'] as String? ?? '',
       studentCount: (json['studentCount'] as num?)?.toInt() ?? 0,
       progress: (json['progress'] as num?)?.toDouble() ?? 0.0,
-      teacherIds: (json['teacherIds'] as List<dynamic>?)
+      teacherIds:
+          (json['teacherIds'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           [],
-      studentIds: (json['studentIds'] as List<dynamic>?)
+      studentIds:
+          (json['studentIds'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           [],
@@ -57,17 +59,17 @@ class ClassModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'refName': refName,
-        'refType': refType,
-        'refId': refId,
-        'status': status.name,
-        'startDate': startDate,
-        'endDate': endDate,
-        'studentCount': studentCount,
-        'progress': progress,
-        'teacherIds': teacherIds,
-        'studentIds': studentIds,
-      };
+    'id': id,
+    'name': name,
+    'refName': refName,
+    'refType': refType,
+    'refId': refId,
+    'status': status.name,
+    'startDate': startDate,
+    'endDate': endDate,
+    'studentCount': studentCount,
+    'progress': progress,
+    'teacherIds': teacherIds,
+    'studentIds': studentIds,
+  };
 }

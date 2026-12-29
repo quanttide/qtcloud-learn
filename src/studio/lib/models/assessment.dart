@@ -33,12 +33,12 @@ class Assessment {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'classId': classId,
-        'type': type.name,
-        'title': title,
-        'fullScore': fullScore,
-        'passScore': passScore,
-        'deadline': deadline,
-      };
+    'id': id,
+    'classId': classId,
+    'type': type.name,
+    'title': title,
+    'fullScore': fullScore,
+    'passScore': passScore,
+    'deadline': deadline,
+  };
 }

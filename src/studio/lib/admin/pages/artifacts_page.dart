@@ -9,9 +9,12 @@ import '../../models/artifact.dart';
 const String _all = '全部';
 
 class ArtifactsPage extends StatefulWidget {
-  const ArtifactsPage({super.key, required this.api});
+  const ArtifactsPage({super.key, required this.api, this.classId});
 
   final AdminApi api;
+
+  /// 班级工作空间传入后，作品列表固定按该班过滤。
+  final String? classId;
 
   @override
   State<ArtifactsPage> createState() => _ArtifactsPageState();
@@ -26,12 +29,24 @@ class _ArtifactsPageState extends State<ArtifactsPage> {
   @override
   void initState() {
     super.initState();
+    _classFilter = widget.classId ?? _all;
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ArtifactsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.classId != widget.classId) {
+      _classFilter = widget.classId ?? _all;
+      _load();
+    }
   }
 
   Future<void> _load() async {
     try {
-      final artifacts = await widget.api.fetchArtifacts();
+      final artifacts = await widget.api.fetchArtifacts(
+        classId: widget.classId,
+      );
       if (mounted) {
         setState(() {
           _artifacts = artifacts;

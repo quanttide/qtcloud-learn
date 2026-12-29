@@ -49,11 +49,15 @@ class CommitteeBoardPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('你好，${auth.username ?? '班委'}',
-              style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            '你好，${auth.username ?? '班委'}',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 4),
-          Text('你在 ${classes.length} 个班级担任角色',
-              style: Theme.of(context).textTheme.bodyMedium),
+          Text(
+            '你在 ${classes.length} 个班级担任角色',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
           const SizedBox(height: 16),
           for (final entry in classes.entries) ...[
             _ClassRoleCard(
@@ -61,10 +65,8 @@ class CommitteeBoardPage extends StatelessWidget {
               memberships: entry.value,
               onManage: () => Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => MembersPage(
-                    classId: entry.key,
-                    api: membershipApi,
-                  ),
+                  builder: (_) =>
+                      MembersPage(classId: entry.key, api: membershipApi),
                 ),
               ),
             ),
@@ -77,10 +79,13 @@ class CommitteeBoardPage extends StatelessWidget {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => AssignmentBoardPage(
-                      classIds: classes.keys.toList(),
-                      initialClassId: entry.key,
-                      api: assignmentApi ??
-                          AssignmentApi(auth: auth, baseUrl: membershipApi.baseUrl),
+                      classId: entry.key,
+                      api:
+                          assignmentApi ??
+                          AssignmentApi(
+                            auth: auth,
+                            baseUrl: membershipApi.baseUrl,
+                          ),
                     ),
                   ),
                 ),
@@ -122,8 +127,10 @@ class _ClassRoleCard extends StatelessWidget {
                 const Icon(Icons.class_outlined),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(classId,
-                      style: Theme.of(context).textTheme.titleMedium),
+                  child: Text(
+                    classId,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
                 TextButton.icon(
                   onPressed: onManage,
@@ -168,7 +175,10 @@ class _UpcomingTile extends StatelessWidget {
       leading: Icon(entry.icon, color: Theme.of(context).colorScheme.outline),
       title: Text(entry.title),
       subtitle: Text(entry.subtitle),
-      trailing: const Chip(label: Text('待接入'), visualDensity: VisualDensity.compact),
+      trailing: const Chip(
+        label: Text('待接入'),
+        visualDensity: VisualDensity.compact,
+      ),
     );
   }
 }

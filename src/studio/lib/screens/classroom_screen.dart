@@ -15,8 +15,9 @@ class ClassroomScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<LearnDataService>(
       builder: (context, service, _) {
-        final sessions =
-            service.sessions.where((s) => s.id == sessionId).toList();
+        final sessions = service.sessions
+            .where((s) => s.id == sessionId)
+            .toList();
         if (sessions.isEmpty) {
           return const Scaffold(body: Center(child: Text('课次不存在')));
         }
@@ -29,10 +30,8 @@ class ClassroomScreen extends StatelessWidget {
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(session.lessonTitle,
-                    style: const TextStyle(fontSize: 16)),
-                Text(className,
-                    style: const TextStyle(fontSize: 12)),
+                Text(session.lessonTitle, style: const TextStyle(fontSize: 16)),
+                Text(className, style: const TextStyle(fontSize: 12)),
               ],
             ),
           ),
@@ -100,11 +99,15 @@ class _ContentArea extends StatelessWidget {
           children: [
             Icon(Icons.slideshow, size: 64, color: Colors.grey.shade400),
             const SizedBox(height: 16),
-            Text('课件展示区',
-                style: TextStyle(fontSize: 18, color: Colors.grey.shade600)),
+            Text(
+              '课件展示区',
+              style: TextStyle(fontSize: 18, color: Colors.grey.shade600),
+            ),
             const SizedBox(height: 8),
-            Text(session.lessonTitle,
-                style: TextStyle(color: Colors.grey.shade500)),
+            Text(
+              session.lessonTitle,
+              style: TextStyle(color: Colors.grey.shade500),
+            ),
           ],
         ),
       ),
@@ -137,26 +140,32 @@ class _StudentSidebar extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: Colors.grey.shade100,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(7),
+              ),
             ),
             child: Row(
               children: [
                 const Icon(Icons.people, size: 16),
                 const SizedBox(width: 4),
-                Text('学员 (${rows.length})',
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(
+                  '学员 (${rows.length})',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
               ],
             ),
           ),
           Expanded(
             child: ListView(
               children: rows
-                  .map((r) => _StudentTile(
-                        sessionId: sessionId,
-                        studentId: r.$1,
-                        name: r.$2,
-                        status: r.$3,
-                      ))
+                  .map(
+                    (r) => _StudentTile(
+                      sessionId: sessionId,
+                      studentId: r.$1,
+                      name: r.$2,
+                      status: r.$3,
+                    ),
+                  )
                   .toList(),
             ),
           ),
@@ -166,7 +175,9 @@ class _StudentSidebar extends StatelessWidget {
   }
 
   List<(String, String, AttendanceStatus)> _attendances(
-      LearnDataService service, dynamic session) {
+    LearnDataService service,
+    dynamic session,
+  ) {
     if (session.attendances.isNotEmpty) {
       return session.attendances.map((a) {
         final name = service.students
@@ -204,10 +215,18 @@ class _StudentTile extends StatelessWidget {
     switch (status) {
       case AttendanceStatus.present:
         bgColor = Colors.green.shade50;
-        trailing = const Icon(Icons.check_circle, color: Colors.green, size: 18);
+        trailing = const Icon(
+          Icons.check_circle,
+          color: Colors.green,
+          size: 18,
+        );
       case AttendanceStatus.late:
         bgColor = Colors.orange.shade50;
-        trailing = const Icon(Icons.access_time, color: Colors.orange, size: 18);
+        trailing = const Icon(
+          Icons.access_time,
+          color: Colors.orange,
+          size: 18,
+        );
       case AttendanceStatus.absent:
         bgColor = Colors.red.shade50;
         trailing = const Icon(Icons.cancel, color: Colors.red, size: 18);
@@ -225,8 +244,10 @@ class _StudentTile extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 14,
-              child: Text(name.isNotEmpty ? name[0] : '?',
-                  style: const TextStyle(fontSize: 12)),
+              child: Text(
+                name.isNotEmpty ? name[0] : '?',
+                style: const TextStyle(fontSize: 12),
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(child: Text(name, style: const TextStyle(fontSize: 13))),
@@ -246,9 +267,13 @@ class _StudentTile extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text('标记 $name 的出勤',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 16)),
+              child: Text(
+                '标记 $name 的出勤',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
             ),
             for (final s in AttendanceStatus.values)
               if (s != AttendanceStatus.unknown)
@@ -256,8 +281,7 @@ class _StudentTile extends StatelessWidget {
                   leading: Icon(_icon(s), color: _color(s)),
                   title: Text(s.label),
                   onTap: () {
-                    service.markAttendance(
-                        sessionId, studentId, s);
+                    service.markAttendance(sessionId, studentId, s);
                     Navigator.pop(ctx);
                   },
                 ),
@@ -268,18 +292,18 @@ class _StudentTile extends StatelessWidget {
   }
 
   IconData _icon(AttendanceStatus s) => switch (s) {
-        AttendanceStatus.present => Icons.check_circle,
-        AttendanceStatus.late => Icons.access_time,
-        AttendanceStatus.absent => Icons.cancel,
-        AttendanceStatus.unknown => Icons.help,
-      };
+    AttendanceStatus.present => Icons.check_circle,
+    AttendanceStatus.late => Icons.access_time,
+    AttendanceStatus.absent => Icons.cancel,
+    AttendanceStatus.unknown => Icons.help,
+  };
 
   Color _color(AttendanceStatus s) => switch (s) {
-        AttendanceStatus.present => Colors.green,
-        AttendanceStatus.late => Colors.orange,
-        AttendanceStatus.absent => Colors.red,
-        AttendanceStatus.unknown => Colors.grey,
-      };
+    AttendanceStatus.present => Colors.green,
+    AttendanceStatus.late => Colors.orange,
+    AttendanceStatus.absent => Colors.red,
+    AttendanceStatus.unknown => Colors.grey,
+  };
 }
 
 class _Toolbar extends StatelessWidget {
@@ -297,9 +321,10 @@ class _Toolbar extends StatelessWidget {
           children: [
             const Padding(
               padding: EdgeInsets.all(16),
-              child: Text('出勤标记',
-                  style:
-                      TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              child: Text(
+                '出勤标记',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.check_circle, color: Colors.green),
@@ -328,8 +353,10 @@ class _Toolbar extends StatelessWidget {
             const Divider(),
             const Padding(
               padding: EdgeInsets.all(16),
-              child: Text('点击学员可单独标记',
-                  style: TextStyle(color: Colors.grey, fontSize: 12)),
+              child: Text(
+                '点击学员可单独标记',
+                style: TextStyle(color: Colors.grey, fontSize: 12),
+              ),
             ),
           ],
         ),
@@ -356,17 +383,17 @@ class _Toolbar extends StatelessWidget {
           _ToolbarButton(
             icon: Icons.question_answer,
             label: '提问',
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('提问功能开发中')),
-            ),
+            onTap: () => ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('提问功能开发中'))),
           ),
           const SizedBox(width: 16),
           _ToolbarButton(
             icon: Icons.poll,
             label: '投票',
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('投票功能开发中')),
-            ),
+            onTap: () => ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('投票功能开发中'))),
           ),
           const Spacer(),
           ElevatedButton.icon(
@@ -377,18 +404,22 @@ class _Toolbar extends StatelessWidget {
                 content: const Text('确认结束本节课吗？'),
                 actions: [
                   TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('取消')),
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('取消'),
+                  ),
                   ElevatedButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('下课')),
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('下课'),
+                  ),
                 ],
               ),
             ),
             icon: const Icon(Icons.stop),
             label: const Text('下课'),
             style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red, foregroundColor: Colors.white),
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
           ),
         ],
       ),
@@ -401,8 +432,11 @@ class _ToolbarButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  const _ToolbarButton(
-      {required this.icon, required this.label, required this.onTap});
+  const _ToolbarButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -436,8 +470,7 @@ class _ReviewView extends StatelessWidget {
     final teacherName = service.teacherById(session.teacherId)?.name ?? '';
     final rows = _attendanceRows(service, session);
 
-    int count(AttendanceStatus s) =>
-        rows.where((r) => r.$2 == s).length;
+    int count(AttendanceStatus s) => rows.where((r) => r.$2 == s).length;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -448,14 +481,19 @@ class _ReviewView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(session.lessonTitle,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(
+                  session.lessonTitle,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Text(service.classNameOf(session.classId) ?? ''),
                 Text('授课教师: $teacherName'),
                 Text(
-                    '${session.startTime.year}-${session.startTime.month.toString().padLeft(2, '0')}-${session.startTime.day.toString().padLeft(2, '0')} · ${session.location}'),
+                  '${session.startTime.year}-${session.startTime.month.toString().padLeft(2, '0')}-${session.startTime.day.toString().padLeft(2, '0')} · ${session.location}',
+                ),
               ],
             ),
           ),
@@ -467,30 +505,39 @@ class _ReviewView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('出勤统计',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Text(
+                  '出勤统计',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _StatItem(label: '应到', count: rows.length, color: Colors.grey),
                     _StatItem(
-                        label: '正常',
-                        count: count(AttendanceStatus.present),
-                        color: Colors.green),
+                      label: '应到',
+                      count: rows.length,
+                      color: Colors.grey,
+                    ),
                     _StatItem(
-                        label: '迟到',
-                        count: count(AttendanceStatus.late),
-                        color: Colors.orange),
+                      label: '正常',
+                      count: count(AttendanceStatus.present),
+                      color: Colors.green,
+                    ),
                     _StatItem(
-                        label: '缺勤',
-                        count: count(AttendanceStatus.absent),
-                        color: Colors.red),
+                      label: '迟到',
+                      count: count(AttendanceStatus.late),
+                      color: Colors.orange,
+                    ),
                     _StatItem(
-                        label: '未记',
-                        count: count(AttendanceStatus.unknown),
-                        color: Colors.grey.shade400),
+                      label: '缺勤',
+                      count: count(AttendanceStatus.absent),
+                      color: Colors.red,
+                    ),
+                    _StatItem(
+                      label: '未记',
+                      count: count(AttendanceStatus.unknown),
+                      color: Colors.grey.shade400,
+                    ),
                   ],
                 ),
               ],
@@ -504,19 +551,26 @@ class _ReviewView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('学员列表',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Text(
+                  '学员列表',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
                 const SizedBox(height: 8),
-                ...rows.map((r) => ListTile(
-                      dense: true,
-                      leading: CircleAvatar(
-                          child: Text(r.$1.isNotEmpty ? r.$1[0] : '?')),
-                      title: Text(r.$1),
-                      trailing: Chip(
-                          label: Text(r.$2.label,
-                              style: const TextStyle(fontSize: 12))),
-                    )),
+                ...rows.map(
+                  (r) => ListTile(
+                    dense: true,
+                    leading: CircleAvatar(
+                      child: Text(r.$1.isNotEmpty ? r.$1[0] : '?'),
+                    ),
+                    title: Text(r.$1),
+                    trailing: Chip(
+                      label: Text(
+                        r.$2.label,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -526,12 +580,14 @@ class _ReviewView extends StatelessWidget {
   }
 
   List<(String, AttendanceStatus)> _attendanceRows(
-      LearnDataService service, dynamic session) {
+    LearnDataService service,
+    dynamic session,
+  ) {
     return session.attendances.isEmpty
         ? service
-            .getStudentsByClass(session.classId)
-            .map((s) => (s.name, AttendanceStatus.unknown))
-            .toList()
+              .getStudentsByClass(session.classId)
+              .map((s) => (s.name, AttendanceStatus.unknown))
+              .toList()
         : session.attendances.map((a) {
             final name = service.students
                 .where((s) => s.id == a.studentId)
@@ -546,16 +602,24 @@ class _StatItem extends StatelessWidget {
   final int count;
   final Color color;
 
-  const _StatItem(
-      {required this.label, required this.count, required this.color});
+  const _StatItem({
+    required this.label,
+    required this.count,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text('$count',
-            style: TextStyle(
-                fontSize: 24, fontWeight: FontWeight.bold, color: color)),
+        Text(
+          '$count',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
         Text(label, style: const TextStyle(fontSize: 13)),
       ],
     );

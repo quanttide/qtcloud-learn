@@ -18,25 +18,26 @@ class QtcloudLearnApp extends StatelessWidget {
   final LearnDataService? dataService;
   final AssessmentService? assessmentService;
 
-  const QtcloudLearnApp({
-    super.key,
-    this.dataService,
-    this.assessmentService,
-  });
+  const QtcloudLearnApp({super.key, this.dataService, this.assessmentService});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         dataService != null
-            ? ChangeNotifierProvider<LearnDataService>.value(value: dataService!)
+            ? ChangeNotifierProvider<LearnDataService>.value(
+                value: dataService!,
+              )
             : ChangeNotifierProvider<LearnDataService>(
-                create: (_) => LearnDataService()..load()),
+                create: (_) => LearnDataService()..load(),
+              ),
         assessmentService != null
             ? ChangeNotifierProvider<AssessmentService>.value(
-                value: assessmentService!)
+                value: assessmentService!,
+              )
             : ChangeNotifierProvider<AssessmentService>(
-                create: (_) => AssessmentService()..load()),
+                create: (_) => AssessmentService()..load(),
+              ),
       ],
       child: MaterialApp(
         title: '量潮学习云',
@@ -65,9 +66,7 @@ class _RootShellState extends State<RootShell> {
   Widget build(BuildContext context) {
     final student = _student;
     if (student == null) {
-      return LoginScreen(
-        onLogin: (s) => setState(() => _student = s),
-      );
+      return LoginScreen(onLogin: (s) => setState(() => _student = s));
     }
     return HomeShell(
       student: student,
@@ -80,11 +79,7 @@ class HomeShell extends StatefulWidget {
   final Student student;
   final VoidCallback onLogout;
 
-  const HomeShell({
-    super.key,
-    required this.student,
-    required this.onLogout,
-  });
+  const HomeShell({super.key, required this.student, required this.onLogout});
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -110,21 +105,25 @@ class _HomeShellState extends State<HomeShell> {
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
-              label: '仪表盘'),
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard),
+            label: '仪表盘',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.book_outlined),
-              selectedIcon: Icon(Icons.book),
-              label: '我的课程'),
+            icon: Icon(Icons.book_outlined),
+            selectedIcon: Icon(Icons.book),
+            label: '我的课程',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.calendar_month_outlined),
-              selectedIcon: Icon(Icons.calendar_month),
-              label: '课表'),
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month),
+            label: '课表',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.groups_outlined),
-              selectedIcon: Icon(Icons.groups),
-              label: '班级'),
+            icon: Icon(Icons.groups_outlined),
+            selectedIcon: Icon(Icons.groups),
+            label: '班级',
+          ),
         ],
       ),
     );

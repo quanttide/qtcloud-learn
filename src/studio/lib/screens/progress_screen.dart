@@ -37,7 +37,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
   @override
   Widget build(BuildContext context) {
     final service = context.watch<LearnDataService>();
-    final progress = service.getProgress(widget.classModel.id, widget.student.id);
+    final progress = service.getProgress(
+      widget.classModel.id,
+      widget.student.id,
+    );
     final percent = progress?.percent ?? _percent;
     final finished = progress?.finished ?? _finished;
 
@@ -52,28 +55,35 @@ class _ProgressScreenState extends State<ProgressScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.classModel.refName,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold)),
+                  Text(
+                    widget.classModel.refName,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Text('${widget.classModel.startDate} - ${widget.classModel.endDate}',
-                      style: TextStyle(color: Colors.grey[600])),
+                  Text(
+                    '${widget.classModel.startDate} - ${widget.classModel.endDate}',
+                    style: TextStyle(color: Colors.grey[600]),
+                  ),
                   const SizedBox(height: 16),
                   LinearProgressIndicator(value: percent, minHeight: 8),
                   const SizedBox(height: 8),
-                  Text('${(percent * 100).toInt()}%',
-                      style: const TextStyle(
-                          fontSize: 32, fontWeight: FontWeight.bold)),
+                  Text(
+                    '${(percent * 100).toInt()}%',
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   if (finished)
-                    Text('🎉 已完成',
-                        style: TextStyle(color: Colors.green[700])),
+                    Text('🎉 已完成', style: TextStyle(color: Colors.green[700])),
                   if (progress?.updatedAt != null)
-                    Text('最近更新：${progress!.updatedAt!.substring(0, 10)}',
-                        style:
-                            TextStyle(color: Colors.grey[500], fontSize: 12)),
+                    Text(
+                      '最近更新：${progress!.updatedAt!.substring(0, 10)}',
+                      style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                    ),
                 ],
               ),
             ),
@@ -85,12 +95,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('上报学习进度',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  const Text(
+                    '上报学习进度',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 8),
-                  Text('原 `qtclass` history_service 的学习记录已迁移为服务端进度数据。',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                  Text(
+                    '原 `qtclass` history_service 的学习记录已迁移为服务端进度数据。',
+                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                  ),
                   const SizedBox(height: 16),
                   Slider(
                     value: _percent,
@@ -103,14 +116,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text('${(_percent * 100).toInt()}%',
-                            style: const TextStyle(fontSize: 20)),
+                        child: Text(
+                          '${(_percent * 100).toInt()}%',
+                          style: const TextStyle(fontSize: 20),
+                        ),
                       ),
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('已完成'),
                         value: _finished,
-                        onChanged: (v) => setState(() => _finished = v ?? false),
+                        onChanged: (v) =>
+                            setState(() => _finished = v ?? false),
                         controlAffinity: ListTileControlAffinity.leading,
                       ),
                     ],
@@ -126,9 +142,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           percent: _percent,
                           finished: _finished,
                         );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('进度已上报')),
-                        );
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(const SnackBar(content: Text('进度已上报')));
                       },
                       icon: const Icon(Icons.upload),
                       label: const Text('上报进度'),

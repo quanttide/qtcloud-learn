@@ -17,7 +17,7 @@
 | `v0.1.4-alpha.2`（已完成） | 学籍对账：班委核对台改为原生学籍名单对账，移除粘贴框/解析入口 | widget/端到端测试；无粘贴入口；线上回读 |
 | `v0.1.4-alpha.3`（已完成） | 例外处理：例外列表与逐条处理（留操作者/时间） | 交互测试覆盖处理动作与权限；线上回读 |
 | `v0.1.4-beta.1`（已发布） | 端到端验收、指南收口、旧 AdminShell 信息架构与手机适配（beta.1 中间方案：概览／学员／班级／作业） | 30 个测试、analyze、Web build 全绿；run `52531609674` success；线上 `version.json=0.1.4-beta.1` |
-| `v0.1.4-beta.2`（当前批） | 班级工作空间：顶部班级切换器 + 班内概览/学员/作业，撤销班级一级导航 | 顶部切班联动、学员/作业随班切换；桌面与 390×844 测试；analyze/test/build；线上回读 |
+| `v0.1.4-beta.2`（已完成，发布中） | 班级工作空间：顶部班级切换器 + 班内概览/学员/作业，撤销班级一级导航 | 29 测试、analyze、Web build 全绿；待发布回读 |
 | `v0.1.4-rc.1` | 只修阻塞、冻结回归 | 用户发令后发布 |
 | `v0.1.4` | 正式 | 用户发令后切版本/tag/部署/三层指针 |
 
@@ -103,23 +103,23 @@
 
 **发布记录（2026-12-29）**：commit `2f76586`，tag `studio/v0.1.4-beta.1`，Deploy Studio run `52531609674` success；线上 `version.json=0.1.4-beta.1`、index 200，`/me/memberships` 匿名 401。
 
-## v0.1.4-beta.2（当前批）班级工作空间（顶部切班，撤销班级一级导航）
+## v0.1.4-beta.2（已完成，发布记录待回填）班级工作空间（顶部切班，撤销班级一级导航）
 
 ### 做：信息架构与状态
 
-- [ ] `AdminShell` 从「概览 / 学员 / 班级 / 作业」改为 **概览 / 学员 / 作业** 三个空间内入口；删除/停用 `NavigationRail` 与手机 `Drawer` 中的「班级」项；`ClassesPage` 不再作为一级页面，其 `GET /classes` 数据保留给顶部切换器。位置：`lib/admin/admin_shell.dart`、`lib/admin/pages/classes_page.dart`。
-- [ ] 新增 `ClassWorkspaceSwitcher`（建议 `lib/admin/widgets/class_workspace_switcher.dart`）：桌面端放 AppBar 标题右侧或其下方工具条；手机端放 AppBar 下方全宽紧凑选择器，避免与汉堡按钮/标题挤在同一行。选择器显示当前班级名称与状态，支持搜索/下拉切换；加载中、空列表、失败重试三态完整。
-- [ ] `AdminShell` 持有唯一 `selectedClassId`，初始化优先级为：显式初始班级 → `/me/memberships` 第一个在任班级 → `/classes` 第一个 running 班级 → 第一个班级；切换后所有空间内页面共享该状态，不允许各页分别选班。
-- [ ] 学员页改为当前班级工作空间的学员视图：用 `GET /classes/{id}/enrollments` 作为班内学籍名单，join `GET /learners` 补姓名/备注；保留「学员 / 作品·成果」二级切换，作品列表随当前班级过滤。位置：`lib/admin/pages/learners_page.dart`、`lib/admin/admin_api.dart`。
-- [ ] 作业页受控接收当前 `classId`：移除或隐藏页面内独立班级选择器，保留作业列表、布置、核对与例外处理；切换顶部班级时清空上一班的 summary/exceptions/筛选并重新加载。位置：`lib/admin/pages/assignment_board_page.dart`。
-- [ ] 概览页默认呈现当前班级工作空间摘要（学员数、作业数、待处理例外等可获得指标）；不再把全局班级列表作为一级内容。若全局聚合暂不可靠，本批只展示当前班，不编造跨班统计。
+- [x] `AdminShell` 从「概览 / 学员 / 班级 / 作业」改为 **概览 / 学员 / 作业** 三个空间内入口；删除/停用 `NavigationRail` 与手机 `Drawer` 中的「班级」项；`ClassesPage` 不再作为一级页面，其 `GET /classes` 数据保留给顶部切换器。位置：`lib/admin/admin_shell.dart`、`lib/admin/pages/classes_page.dart`。
+- [x] 新增 `ClassWorkspaceSwitcher`（建议 `lib/admin/widgets/class_workspace_switcher.dart`）：桌面端放 AppBar 标题右侧或其下方工具条；手机端放 AppBar 下方全宽紧凑选择器，避免与汉堡按钮/标题挤在同一行。选择器显示当前班级名称与状态，支持搜索/下拉切换；加载中、空列表、失败重试三态完整。
+- [x] `AdminShell` 持有唯一 `selectedClassId`，初始化优先级为：显式初始班级 → `/me/memberships` 第一个在任班级 → `/classes` 第一个 running 班级 → 第一个班级；切换后所有空间内页面共享该状态，不允许各页分别选班。
+- [x] 学员页改为当前班级工作空间的学员视图：用 `GET /classes/{id}/enrollments` 作为班内学籍名单，join `GET /learners` 补姓名/备注；保留「学员 / 作品·成果」二级切换，作品列表随当前班级过滤。位置：`lib/admin/pages/learners_page.dart`、`lib/admin/admin_api.dart`。
+- [x] 作业页受控接收当前 `classId`：移除或隐藏页面内独立班级选择器，保留作业列表、布置、核对与例外处理；切换顶部班级时清空上一班的 summary/exceptions/筛选并重新加载。位置：`lib/admin/pages/assignment_board_page.dart`。
+- [x] 概览页默认呈现当前班级工作空间摘要（学员数、作业数、待处理例外等可获得指标）；不再把全局班级列表作为一级内容。若全局聚合暂不可靠，本批只展示当前班，不编造跨班统计。
 
 ### 做：响应式适配与测试
 
-- [ ] 桌面宽屏：固定侧栏只显示三个一级入口，顶部切换器始终可见且当前班名称不被挤压；中屏 rail 可收为图标，切换器占剩余宽度。
-- [ ] 手机 390×844：AppBar 保留汉堡与标题；班级切换器放在 AppBar 下方独立一行；汉堡 Drawer 只有概览/学员/作业，不出现「班级」，也不出现 `BottomNavigationBar`；学员表/作业筛选区可横向滚动或卡片化。
-- [ ] 测试：桌面与手机均断言无「班级」一级导航；切换器选择班级后，学员页请求/展示该班学籍，作业页请求该班作业；手机抽屉三项顺序为概览/学员/作业；切班后旧班核对结果被清空；无班级/无权限/加载失败有可读状态。
-- [ ] 指南与应用内帮助更新为「先在顶部选择班级工作空间，再看学员/作业」；执行 `flutter analyze`、`flutter test`、`flutter build web --release --target=lib/main_admin.dart`。
+- [x] 桌面宽屏：固定侧栏只显示三个一级入口，顶部切换器始终可见且当前班名称不被挤压；中屏 rail 可收为图标，切换器占剩余宽度。
+- [x] 手机 390×844：AppBar 保留汉堡与标题；班级切换器放在 AppBar 下方独立一行；汉堡 Drawer 只有概览/学员/作业，不出现「班级」，也不出现 `BottomNavigationBar`；学员表/作业筛选区可横向滚动或卡片化。
+- [x] 测试：桌面与手机均断言无「班级」一级导航；切换器选择班级后，学员页请求/展示该班学籍，作业页请求该班作业；手机抽屉三项顺序为概览/学员/作业；切班后旧班核对结果被清空；无班级/无权限/加载失败有可读状态。
+- [x] 指南与应用内帮助更新为「先在顶部选择班级工作空间，再看学员/作业」；执行 `flutter analyze`、`flutter test`、`flutter build web --release --target=lib/main_admin.dart`。
 - [ ] 发布 `studio/v0.1.4-beta.2` 并线上回读 `version.json`、浏览器启动、顶部切换器与受保护端点 401。
 
 ### 不做

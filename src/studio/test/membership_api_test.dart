@@ -10,8 +10,13 @@ void main() {
     final api = MembershipApi(
       auth: AuthStore()..token = 't',
       baseUrl: 'http://fake',
-      client: MockClient((req) async => http.Response('null', 200,
-          headers: {'content-type': 'application/json'})),
+      client: MockClient(
+        (req) async => http.Response(
+          'null',
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
     );
     final rows = await api.fetchMyMemberships();
     expect(rows, isEmpty);
@@ -21,8 +26,13 @@ void main() {
     final api = MembershipApi(
       auth: AuthStore()..token = 't',
       baseUrl: 'http://fake',
-      client: MockClient((req) async => http.Response('{"error":{}}', 200,
-          headers: {'content-type': 'application/json'})),
+      client: MockClient(
+        (req) async => http.Response(
+          '{"error":{}}',
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
     );
     expect(await api.fetchClassMemberships('c1'), isEmpty);
   });

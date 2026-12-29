@@ -27,10 +27,10 @@ class Student {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        if (avatar != null) 'avatar': avatar,
-        'plan': plan.name,
-      };
+    'id': id,
+    'name': name,
+    'email': email,
+    if (avatar != null) 'avatar': avatar,
+    'plan': plan.name,
+  };
 }

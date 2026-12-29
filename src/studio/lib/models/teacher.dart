@@ -22,9 +22,9 @@ class Teacher {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        if (title != null) 'title': title,
-      };
+    'id': id,
+    'name': name,
+    'email': email,
+    if (title != null) 'title': title,
+  };
 }

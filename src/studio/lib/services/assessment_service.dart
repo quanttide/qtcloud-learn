@@ -34,7 +34,7 @@ class AssessmentService extends ChangeNotifier {
   bool get isApiMode => baseUrl != null;
 
   AssessmentService({this.baseUrl, http.Client? client})
-      : client = client ?? http.Client();
+    : client = client ?? http.Client();
 
   void markLoaded() {
     _loaded = true;
@@ -218,7 +218,9 @@ class _Api {
   _Api(this.baseUrl, this.client);
 
   Future<List<T>> getList<T>(
-      String resource, T Function(Map<String, dynamic>) fromJson) async {
+    String resource,
+    T Function(Map<String, dynamic>) fromJson,
+  ) async {
     final uri = Uri.parse('$baseUrl/api/v1/$resource');
     final resp = await client.get(uri);
     if (resp.statusCode != 200) {
