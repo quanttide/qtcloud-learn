@@ -8,7 +8,10 @@
 
 ## 班委服务端任务（按版本号推进，兼容增量）
 
-### `v0.1.2-alpha.1` 班级角色与鉴权（✅ 代码完成，待发 tag 回读）
+### `v0.1.2-alpha.1` 班级角色与鉴权（✅ 已发布并线上回读）
+
+- 发布：commit `f10e0c0`，tag `provider/v0.1.2-alpha.1`，Deploy Provider run `52488034719` success（镜像 `v0.1.1`→`v0.1.2-alpha.1`，函数 `qtcloud-learn-prod`，Apply 3 changed）。
+- 线上回读 FC `https://qtcloudarn-prod-eqphqlhpoh.cn-hangzhou.fcapp.run`：health 200；GET/POST memberships、`/me/memberships` 匿名 401；`GET /classes` 200。网关逐条路由未登记（公网 404），Studio 暂走 FC 直连。
 
 - [x] 新增 `ClassMembership` 领域类型（`internal/domain/membership.go`：角色/动作域/任期/状态、`Allows/IsCurrent`）+ `membership` 快照存储（`internal/store/membership.go`，旧快照零值兼容）与 store 测试。
 - [x] 端点（`internal/handler/membership.go`）：`GET /classes/{id}/memberships`、`POST /classes/{id}/memberships`、`PATCH /memberships/{id}`、`GET /me/memberships`；`/me` 经身份云 `sub`→`Learners.FindByUserID`。

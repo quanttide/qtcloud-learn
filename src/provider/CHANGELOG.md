@@ -13,6 +13,7 @@
 
 - `gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1` 全绿（含新增 domain 授权/任期测试与 store 任命、冲突、换届、改角色、文件快照重载测试）。
 - 本地 `DATA_DIR` 起服务 HTTP 冒烟：`/healthz` 200；四个 membership 写/读端点匿名均 401（统一 `authorization_required`）；`GET /classes` 公开 200 不受影响。
+- 线上 FC 回读（tag 部署 run `52488034719` success，镜像切到 `v0.1.2-alpha.1`，函数 `qtcloud-learn-prod`，地址 `https://qtcloudarn-prod-eqphqlhpoh.cn-hangzhou.fcapp.run`）：`/healthz` 200；`GET/POST /classes/production-internship-1/memberships` 与 `GET /me/memberships` 匿名 401（`authorization_required`）；`GET /classes` 200。带真实管理员 token 的任命/越权正向链路留待 Studio 联调或下一批用 token 回读。网关 `api.quanttide.com/qtcloud-learn` 尚未逐条登记 membership 路由（公网网关 404），Studio 先经 FC 直连基址，网关登记列发布收尾。
 
 ### 不在本批
 
