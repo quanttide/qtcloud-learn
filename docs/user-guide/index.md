@@ -41,7 +41,7 @@
 - 班级：创建/查询/局部更新/删除，状态沿 `recruiting → running → closed` 单向迁移；被报名或作品引用的班级不能删除。
 - 报名：学员自助报名（幂等）、管理员按班级查看名单与计数、`POST /admin/enrollments` 导入既有报名。
 - 课时完成度：按 `{class_id}:{learner_id}` 记录课时 `lesson_slug` 的完成/撤销，限报名本人。
-- 学习者：创建/查询/更新/删除，`user_id` 与身份云账号绑定且唯一；公开读按投影裁剪。
+- 学习者：创建/查询/更新/删除；`user_id` 现有值供登录身份读取与历史兼容，账号绑定/换绑/解绑归 qtclass，学习云不提供绑定入口；公开读按投影裁剪。
 - 学生作品：`GET /artifacts`（可按 `learner_id / class_id / class_name` 筛选）、管理员写 `POST/PUT/PATCH/DELETE /artifacts`。
 
 完整字段、错误码与示例见 [API 参考 · 学生作品](../api-references/provider.md#学生作品)。
