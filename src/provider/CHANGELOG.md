@@ -6,7 +6,7 @@
 
 - 空列表端点统一返回 JSON 数组 `[]` 而非 `null`：`GET /classes`、`GET /learners`、`GET /classes/{id}/assignments`、`GET /assignments/{id}/submissions`、`GET /classes/{id}/memberships` 等列表与空集合路径；修复 store 的 nil slice 并补 `TestEmptyListEndpointsReturnArrays`。
 - 作品列表经公网网关的 `assignment_id` 筛选透传（平台 `deploy.sh` 补参并强制刷新；线上回读 `asn-1`=5、`asn-2`=1、`asn-8`=3）。
-- 本批次不改变业务范围；`v0.1.4` 停止在 beta 线，不发正式版（见 TODO v0.2.0 规划）。
+- 本批次不改变业务范围；该修复并入 `v0.1.4` 正式版。
 
 ### 发布记录（2026-12-29）
 
