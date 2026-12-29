@@ -20,12 +20,13 @@
 - [x] `gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1` 全绿；本地 HTTP 冒烟四个端点匿名 401、`/classes` 公开 200。
 - 落地：新增 5 个文件（domain/store/handler 实现 + domain/store 测试），改 router/errors/version/CHANGELOG；版本源 `0.1.2-alpha.1`。
 
-### `v0.1.2-beta.1` 作业循环与核对
+### `v0.1.2-beta.1` 作业循环与核对（✅ 代码完成，待发 tag 回读）
 
-- [ ] `Assignment`/`Submission` 模型、存储与端点（布置、提交、列表、评审状态、公示）；班委写接 `AuthorizeClassAction`（动作域 `assignment:manage` / `submission:review`）。
-- [ ] 名单核对纯函数 + 单测：名字 trim/全半角归一、未交/已交/重复（只算最新）/名单外四类；空名单、重复提交、乱序。
-- [ ] 学员「仅本人」只读端点（供 Lite `lite/v0.1.1`）；不开放跨学员读 `note`。
-- [ ] issue/PR 仅存 `ref` 字符串字段，不实现研发治理状态机。
+- [x] `Assignment`/`Submission` 模型、存储与端点（布置、提交、列表、评审状态、公示）；班委写接 `AuthorizeClassAction`（动作域 `assignment:manage` / `submission:review`）。
+- [x] 名单核对纯函数 + 单测：名字 trim/全半角归一、未交/已交/重复（只算最新）/名单外四类；空名单、重复提交、乱序。
+- [x] 学员「仅本人」只读端点（`GET /me/submissions`）；不开放跨学员读 `note`；学员本人提交强制本人 learner。
+- [x] issue/PR 仅存 `ref` 字符串字段，不实现研发治理状态机。
+- [x] 端到端 `TestRouter_AssignmentFlow` + domain 6 核对测试；全量 `go test` 绿。
 
 ### `v0.1.3-alpha.1` / `v0.1.4` 纪要、交接与审计
 

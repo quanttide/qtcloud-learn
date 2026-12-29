@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.1.2-beta.1] - 2026-12-29
+
+### Added（作业循环 + 名单核对核心）
+
+- 领域：`Assignment`/`Submission` 模型与状态常量（draft/published/closed；pending/approved/changes_requested）；名单核对纯函数 `domain.Reconcile` 与 `NormalizeName`（全角转半角、全/半角空格折叠、大小写归一），输出 submitted/missing/outside_roster 四分类、重复提交计数与最新一条。
+- 存储：`AssignmentStore`、`SubmissionStore`（snapshot 集合，自动 id 与时间戳；按班级/作业/学员查询、最新提交）。
+- 端点：`GET/POST /classes/{id}/assignments`、`GET /assignments/{id}`、`POST /classes/{id}/assignments/reconcile`（无状态核对）、`GET/POST /assignments/{id}/submissions`、`PATCH /submissions/{id}/review`、`GET /me/submissions`。
+- 鉴权：班委布置作业需 `assignment:manage`、核对/评审需 `submission:review`（复用 `MembershipStore.Authorize` 与班级动作域）；学员可本人提交（强制用本人 learner，忽略请求里的 learner_id）与查看本人提交；平台 admin 放行。
+- 测试：domain 核对表驱动 6 例（三分类/重复取最新/空格全半角/空输入/名单外重复合并）；`TestRouter_AssignmentFlow` 端到端（未登录 401、建班→布置→核对计数→代提交→列表→本人列表 200）。`gofmt` 干净，`go vet ./...`、`go test ./... -count=1` 全绿。
+
+### 不在本批
+
+- Studio 作业台 UI（同迭代 `studio/v0.1.2-beta.1`）；网关 assignment/membership 路由登记；真实班级脱敏名单联调。
+
 ## [0.1.2-alpha.2] - 2026-12-29
 
 ### Fixed

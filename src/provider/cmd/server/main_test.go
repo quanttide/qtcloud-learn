@@ -185,3 +185,103 @@ func TestRouter_ClassRoutes(t *testing.T) {
 		t.Fatalf("POST /classes with admin = %d, want 201; body=%s", rec.Code, rec.Body.String())
 	}
 }
+
+// TestRouter_AssignmentFlow 作业循环端到端（admin 放行班级授权）：
+// 建班 → 布置 → 名单核对 → 登记提交 → 列表；未登录写回 401。
+func TestRouter_AssignmentFlow(t *testing.T) {
+	startAdminAuth(t)
+	mux := newRouter()
+	auth := func(req *http.Request) { req.Header.Set("Authorization", "Bearer admin-token") }
+
+	// 未登录布置作业 → 401（路由已注册，不是 404）。
+	req := httptest.NewRequest(http.MethodPost, "/classes/c1/assignments",
+		strings.NewReader(`{"title":"第1次作业"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("POST assignment without token = %d, want 401", rec.Code)
+	}
+
+	// 建班。
+	req = httptest.NewRequest(http.MethodPost, "/classes",
+		strings.NewReader(`{"id":"c1","course":"production-internship","name":"生产实习班","status":"running"}`))
+	req.Header.Set("Content-Type", "application/json")
+	auth(req)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create class = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+
+	// 布置作业。
+	req = httptest.NewRequest(http.MethodPost, "/classes/c1/assignments",
+		strings.NewReader(`{"title":"第1周 · Issue","brief":"五件齐全","due_at":"2026-12-31"}`))
+	req.Header.Set("Content-Type", "application/json")
+	auth(req)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create assignment = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+	var asg map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &asg); err != nil {
+		t.Fatal(err)
+	}
+	asgID, _ := asg["id"].(string)
+	if asgID == "" {
+		t.Fatalf("assignment id missing: %s", rec.Body.String())
+	}
+
+	// 名单核对：3 人名单，1 人提交、1 条名单外。
+	reconcileBody := `{"roster":[{"learner_id":"l1","name":"张三"},{"learner_id":"l2","name":"李四"},{"learner_id":"l3","name":"王五"}],
+		"submissions":[{"learner_id":"l1","name":"张三","url":"https://x/1","submitted_at":"2026-12-29T10:00:00Z"},{"name":"赵六","url":"https://x/2"}]}`
+	req = httptest.NewRequest(http.MethodPost, "/classes/c1/assignments/reconcile", strings.NewReader(reconcileBody))
+	req.Header.Set("Content-Type", "application/json")
+	auth(req)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("reconcile = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	var summary map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &summary); err != nil {
+		t.Fatal(err)
+	}
+	if summary["submitted"].(float64) != 1 || summary["missing"].(float64) != 2 || summary["outside_roster"].(float64) != 1 {
+		t.Fatalf("reconcile summary wrong: %s", rec.Body.String())
+	}
+
+	// 登记提交（admin 代 l2）。
+	req = httptest.NewRequest(http.MethodPost, "/assignments/"+asgID+"/submissions",
+		strings.NewReader(`{"learner_id":"l2","learner_name":"李四","url":"https://x/l2"}`))
+	req.Header.Set("Content-Type", "application/json")
+	auth(req)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create submission = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+
+	// 列出提交。
+	req = httptest.NewRequest(http.MethodGet, "/assignments/"+asgID+"/submissions", nil)
+	auth(req)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list submissions = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	var subs []map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &subs); err != nil || len(subs) != 1 {
+		t.Fatalf("submissions = %s err=%v", rec.Body.String(), err)
+	}
+
+	// 学员本人提交列表路由存在（admin 的 sub 未绑定 learner，返回空数组 200）。
+	req = httptest.NewRequest(http.MethodGet, "/me/submissions", nil)
+	auth(req)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /me/submissions = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+}

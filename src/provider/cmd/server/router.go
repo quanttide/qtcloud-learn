@@ -29,6 +29,8 @@ func newRouter() *http.ServeMux {
 	progressStore := store.NewProgressStore(snap)
 	artifactStore := store.NewLearnArtifactStore(snap)
 	membershipStore := store.NewMembershipStore(snap)
+	assignmentStore := store.NewAssignmentStore(snap)
+	submissionStore := store.NewSubmissionStore(snap)
 
 	if persister != nil {
 		enrollmentStore.SetPersister(persister)
@@ -42,6 +44,8 @@ func newRouter() *http.ServeMux {
 	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, progressStore, auth)
 	artifacth := handler.NewArtifactHandler(artifactStore, learnerStore, classStore, auth)
 	membershiph := handler.NewMembershipHandler(membershipStore, classStore, learnerStore, auth)
+	assignmenth := handler.NewAssignmentHandler(
+		assignmentStore, submissionStore, classStore, learnerStore, membershiph, auth)
 
 	mux := http.NewServeMux()
 
@@ -58,6 +62,16 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /classes/{id}/memberships", membershiph.Create)
 	mux.HandleFunc("PATCH /memberships/{id}", membershiph.Update)
 	mux.HandleFunc("GET /me/memberships", membershiph.Me)
+
+	// Assignments / submissions（作业循环 + 名单核对）：班委按班级动作域授权。
+	mux.HandleFunc("GET /classes/{id}/assignments", assignmenth.ListByClass)
+	mux.HandleFunc("POST /classes/{id}/assignments", assignmenth.Create)
+	mux.HandleFunc("POST /classes/{id}/assignments/reconcile", assignmenth.Reconcile)
+	mux.HandleFunc("GET /assignments/{id}", assignmenth.Get)
+	mux.HandleFunc("GET /assignments/{id}/submissions", assignmenth.ListSubmissions)
+	mux.HandleFunc("POST /assignments/{id}/submissions", assignmenth.CreateSubmission)
+	mux.HandleFunc("PATCH /submissions/{id}/review", assignmenth.ReviewSubmission)
+	mux.HandleFunc("GET /me/submissions", assignmenth.MySubmissions)
 
 	// Enrollment（报名）：学员报名自己；管理员查看名单与计数、导入既有报名
 	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)
