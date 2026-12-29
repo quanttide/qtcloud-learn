@@ -19,7 +19,7 @@ func NewExceptionStore(storages ...repo.Storage) *ExceptionStore {
 
 // ListByAssignment 返回某次作业的全部例外处理记录，按处理时间/id 升序。
 func (s *ExceptionStore) ListByAssignment(assignmentID string) []*domain.ExceptionRecord {
-	var rows []*domain.ExceptionRecord
+	rows := make([]*domain.ExceptionRecord, 0)
 	for _, rec := range listAll(s.col) {
 		if rec.AssignmentID == assignmentID {
 			rows = append(rows, rec)

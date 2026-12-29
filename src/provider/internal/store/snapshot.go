@@ -262,7 +262,7 @@ func repoStorage(storages []repo.Storage) repo.Storage {
 
 func listAll[T any](c *repo.Collection[T]) []*T {
 	rows, err := c.List()
-	if err != nil {
+	if err != nil || rows == nil {
 		return []*T{}
 	}
 	return rows

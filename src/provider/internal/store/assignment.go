@@ -81,7 +81,7 @@ func (s *AssignmentStore) Update(a *domain.Assignment) (*domain.Assignment, erro
 
 // ListByClass 返回某班作业，按创建时间/ id 稳定排序。
 func (s *AssignmentStore) ListByClass(classID string) []*domain.Assignment {
-	var rows []*domain.Assignment
+	rows := make([]*domain.Assignment, 0)
 	for _, a := range listAll(s.col) {
 		if a.ClassID == classID {
 			rows = append(rows, a)
@@ -155,7 +155,7 @@ func (s *SubmissionStore) Update(sub *domain.Submission) (*domain.Submission, er
 
 // ListByAssignment 返回某次作业的全部提交（含同一学员多次），按时间排序。
 func (s *SubmissionStore) ListByAssignment(assignmentID string) []*domain.Submission {
-	var rows []*domain.Submission
+	rows := make([]*domain.Submission, 0)
 	for _, sub := range listAll(s.col) {
 		if sub.AssignmentID == assignmentID {
 			rows = append(rows, sub)
@@ -172,7 +172,7 @@ func (s *SubmissionStore) ListByAssignment(assignmentID string) []*domain.Submis
 
 // ListByLearner 返回某学员的提交（学员本人只读视图用），可按班级过滤。
 func (s *SubmissionStore) ListByLearner(learnerID, classID string) []domain.Submission {
-	var rows []domain.Submission
+	rows := make([]domain.Submission, 0)
 	for _, sub := range listAll(s.col) {
 		if sub.LearnerID != learnerID {
 			continue

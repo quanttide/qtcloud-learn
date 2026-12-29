@@ -161,7 +161,7 @@ func (s *MembershipStore) Update(id string, patch MembershipPatch) (*domain.Clas
 
 // ListByClass 返回某班级的全部任期（含历史），按创建时间/id 稳定排序。
 func (s *MembershipStore) ListByClass(classID string) []*domain.ClassMembership {
-	var rows []*domain.ClassMembership
+	rows := make([]*domain.ClassMembership, 0)
 	for _, m := range listAll(s.col) {
 		if m.ClassID == classID {
 			rows = append(rows, m)
@@ -173,7 +173,7 @@ func (s *MembershipStore) ListByClass(classID string) []*domain.ClassMembership 
 
 // CurrentForLearner 返回某学员当前在任的全部班级任期。
 func (s *MembershipStore) CurrentForLearner(learnerID string, at time.Time) []*domain.ClassMembership {
-	var rows []*domain.ClassMembership
+	rows := make([]*domain.ClassMembership, 0)
 	for _, m := range listAll(s.col) {
 		if m.LearnerID == learnerID && m.IsCurrent(at) {
 			rows = append(rows, m)

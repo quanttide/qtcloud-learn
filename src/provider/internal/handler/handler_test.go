@@ -36,6 +36,11 @@ func newTestEnv(t *testing.T) *testEnv {
 	learnerh := NewLearnerHandler(learners, enrollments, artifacts, auth)
 	artifacth := NewArtifactHandler(artifacts, learners, classes, auth)
 	enrollh := NewEnrollmentHandler(classes, learners, enrollments, progress, store.NewMembershipStore(), auth)
+	membershipStore := store.NewMembershipStore()
+	membershiph := NewMembershipHandler(membershipStore, classes, learners, auth)
+	assignmenth := NewAssignmentHandler(
+		store.NewAssignmentStore(), store.NewSubmissionStore(), store.NewExceptionStore(),
+		classes, learners, enrollments, membershiph, auth)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /classes", classh.List)
@@ -44,6 +49,12 @@ func newTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("PUT /classes/{id}", classh.Update)
 	mux.HandleFunc("PATCH /classes/{id}", classh.Update)
 	mux.HandleFunc("DELETE /classes/{id}", classh.Delete)
+	mux.HandleFunc("GET /classes/{id}/memberships", membershiph.ListByClass)
+	mux.HandleFunc("GET /classes/{id}/assignments", assignmenth.ListByClass)
+	mux.HandleFunc("POST /classes/{id}/assignments", assignmenth.Create)
+	mux.HandleFunc("GET /assignments/{id}", assignmenth.Get)
+	mux.HandleFunc("GET /assignments/{id}/submissions", assignmenth.ListSubmissions)
+	mux.HandleFunc("POST /assignments/{id}/submissions", assignmenth.CreateSubmission)
 	mux.HandleFunc("GET /learners", learnerh.List)
 	mux.HandleFunc("POST /learners", learnerh.Create)
 	mux.HandleFunc("GET /learners/{id}", learnerh.Get)
