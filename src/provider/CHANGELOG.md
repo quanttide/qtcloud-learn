@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## [0.1.2] - 2026-12-29（正式版）
+
+### 业务结果
+
+班委能在 Studio 独立**收齐并核对一次作业**：登录后按班级进入作业核对台，布置作业、从飞书粘贴班级名单与提交记录，自动得出已交 / 未交 / 重复（只算最新）/ 名单外四分类并逐行可查，配班委用户指南与应用内帮助。教师/班助不再替班委对名单、数重复。
+
+### 本版累积能力（alpha.1 → beta.3 → 正式）
+
+- 班级角色与任期：`ClassMembership` 模型/存储/端点、7 种角色、4 个动作域、班级级授权（班委仅本班、任期可回收）；`/me/memberships` 供 Studio 角色路由。
+- 作业核对：`Assignment`/`Submission`、无状态 `Reconcile` 四分类纯函数、布置/提交/列表/本人查询端点；学员本人提交强制绑定本人 learner。
+- 平台兼容：FC 拦截 PATCH，提供 POST 动作别名（`/memberships/{id}/update`、`/submissions/{id}/review`）；CORS 放行写方法与 Authorization 头。
+- 网关：12 条班委/作业路由在生产 API 网关创建并发布，公网 `https://api.quanttide.com/qtcloud-learn` 回读受保护端点匿名 401、公开端点 200。
+- 质量：provider 全量 `go test`（含集成测试：完整闭环 + 鉴权矩阵 + CORS 契约）、Studio 29 个 widget 测试与 analyze 全绿；Studio `v0.1.2` 经 CDN 发布。
+- 文档：班委用户指南 `src/studio/doc/guide/committee-assignment.md`。
+
+### 不在本版
+
+提交评审/人工改判/公示视图、周会纪要、换届交接分别在后续 `v0.1.3`–`v0.1.5`。
+
 ## [0.1.2-beta.3] - 2026-12-29
 
 ### Added（集成测试作为正式 v0.1.2 客观验收）
