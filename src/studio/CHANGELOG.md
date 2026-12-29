@@ -18,7 +18,14 @@
 ### 已知外部依赖 / 不在本批
 
 - 真实班委账号需已在 qtcloud-auth 开通并由管理员在成员页任命；否则登录后落到无权限页（符合预期）。
-- 本批未做 token 持久化（刷新需重登）、作业核对界面（随 provider `v0.1.2-beta.1`）、网关 membership 路由登记（发布收尾；部署期 `QTCLOUD_LEARN_API_URL` 需指向可达 provider，当前公网网关 membership 为 404）。
+- 本批未做 token 持久化（刷新需重登）、作业核对界面（随 provider `v0.1.2-beta.1`）、网关 membership 路由登记（发布收尾）。
+
+### 发布记录（2026-12-29）
+
+- provider 配套修复并发 `v0.1.2-alpha.2`：CORS 预检补 `POST/PUT/PATCH/DELETE`（原仅 GET，浏览器会拦任命写操作），run `52491378157` success，FC 预检线上验证通过。
+- Studio 发布：tag `studio/v0.1.2-alpha.1`（强制重指到 `a866399` 以含 CI 修复），run `52493725325` success；构建变量 `QTCLOUD_LEARN_API_URL` 临时指向 FC 直连 `qtcloudarn-prod-eqphqlhpoh...`（公网网关尚无 membership 路由），基址已烤进 bundle 并 grep 验证。
+- 存储/CDN：按用户决定使用**新建桶 `qtcloud-learn-studio`**（杭州、public-read、关闭桶级阻止公共访问、配 `index.html/404.html` 网站规则）；修复 deploy-studio.yml 原误写的不存在桶（早先失败 run `52492666170` 报 `NoSuchBucket`，一度误用历史桶 `qtcloud-learn-admin`，已按纠正改回新桶，旧桶保留不删）。CDN `learn.cloud.quanttide.com` 回源由旧 admin 桶切到新桶（`ModifyCdnDomain`）并刷新目录，`version.json` 回读 `0.1.2-alpha.1`，真浏览器打开登录页渲染正常。
+- 待办：网关登记 membership 路由后，把 `QTCLOUD_LEARN_API_URL` 恢复为 `https://api.quanttide.com/qtcloud-learn`（本批发布后已恢复）；真实账号登录 + 任命 + 班委视图的端到端联调需运营开通账号。
 
 ## [Unreleased]
 
