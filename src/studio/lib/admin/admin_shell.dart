@@ -124,7 +124,11 @@ class _AdminShellState extends State<AdminShell> {
       if (assignmentApi == null)
         const Center(child: Text('作业接口未配置'))
       else
-        AssignmentBoardPage(api: assignmentApi, classId: classId),
+        AssignmentBoardPage(
+          api: assignmentApi,
+          classId: classId,
+          adminApi: widget.api,
+        ),
     ];
 
     return Scaffold(

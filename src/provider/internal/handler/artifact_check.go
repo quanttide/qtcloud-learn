@@ -97,7 +97,7 @@ func (h *ArtifactHandler) CheckLinks(w http.ResponseWriter, r *http.Request) {
 
 func (h *ArtifactHandler) selectCheckTargets(w http.ResponseWriter, ids []string) ([]*domain.LearnArtifact, bool) {
 	if len(ids) == 0 {
-		return h.Store.ListFiltered("", "", ""), true
+		return h.Store.ListFiltered("", "", "", ""), true
 	}
 	rows := make([]*domain.LearnArtifact, 0, len(ids))
 	seen := make(map[string]struct{}, len(ids))

@@ -79,16 +79,19 @@ class AdminApi {
         .toList();
   }
 
-  /// 学生作品（后台成果仓库）。GET /artifacts 返回数组，支持按学员与班级筛选。
+  /// 学生作品（后台成果仓库）。GET /artifacts 返回数组，支持按学员、班级与作业筛选。
   Future<List<LearnArtifact>> fetchArtifacts({
     String? learnerId,
     String? classId,
     String? className,
+    String? assignmentId,
   }) async {
     final query = <String, String>{
       if (learnerId != null && learnerId.isNotEmpty) 'learner_id': learnerId,
       if (classId != null && classId.isNotEmpty) 'class_id': classId,
       if (className != null && className.isNotEmpty) 'class_name': className,
+      if (assignmentId != null && assignmentId.isNotEmpty)
+        'assignment_id': assignmentId,
     };
     final qs = query.entries
         .map(
@@ -101,6 +104,38 @@ class AdminApi {
         .whereType<Map<String, dynamic>>()
         .map(LearnArtifact.fromJson)
         .toList();
+  }
+
+  /// 把作品关联到作业（或传空串解除关联）。PUT /artifacts/{id} 整份替换，
+  /// 因此先读完整作品对象，只改 assignment_id 再回写，避免丢失既有字段。
+  Future<LearnArtifact> setArtifactAssignment(
+    String artifactId,
+    String assignmentId,
+  ) async {
+    final encoded = Uri.encodeComponent(artifactId);
+    final resp = await _get('/artifacts/$encoded');
+    if (resp.statusCode != 200) {
+      throw AdminApiException('HTTP ${resp.statusCode}', resp.statusCode);
+    }
+    final body =
+        jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    body['assignment_id'] = assignmentId;
+    final put = await _client
+        .put(
+          Uri.parse('$baseUrl/artifacts/$encoded'),
+          headers: {
+            'Content-Type': 'application/json',
+            if (auth?.token != null) 'Authorization': 'Bearer ${auth!.token}',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 15));
+    if (put.statusCode != 200) {
+      throw AdminApiException('HTTP ${put.statusCode}', put.statusCode);
+    }
+    return LearnArtifact.fromJson(
+      jsonDecode(utf8.decode(put.bodyBytes)) as Map<String, dynamic>,
+    );
   }
 
   Future<List<dynamic>> _getList(String path) async {

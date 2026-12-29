@@ -98,3 +98,21 @@ func assertHealthIDs(t *testing.T, group any, wantCount int, wantIDs []string) {
 		}
 	}
 }
+
+func TestArtifactList_FilterByAssignment(t *testing.T) {
+	mux := setupMux(t)
+	createLearner(t, mux, "l-1")
+	createClass(t, mux, "c-1")
+	for _, body := range []string{
+		`{"id":"a-1","learner_id":"l-1","class_id":"c-1","assignment_id":"asn-1","title":"作品一","note":"说明","state":"已完成","url":"https://example.com/1"}`,
+		`{"id":"a-2","learner_id":"l-1","class_id":"c-1","assignment_id":"asn-2","title":"作品二","note":"说明","state":"已完成","url":"https://example.com/2"}`,
+	} {
+		assertStatus(t, adminRequest(t, mux, http.MethodPost, "/artifacts", body), http.StatusCreated)
+	}
+	w := request(t, mux, http.MethodGet, "/artifacts?assignment_id=asn-1", "")
+	assertStatus(t, w, http.StatusOK)
+	rows := assertJSONArray(t, w)
+	if len(rows) != 1 || rows[0].(map[string]any)["id"] != "a-1" || rows[0].(map[string]any)["assignment_id"] != "asn-1" {
+		t.Fatalf("filtered artifacts = %v", rows)
+	}
+}

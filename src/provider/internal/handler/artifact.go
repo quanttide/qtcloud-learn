@@ -85,7 +85,7 @@ type artifactRepo struct {
 }
 
 func (r artifactRepo) List() ([]*domain.LearnArtifact, error) {
-	return r.s.ListFiltered("", "", ""), nil
+	return r.s.ListFiltered("", "", "", ""), nil
 }
 
 func (r artifactRepo) Get(id string) (*domain.LearnArtifact, error) {
@@ -122,6 +122,7 @@ type artifactPublic struct {
 	ID            string `json:"id"`
 	LearnerID     string `json:"learner_id"`
 	ClassID       string `json:"class_id"`
+	AssignmentID  string `json:"assignment_id,omitempty"`
 	ClassName     string `json:"class_name,omitempty"`
 	Title         string `json:"title"`
 	Note          string `json:"note"`
@@ -146,6 +147,7 @@ func artifactView(a *domain.LearnArtifact, admin bool) any {
 		ID:            a.ID,
 		LearnerID:     a.LearnerID,
 		ClassID:       a.ClassID,
+		AssignmentID:  a.AssignmentID,
 		ClassName:     a.ClassName,
 		Title:         a.Title,
 		Note:          a.Note,
@@ -171,6 +173,7 @@ func (h *ArtifactHandler) List(w http.ResponseWriter, r *http.Request) {
 		strings.TrimSpace(q.Get("learner_id")),
 		strings.TrimSpace(q.Get("class_id")),
 		strings.TrimSpace(q.Get("class_name")),
+		strings.TrimSpace(q.Get("assignment_id")),
 	)
 	views := make([]any, 0, len(rows))
 	for _, a := range rows {

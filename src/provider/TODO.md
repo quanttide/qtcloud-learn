@@ -16,7 +16,8 @@
 | `v0.1.4-alpha.2`（已完成） | 学籍对账（去粘贴）：按 Enrollment 名单 + 提交记录算出已交/未交/名单外；下线粘贴核对路径 | 对账集成测试全绿；旧粘贴入参路径不再被前端使用；线上回读 |
 | `v0.1.4-alpha.3`（已完成） | 例外处理：例外记录、班委逐条处理与留痕 | 例外处理鉴权与审计测试全绿；线上回读 |
 | `v0.1.4-beta.1`–`v0.1.4-beta.2`（Studio 侧已发布） | 班级工作空间与手机适配；provider 无新增契约，继续沿用 alpha.3 | Studio beta.1/beta.2 已线上回读 |
-| `v0.1.4-beta.3`（当前批） | 班级角色极简化：学生/班级管理员，历史细角色兼容 | provider 全量测试 + Studio 全量测试/build；线上回读 |
+| `v0.1.4-beta.3`（已发布） | 班级角色极简化：学生/班级管理员，历史细角色兼容 | run `52540569556` success；线上 health ok |
+| `v0.1.4-beta.4`（当前批） | 作品关联作业：artifact 增加 `assignment_id` 与筛选；不接课程云 | provider 测试、Studio 联动、线上回读 |
 | `v0.1.4-rc.1` | 只修阻塞、冻结回归 | 用户发令后发布；回归全绿 |
 | `v0.1.4` | 正式 | 用户发令后切版本字段/tag/生产发布/三层指针 |
 
@@ -70,7 +71,16 @@
 - [x] `domain.ClassMembership` 新增 `admin` 班级管理员角色；`IsManagerRole` 统一识别新管理员与历史班委角色。
 - [x] `ClassMembership.Allows` 对管理角色统一放行 `assignment:manage` / `submission:review` 等当前班级管理动作；学生和代表不获得管理权限。
 - [x] 更新 domain/store/handler 测试；`gofmt`、`go test ./... -count=1` 全绿。
-- [ ] 发布 `provider/v0.1.4-beta.3` 并回读 `/healthz`、`/version`、受保护端点 401。
+- [x] 发布 `provider/v0.1.4-beta.3`：run `52540569556` success（ACR 首次网络重置，重跑失败任务后通过）；线上 `/healthz=ok`。
+
+
+## v0.1.4-beta.4（已完成，待发布）作品关联作业
+
+- [x] `LearnArtifact` 增加 `AssignmentID string \`json:"assignment_id,omitempty"\``；旧快照零值兼容。
+- [x] `ArtifactHandler.List` 读取 `assignment_id` 查询参数；`ArtifactStore.ListFiltered` 支持按作业过滤。
+- [x] 不新增课程云客户端、课时字段或课时同步任务；课时—作业关系归上层量潮课堂。
+- [x] 编写/更新 handler 与 store 测试：按 `assignment_id` 过滤、与 class/learner 筛选组合、旧作品无字段时仍可列出。
+- [ ] 配合 Studio beta.4 完成现有作品到学习云作业的数据关联；发布 provider beta.4 并回读。
 
 ## rc.1 / v0.1.4
 

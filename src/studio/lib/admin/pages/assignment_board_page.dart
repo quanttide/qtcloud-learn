@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 
 import '../../models/assignment.dart';
+import '../../models/artifact.dart';
+import '../admin_api.dart';
 import '../assignment_api.dart';
 
 class AssignmentBoardPage extends StatefulWidget {
@@ -11,9 +13,11 @@ class AssignmentBoardPage extends StatefulWidget {
     super.key,
     required this.api,
     required this.classId,
+    this.adminApi,
   });
 
   final AssignmentApi api;
+  final AdminApi? adminApi;
 
   /// 当前班级工作空间 ID；由 AdminShell 顶部切换器统一控制。
   final String classId;
@@ -33,6 +37,7 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
   String? _reconcilingId;
   List<Assignment> _assignments = const [];
   bool _loadingAssignments = false;
+  final Map<String, List<LearnArtifact>> _artifactsByAssignment = {};
 
   @override
   void initState() {
@@ -55,6 +60,7 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
     _exceptions = const [];
     _error = null;
     _assignments = const [];
+    _artifactsByAssignment.clear();
     _titleCtrl.clear();
   }
 
@@ -68,12 +74,49 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
     setState(() => _loadingAssignments = true);
     try {
       final rows = await widget.api.listByClass(widget.classId);
-      if (mounted) setState(() => _assignments = rows);
+      if (mounted) {
+        setState(() => _assignments = rows);
+      }
+      await _loadArtifactsForAssignments(rows);
     } catch (_) {
       // 列表失败不阻断布置；核对按钮只对已加载作业可用。
     } finally {
       if (mounted) setState(() => _loadingAssignments = false);
     }
+  }
+
+  Future<void> _loadArtifactsForAssignments(List<Assignment> rows) async {
+    final adminApi = widget.adminApi;
+    if (adminApi == null) return;
+    final next = <String, List<LearnArtifact>>{};
+    for (final a in rows) {
+      try {
+        next[a.id] = await adminApi.fetchArtifacts(
+          classId: widget.classId,
+          assignmentId: a.id,
+        );
+      } catch (_) {
+        next[a.id] = const [];
+      }
+    }
+    if (mounted) setState(() => _artifactsByAssignment.addAll(next));
+  }
+
+  Future<void> _manageArtifacts(Assignment assignment) async {
+    final adminApi = widget.adminApi;
+    if (adminApi == null) {
+      _snack('未配置作品接口');
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _ArtifactsDialog(
+        assignment: assignment,
+        classId: widget.classId,
+        adminApi: adminApi,
+      ),
+    );
+    await _loadArtifactsForAssignments(_assignments);
   }
 
   Future<void> _createAssignment() async {
@@ -161,7 +204,7 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
         content: const SingleChildScrollView(
           child: Text(
             '1. 确认顶部班级选对。\n'
-            '2. 在本班作业列表里点要核对的作业「查看核对」。\n'
+            '2. 在本班作业列表里点要核对的作业「查看核对」，或点「作品」查看/关联该作业作品。\n'
             '3. 系统按本班学籍名单与本人账号提交记录算出已交 / 未交 / 名单外，不需要粘贴名单或提交记录。\n'
             '4. 同一人多次提交只按最新计；在「例外处理」区逐条选择结论、填备注并保存（会留操作者与时间）。\n'
             '5. 按未交催交，人工确认名单外。\n\n'
@@ -316,12 +359,31 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
               leading: const Icon(Icons.assignment_outlined),
               title: Text(a.title),
               subtitle: Text(
-                [if (a.dueAt.isNotEmpty) '截止 ${a.dueAt}', a.status].join('　'),
+                [
+                  if (a.dueAt.isNotEmpty) '截止 ${a.dueAt}',
+                  a.status,
+                  '作品 ${_artifactsByAssignment[a.id]?.length ?? 0}',
+                ].join('　'),
               ),
-              trailing: OutlinedButton(
-                key: Key('reconcile-${a.id}'),
-                onPressed: _reconcilingId == null ? () => _reconcile(a) : null,
-                child: Text(_reconcilingId == a.id ? '核对中…' : '查看核对'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    key: Key('artifacts-${a.id}'),
+                    onPressed: widget.adminApi == null
+                        ? null
+                        : () => _manageArtifacts(a),
+                    child: const Text('作品'),
+                  ),
+                  const SizedBox(width: 4),
+                  OutlinedButton(
+                    key: Key('reconcile-${a.id}'),
+                    onPressed: _reconcilingId == null
+                        ? () => _reconcile(a)
+                        : null,
+                    child: Text(_reconcilingId == a.id ? '核对中…' : '查看核对'),
+                  ),
+                ],
               ),
             ),
       ],
@@ -486,6 +548,183 @@ class _ResultTile extends StatelessWidget {
           if (row.latestUrl.isNotEmpty) row.latestUrl,
         ].where((e) => e.isNotEmpty).join('　'),
       ),
+    );
+  }
+}
+
+class _ArtifactsDialog extends StatefulWidget {
+  const _ArtifactsDialog({
+    required this.assignment,
+    required this.classId,
+    required this.adminApi,
+  });
+
+  final Assignment assignment;
+  final String classId;
+  final AdminApi adminApi;
+
+  @override
+  State<_ArtifactsDialog> createState() => _ArtifactsDialogState();
+}
+
+class _ArtifactsDialogState extends State<_ArtifactsDialog> {
+  List<LearnArtifact> _linked = const [];
+  List<LearnArtifact> _available = const [];
+  String? _selectedId;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final linked = await widget.adminApi.fetchArtifacts(
+        classId: widget.classId,
+        assignmentId: widget.assignment.id,
+      );
+      final all = await widget.adminApi.fetchArtifacts(classId: widget.classId);
+      final linkedIds = linked.map((a) => a.id).toSet();
+      final available = all
+          .where((a) => !linkedIds.contains(a.id) && a.assignmentId.isEmpty)
+          .toList();
+      if (mounted) {
+        setState(() {
+          _linked = linked;
+          _available = available;
+          _selectedId = available.isEmpty ? null : available.first.id;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = '$e';
+        });
+      }
+    }
+  }
+
+  Future<void> _assign(String artifactId) async {
+    try {
+      await widget.adminApi.setArtifactAssignment(
+        artifactId,
+        widget.assignment.id,
+      );
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = '$e');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('作业作品 · ${widget.assignment.title}'),
+      content: SizedBox(
+        width: 520,
+        child: _loading
+            ? const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          '操作失败：$_error',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    Text(
+                      '已关联到本作业',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    if (_linked.isEmpty)
+                      const Text('本作业暂无作品')
+                    else
+                      for (final a in _linked)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(a.title),
+                          subtitle: Text(
+                            [
+                              a.learnerId,
+                              a.state,
+                              a.url,
+                            ].where((e) => e.isNotEmpty).join('　'),
+                          ),
+                          trailing: TextButton(
+                            onPressed: () => _assign(''),
+                            child: const Text('解除'),
+                          ),
+                        ),
+                    const Divider(height: 24),
+                    Text(
+                      '关联本班作品',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    if (_available.isEmpty)
+                      const Text('没有可关联的本班未归属作品')
+                    else ...[
+                      DropdownButtonFormField<String>(
+                        key: const Key('artifact-assign-select'),
+                        initialValue: _selectedId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: '选择作品',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: [
+                          for (final a in _available)
+                            DropdownMenuItem(
+                              value: a.id,
+                              child: Text(
+                                '${a.title}（${a.learnerId}）',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() => _selectedId = v),
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        key: const Key('artifact-assign-button'),
+                        onPressed: _selectedId == null
+                            ? null
+                            : () => _assign(_selectedId!),
+                        child: const Text('关联到本作业'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('关闭'),
+        ),
+      ],
     );
   }
 }

@@ -5,6 +5,7 @@ class LearnArtifact {
   final String id;
   final String learnerId;
   final String classId;
+  final String assignmentId;
   final String className;
   final String title;
   final String note;
@@ -21,6 +22,7 @@ class LearnArtifact {
     required this.note,
     required this.state,
     required this.url,
+    this.assignmentId = '',
     this.action,
   });
 
@@ -28,6 +30,7 @@ class LearnArtifact {
     id: json['id'] as String? ?? '',
     learnerId: json['learner_id'] as String? ?? '',
     classId: json['class_id'] as String? ?? '',
+    assignmentId: json['assignment_id'] as String? ?? '',
     className: json['class_name'] as String? ?? '',
     title: json['title'] as String? ?? '',
     note: json['note'] as String? ?? '',

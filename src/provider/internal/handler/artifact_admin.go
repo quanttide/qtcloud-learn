@@ -73,7 +73,7 @@ func (h *ArtifactHandler) Health(w http.ResponseWriter, r *http.Request) {
 	if !h.requireAdmin(w, r) {
 		return
 	}
-	rows := h.Store.ListFiltered("", "", "")
+	rows := h.Store.ListFiltered("", "", "", "")
 	resp := artifactHealthResponse{
 		Total:      len(rows),
 		Dead:       artifactHealthGroup{Items: []*domain.LearnArtifact{}},

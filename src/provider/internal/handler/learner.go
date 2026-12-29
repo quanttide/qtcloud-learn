@@ -179,7 +179,7 @@ func (h *LearnerHandler) dependencies(id string) (enrollments, artifacts int) {
 		enrollments = len(h.Enrollments.ByLearner(id))
 	}
 	if h.Artifacts != nil {
-		artifacts = len(h.Artifacts.ListFiltered(id, "", ""))
+		artifacts = len(h.Artifacts.ListFiltered(id, "", "", ""))
 	}
 	return enrollments, artifacts
 }

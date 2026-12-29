@@ -1,13 +1,11 @@
-// 班级工作空间 · 学员页：
-// 以当前班级的 Enrollment 学籍名单为权威，join Learner 档案补姓名/备注；
-// 原作品/成果仓库降级为学员模块内二级视图并按当前班级过滤。
+// 班级工作空间 · 学生页：以当前班级 Enrollment 学籍名单为权威。
+// 作品/成果不在这里入口，统一在「作业」详情中查看。
 
 import 'package:flutter/material.dart';
 
 import '../admin_api.dart';
 import '../../models/class_enrollment.dart';
 import '../../models/learner.dart';
-import 'artifacts_page.dart';
 
 class LearnersPage extends StatefulWidget {
   const LearnersPage({super.key, required this.api, required this.classId});
@@ -20,7 +18,6 @@ class LearnersPage extends StatefulWidget {
 }
 
 class _LearnersPageState extends State<LearnersPage> {
-  int _subTab = 0;
   List<ClassEnrollment>? _enrollments;
   Map<String, Learner> _learners = const {};
   String? _error;
@@ -71,40 +68,6 @@ class _LearnersPageState extends State<LearnersPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(
-                  value: 0,
-                  icon: Icon(Icons.people_outline),
-                  label: Text('学员'),
-                ),
-                ButtonSegment(
-                  value: 1,
-                  icon: Icon(Icons.inventory_2_outlined),
-                  label: Text('作品/成果'),
-                ),
-              ],
-              selected: {_subTab},
-              onSelectionChanged: (s) => setState(() => _subTab = s.first),
-            ),
-          ),
-        ),
-        Expanded(
-          child: _subTab == 0
-              ? _buildLearners()
-              : ArtifactsPage(api: widget.api, classId: widget.classId),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLearners() {
     if (_error != null) {
       return Center(
         child: Column(
@@ -129,10 +92,10 @@ class _LearnersPageState extends State<LearnersPage> {
     return ListView(
       padding: EdgeInsets.all(padding),
       children: [
-        Text('班级学员', style: Theme.of(context).textTheme.headlineSmall),
+        Text('班级学生', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 4),
         Text(
-          '以本班学籍名单为准；共 ${enrollments.length} 人。',
+          '以本班学籍名单为准；共 ${enrollments.length} 人。作品请进入「作业」查看。',
           style: TextStyle(color: Colors.grey[600]),
         ),
         const SizedBox(height: 16),
@@ -140,7 +103,7 @@ class _LearnersPageState extends State<LearnersPage> {
           const Card(
             child: Padding(
               padding: EdgeInsets.all(20),
-              child: Text('本班暂无学籍学员'),
+              child: Text('本班暂无学籍学生'),
             ),
           )
         else
@@ -149,7 +112,7 @@ class _LearnersPageState extends State<LearnersPage> {
               scrollDirection: Axis.horizontal,
               child: DataTable(
                 columns: const [
-                  DataColumn(label: Text('学员')),
+                  DataColumn(label: Text('学生')),
                   DataColumn(label: Text('学籍标识')),
                   DataColumn(label: Text('备注')),
                 ],

@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.1.4-beta.4] - 2026-12-29（预发布）
+
+### Added（作品关联作业）
+
+- `LearnArtifact` 新增可选 `assignment_id` 字段；`GET /artifacts` 支持 `assignment_id` 查询参数并与其他筛选组合。
+- 补充 store 过滤测试与 handler 测试，覆盖按作业筛选作品。
+- 不关联课程云、不同步课时；课时—作业映射由上层量潮课堂负责。
+
 ## [0.1.4-beta.3] - 2026-12-29（预发布）
 
 ### Changed（班级角色极简化）

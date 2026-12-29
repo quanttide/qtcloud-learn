@@ -124,7 +124,7 @@ func (s *LearnArtifactStore) FindBySlug(learnerID, slug string) (*domain.LearnAr
 	if slug == "" {
 		return nil, false
 	}
-	for _, a := range s.ListFiltered(learnerID, "", "") {
+	for _, a := range s.ListFiltered(learnerID, "", "", "") {
 		if strings.TrimSpace(a.Slug) == slug {
 			return a, true
 		}
@@ -132,8 +132,8 @@ func (s *LearnArtifactStore) FindBySlug(learnerID, slug string) (*domain.LearnAr
 	return nil, false
 }
 
-// ListFiltered 按学员 / 班级筛选作品，按 id 排序保证输出稳定。
-func (s *LearnArtifactStore) ListFiltered(learnerID, classID, className string) []*domain.LearnArtifact {
+// ListFiltered 按学员 / 班级 / 作业筛选作品，按 id 排序保证输出稳定。
+func (s *LearnArtifactStore) ListFiltered(learnerID, classID, className, assignmentID string) []*domain.LearnArtifact {
 	rows := make([]*domain.LearnArtifact, 0)
 	for _, a := range listAll(s.col) {
 		if learnerID != "" && a.LearnerID != learnerID {
@@ -143,6 +143,9 @@ func (s *LearnArtifactStore) ListFiltered(learnerID, classID, className string) 
 			continue
 		}
 		if className != "" && a.ClassName != className {
+			continue
+		}
+		if assignmentID != "" && a.AssignmentID != assignmentID {
 			continue
 		}
 		rows = append(rows, a)

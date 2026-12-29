@@ -62,7 +62,7 @@ func TestLearnerStore_CRUD(t *testing.T) {
 func TestArtifactStore_CRUDAndFilters(t *testing.T) {
 	s := NewLearnArtifactStore()
 
-	if rows := s.ListFiltered("", "", ""); len(rows) != 0 {
+	if rows := s.ListFiltered("", "", "", ""); len(rows) != 0 {
 		t.Fatalf("ListFiltered() = %d", len(rows))
 	}
 
@@ -83,16 +83,16 @@ func TestArtifactStore_CRUDAndFilters(t *testing.T) {
 		t.Fatalf("Create second: %v", err)
 	}
 
-	if rows := s.ListFiltered("l-1", "", ""); len(rows) != 1 || rows[0].ID != "a-1" {
+	if rows := s.ListFiltered("l-1", "", "", ""); len(rows) != 1 || rows[0].ID != "a-1" {
 		t.Fatalf("filter learner = %+v", rows)
 	}
-	if rows := s.ListFiltered("", "c-2", ""); len(rows) != 1 || rows[0].ID != "a-2" {
+	if rows := s.ListFiltered("", "c-2", "", ""); len(rows) != 1 || rows[0].ID != "a-2" {
 		t.Fatalf("filter class = %+v", rows)
 	}
-	if rows := s.ListFiltered("", "", "AI编程班"); len(rows) != 1 || rows[0].ID != "a-1" {
+	if rows := s.ListFiltered("", "", "AI编程班", ""); len(rows) != 1 || rows[0].ID != "a-1" {
 		t.Fatalf("filter class name = %+v", rows)
 	}
-	if rows := s.ListFiltered("", "", ""); len(rows) != 2 || rows[0].ID != "a-1" || rows[1].ID != "a-2" {
+	if rows := s.ListFiltered("", "", "", ""); len(rows) != 2 || rows[0].ID != "a-1" || rows[1].ID != "a-2" {
 		t.Fatalf("list sorted = %+v", rows)
 	}
 

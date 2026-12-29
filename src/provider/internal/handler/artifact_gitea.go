@@ -76,7 +76,7 @@ func (h *ArtifactHandler) AlignGitea(w http.ResponseWriter, r *http.Request) {
 	repoSet := migrate.RepoSet(repos)
 	resp := alignGiteaResponse{Org: client.Org, Repos: len(repos)}
 
-	for _, a := range h.Store.ListFiltered("", "", "") {
+	for _, a := range h.Store.ListFiltered("", "", "", "") {
 		repoName, ok := gitea.LegacyRepoForArtifact(a.ID)
 		if !ok {
 			resp.Unmapped = append(resp.Unmapped, a.ID)

@@ -37,6 +37,7 @@ type LearnArtifact struct {
 	ID           string   `json:"id"`
 	LearnerID    string   `json:"learner_id"`
 	ClassID      string   `json:"class_id"`
+	AssignmentID string   `json:"assignment_id,omitempty"`
 	ClassName    string   `json:"class_name,omitempty"`
 	Title        string   `json:"title"`
 	Note         string   `json:"note"`

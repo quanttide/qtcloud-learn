@@ -195,12 +195,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('李四'), findsOneWidget);
     expect(find.text('lea-2'), findsOneWidget);
+    expect(find.text('作品/成果'), findsNothing);
 
-    // c2 作业页。
+    // c2 作业页：作品已并入作业行。
     await tester.tap(find.descendant(of: rail, matching: find.text('作业')));
     await tester.pumpAndSettle();
     expect(find.text('产品作业'), findsOneWidget);
     expect(find.text('第1周作业'), findsNothing);
+    expect(find.textContaining('作品 1'), findsOneWidget);
   });
 
   testWidgets('390×844 手机端：汉堡抽屉三项，顶部切换器可用，无底部导航', (tester) async {

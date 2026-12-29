@@ -100,10 +100,11 @@ func (h *ArtifactHandler) ListPortfolios(w http.ResponseWriter, r *http.Request)
 		limit = n
 	}
 
-	// ListFiltered(learnerID, classID, className)；learner_slug 已解析为内部 id。
+	// ListFiltered(learnerID, classID, className, "")；learner_slug 已解析为内部 id。
 	rows := h.Store.ListFiltered(
 		learnerID,
 		strings.TrimSpace(q.Get("class_id")),
+		"",
 		"",
 	)
 

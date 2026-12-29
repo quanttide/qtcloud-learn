@@ -39,7 +39,7 @@
 - 报名：`POST /classes/{id}/enrollments` 由登录用户报名自己；`GET /classes/{id}/enrollments` 本班班委/管理员读学籍名单；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由管理员导入既有报名。
 - 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限报名本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
-- 学生作品：`GET /portfolios` 匿名作品集清单（支持 `class_id`/`learner_slug`/`limit`，带学员身份）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员或班级筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
+- 学生作品：`GET /portfolios` 匿名作品集清单（支持 `class_id`/`learner_slug`/`limit`，带学员身份）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员、班级与作业 `assignment_id` 筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
 - 作品托管管理：`POST /admin/artifacts/{id}/archive` 管理员登记快照坐标；`POST /admin/artifacts/check-links` 管理员触发外链巡检；`GET /admin/artifacts/health` 管理员读取托管健康台账。
 - 作品托管管理：`POST /admin/artifacts/check-content` 管理员巡检仓内作品依赖完整性（入口 + HTML/JS/CSS 相对依赖），回写可选字段 `content_check`。
 - Gitea 只读接入与作品对齐（管理员）：`GET /admin/artifacts/gitea/health` 核对只读接入；`POST /admin/artifacts/align-gitea` 把 `proposal_ref` 对齐为 `quanttide-class/<repo>`。
@@ -313,7 +313,7 @@
 
 ### GET /artifacts
 
-公开。返回作品数组，按 `id` 升序排列。查询参数 `learner_id`、`class_id`、`class_name` 做精确匹配筛选，可组合使用，缺省不过滤。
+公开。返回作品数组，按 `id` 升序排列。查询参数 `learner_id`、`class_id`、`class_name`、`assignment_id` 做精确匹配筛选，可组合使用，缺省不过滤。
 
 匿名请求返回公开投影：保留原有公开字段（`id`、`learner_id`、`class_id`、`class_name`、`title`、`note`、`state`、`url`、`action`），并增加 `slug`、`hosted_url`、`content_kind`、`entry_path`、`snapshot_at`、`version`、`link_status`、`last_checked_at`（空值省略）；不含 `artifact_refs`、`source_url`、`check_detail`、`proposal_ref`、`publish_ref`。带管理员身份返回全量模型。响应带 `Vary: Authorization`。
 
