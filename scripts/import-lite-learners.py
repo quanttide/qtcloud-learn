@@ -13,8 +13,9 @@ import urllib.request
 from pathlib import Path
 
 CLASS_ID_BY_NAME = {
-    "AI编程班": "ai-programming-1",
-    "AI创意班": "ai-creative-1",
+    "AI编程班": "vibe-coding",
+    "AI创意班": "vibe-creating",
+    "生产实习班": "production-internship",
 }
 ARTIFACT_FIELDS = (
     "id", "learner_id", "class_id", "class_name",
