@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  OSS_BUCKET: qtcloud-learn-studio
+  OSS_BUCKET: qtcloud-learn-admin
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
   CDN_DOMAIN: learn.cloud.quanttide.com
 
