@@ -14,8 +14,8 @@
 | :-- | :-- | :-- |
 | `v0.1.4-alpha.1`（已完成） | 学员账号提交底座：学籍名单可读、学员按登录身份读本班作业并提交 | 本地闸门绿；集成测试覆盖匿名 401、跨班 403、伪造 learner_id 无效、本人提交成功；线上回读 |
 | `v0.1.4-alpha.2`（已完成） | 学籍对账（去粘贴）：按 Enrollment 名单 + 提交记录算出已交/未交/名单外；下线粘贴核对路径 | 对账集成测试全绿；旧粘贴入参路径不再被前端使用；线上回读 |
-| `v0.1.4-alpha.3`（下一批） | 例外处理：例外记录、班委逐条处理与留痕 | 例外处理鉴权与审计测试全绿；线上回读 |
-| `v0.1.4-beta.1` | 契约冻结、端到端验收、文档更新 | provider 全量测试 + Studio 端到端全绿；指南/API 文档更新；线上回读 |
+| `v0.1.4-alpha.3`（已完成） | 例外处理：例外记录、班委逐条处理与留痕 | 例外处理鉴权与审计测试全绿；线上回读 |
+| `v0.1.4-beta.1`（下一批） | 契约冻结、端到端验收、文档更新 | provider 全量测试 + Studio 端到端全绿；指南/API 文档更新；线上回读 |
 | `v0.1.4-rc.1` | 只修阻塞、冻结回归 | 用户发令后发布；回归全绿 |
 | `v0.1.4` | 正式 | 用户发令后切版本字段/tag/生产发布/三层指针 |
 
@@ -54,13 +54,17 @@
 
 **发布记录（2026-12-29）**：commit `9d0e0d5`，tag `provider/v0.1.4-alpha.2`，Deploy Provider run `52525211208` success；线上 FC `/healthz` ok、网关新对账路由匿名 401、旧粘贴路由 404。
 
-## v0.1.4-alpha.3（下一批，待细化）例外处理
+## v0.1.4-alpha.3（已完成）例外处理
 
-**范围**：例外记录模型（对未交、名单外、未绑定等）与班委逐条处理动作（如确认/豁免/备注），留 `handled_by`/`handled_at`；端点与处理动作走本班授权，错误体沿用 `{error:{code,message}}`；FC 兼容用 POST 动作别名。
+- [x] 例外留痕模型 `ExceptionRecord` + `ExceptionStore`（追加记录，按作业/处理时间查询）。
+- [x] `GET /assignments/{id}/exceptions`：按对账结果列未交（missing）/未绑定账号（unbound）/名单外（outside_roster）及处理状态；匿名 401、非本班 `submission:review` 403。
+- [x] `POST /assignments/{id}/exceptions/{learnerId}/handle`：`confirmed` / `waived` / `noted` + 可选备注；记录操作者/时间并追加留痕；非法结论 400、未知例外 404、未授权 401/403。
+- [x] 集成测试 `TestIntegration_ExceptionHandling` 覆盖三类例外、处理留痕与刷新、非法/未知/匿名/学员越权。
+- [x] API 文档更新；`gofmt`/`vet`/`go test` 全绿。
 
-**出口判据**：匿名/外班/学员越权测试全绿；处理留痕可查；线上回读；对应 Studio alpha.3 已接入。
+**发布记录（2026-12-29）**：commit `767da62`，tag `provider/v0.1.4-alpha.3`，Deploy Provider run `52527360047` success；线上 FC `/healthz` ok、网关例外列表/处理路由匿名 401。
 
-## v0.1.4-beta.1 / rc.1 / v0.1.4
+## v0.1.4-beta.1（下一批，待细化）/ rc.1 / v0.1.4
 
 - **beta.1**：冻结端点/字段/错误码；provider 全量测试 + 与 Studio 端到端联调全绿；文档/指南更新；线上回读；发 `provider/v0.1.4-beta.1`。
 - **rc.1**：只修阻塞；回归全绿；用户发令后发 `provider/v0.1.4-rc.1`。

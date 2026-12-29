@@ -11,6 +11,10 @@
 - `docs/api-references/provider.md` 增加例外列表与处理契约。
 - 闸门：`gofmt -l .` 干净、`go vet ./...`、`go test ./... -count=1` 全绿。
 
+### 发布记录（2026-12-29）
+
+- tag `provider/v0.1.4-alpha.3`（commit `767da62`），Deploy Provider run `52527360047` success；线上 FC `/healthz` ok、网关例外列表/处理匿名 401。
+
 ## [0.1.4-alpha.2] - 2026-12-29（预发布）
 
 ### Added / Changed（学籍对账，去粘贴）

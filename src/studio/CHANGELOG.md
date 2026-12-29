@@ -9,6 +9,10 @@
 - 应用内帮助与用户指南更新为包含例外处理步骤；边界只保留评审/公示/issue-PR 登记未上线。
 - 测试：新增「逐条处理例外」widget 测试（选结论+备注→保存→显示已处理与留痕）；全量 `flutter analyze` 零问题、`flutter test` 28 全过。
 
+### 发布记录（2026-12-29）
+
+- tag `studio/v0.1.4-alpha.3`（commit `767da62`），Deploy Studio run `52527368705` success；线上 `version.json=0.1.4-alpha.3`、index 200、浏览器启动正常；对应 provider `v0.1.4-alpha.3` 已上线。
+
 ## [0.1.4-alpha.2] - 2026-12-29（预发布）
 
 ### Changed（学籍对账，去粘贴）
