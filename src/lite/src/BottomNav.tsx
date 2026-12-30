@@ -1,12 +1,12 @@
 import { routeHref, type Route } from './router'
 
-const TABS: Array<{ route: Extract<Route, { name: 'works' | 'classes' | 'me' }>; label: string; icon: string }> = [
+const TABS: Array<{ route: Extract<Route, { name: 'assignments' | 'classes' | 'me' }>; label: string; icon: string }> = [
   { route: { name: 'classes' }, label: '班级', icon: '👥' },
-  { route: { name: 'works' }, label: '作品', icon: '🗂️' },
+  { route: { name: 'assignments' }, label: '作业', icon: '📝' },
   { route: { name: 'me' }, label: '我的', icon: '👤' },
 ]
 
-/** 微信式底部三 Tab：班级 / 作品 / 我的；压入页不渲染。 */
+/** 底部三 Tab：班级 / 作业 / 我的；作业放中间且为默认入口；压入页不渲染。 */
 export function BottomNav({ active }: { active: Route['name'] }) {
   return (
     <nav className="bottomNav" aria-label="主导航">

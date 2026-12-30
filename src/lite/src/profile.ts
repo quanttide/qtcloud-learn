@@ -1,8 +1,9 @@
 /**
- * 学习云 Lite 的公开数据层：作品清单、班级、学习者与本机身份选择。
+ * 学习云 Lite 的公开数据层：作品清单、班级与学习者。
  *
  * 数据来自 provider 公开读接口：`GET /learners`、`GET /classes`、`GET /artifacts`、
- * `GET /learners/{learnerSlug}/portfolios/{workSlug}`。学员尚未有账号，「我的」只在本机选择身份。
+ * `GET /learners/{learnerSlug}/portfolios/{workSlug}`。登录身份与本人数据见 `auth.ts` 与 `memberApi.ts`；
+ * 匿名访客只能读这里公开的内容。
  */
 
 export interface Work {
@@ -253,26 +254,6 @@ export async function fetchPortfolio(
     signal,
   )
   return workFromApi(raw)
-}
-
-const IDENTITY_KEY = 'qtcloud-learn.lite.learnerId'
-
-/** 读取本机选择的学员身份；仅用于「我的」Tab，不构成登录或服务端身份。 */
-export function getSelectedLearnerId(): string {
-  try {
-    return window.localStorage.getItem(IDENTITY_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-export function setSelectedLearnerId(id: string): void {
-  try {
-    if (id) window.localStorage.setItem(IDENTITY_KEY, id)
-    else window.localStorage.removeItem(IDENTITY_KEY)
-  } catch {
-    // 隐私模式等场景下 localStorage 不可用，当前页状态仍可工作。
-  }
 }
 
 export type { ApiLearner, ApiClass, ApiArtifact }

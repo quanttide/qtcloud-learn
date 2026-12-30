@@ -6,8 +6,9 @@
 
 ## 业务范围
 
+- 导航三格：班级 / 作业 / 我的，作业放中间且为默认入口；公开班级与作品清单在班级页，作品不再单独占 Tab。
 - 公开成果橱窗：访客浏览公开班级与学员作品，通过稳定链接直接试玩。
-- 班级成员访问：登录且在本班有学籍的学员可读本班共享资源（同学的作品、学员公开档案与同学进度）和本人记录。
+- 班级成员访问：用学习云账号登录，且在本班有学籍的学员可读本班共享资源（同学的作品、学员公开档案与班级进度）和本人记录；不能改同学内容，也没有班级管理入口。
 - 本人作业提交：学员登录后可为本人在本班的作业填写提交表单（提交链接与可选备注），可再次提交。
 - 班级进度：本班共享资源里的每件作业谁交了（由作业与提交事实推出，不含提交链接与来源）；同班内容互相可见、不可互改；提交记录与内部字段只本人、班级管理员与平台管理员可见；不承载班级管理写操作，管理在 Studio / CLI。
 
@@ -27,12 +28,16 @@ npm run build    # tsc -b && vite build
 
 ```
 src/
-├── App.tsx / BottomNav.tsx    # 底部 Tab 与页面外壳
-├── CatalogPages.tsx           # 班级 / 作品列表页
-├── PortfolioPage.tsx          # 作品 / 学员档案页
+├── App.tsx / BottomNav.tsx    # 底部 Tab（班级 / 作业 / 我的）与页面外壳
+├── AssignmentPage.tsx         # 作业 tab：本人作业、班级进度与提交表单（默认入口）
+├── CatalogPages.tsx           # 班级 tab：公开班级、公开作品清单与班级页
+├── MemberPages.tsx            # 我的 tab 与本班共享资源区
+├── LoginForm.tsx              # 学习云账号登录
+├── auth.ts / memberApi.ts     # 登录态与班级成员访问取数
+├── PortfolioPage.tsx          # 作品档案页
 ├── ProfileViews.tsx           # 档案展示组件
-├── contentFetch.ts / router.ts # 取数与路由
-└── *.test.tsx                 # 访客公开读、作品外链与权限边界测试
+├── contentFetch.ts / profile.ts / router.ts # 公开取数与路由
+└── *.test.tsx                 # 导航、公开读、成员访问、本人提交与权限边界测试
 ```
 
 数据来自 `qtcloud-learn-provider` 的公开与班级成员访问契约；接口基址与取数细节见 `contentFetch.ts` 与 provider API 参考。

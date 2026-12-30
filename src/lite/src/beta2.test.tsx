@@ -103,7 +103,7 @@ function mockFetch() {
 beforeEach(() => {
   vi.stubGlobal('fetch', mockFetch())
   window.localStorage.clear()
-  window.history.pushState({}, '', '/')
+  window.history.pushState({}, '', '/classes')
 })
 
 afterEach(() => cleanup())
@@ -111,7 +111,7 @@ afterEach(() => cleanup())
 describe('beta.2 封面与筛选', () => {
   it('作品卡有封面：图片类懒加载真实封面，其余用占位（可访问名称含标题）', async () => {
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 3, name: 'AI编程班' })).toBeInTheDocument()
+    expect(await screen.findByText('四格漫画')).toBeInTheDocument()
 
     const image = screen.getByAltText('四格漫画 封面')
     expect(image).toHaveAttribute('loading', 'lazy')

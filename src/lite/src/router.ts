@@ -1,5 +1,5 @@
 export type Route =
-  | { name: 'works' }
+  | { name: 'assignments' }
   | { name: 'classes' }
   | { name: 'me' }
   | { name: 'class'; classId: string }
@@ -8,14 +8,14 @@ export type Route =
 
 /**
  * 解析 Lite 路由。
- * Tab：/works、/classes、/me（根路径默认作品清单）。
+ * Tab：/assignments（作业，默认入口）、/classes、/me。
  * 压入页：/classes/<id>/、/learners/<slug>/、/learners/<slug>/portfolios/<work>/。
- * 未知路径回作品清单；旧 ?learner= 仍由 App 兼容。
+ * 根路径与未知路径落作业；旧 /works 归到班级（作品清单并入班级页）；旧 ?learner= 仍由 App 兼容。
  */
 export function parseRoute(pathname: string): Route {
   const clean = pathname.replace(/\/+$/, '') || '/'
-  if (clean === '/' || clean === '/works') return { name: 'works' }
-  if (clean === '/classes') return { name: 'classes' }
+  if (clean === '/' || clean === '/assignments') return { name: 'assignments' }
+  if (clean === '/classes' || clean === '/works') return { name: 'classes' }
   if (clean === '/me') return { name: 'me' }
 
   const parts = clean
@@ -36,13 +36,13 @@ export function parseRoute(pathname: string): Route {
   if (parts.length === 4 && parts[0] === 'learners' && parts[2] === 'portfolios') {
     return { name: 'portfolio', learnerSlug: parts[1], workSlug: parts[3] }
   }
-  return { name: 'works' }
+  return { name: 'assignments' }
 }
 
 export function routeHref(route: Route): string {
   switch (route.name) {
-    case 'works':
-      return '/works/'
+    case 'assignments':
+      return '/assignments/'
     case 'classes':
       return '/classes/'
     case 'me':
@@ -56,6 +56,6 @@ export function routeHref(route: Route): string {
   }
 }
 
-export function isTabRoute(route: Route): route is Extract<Route, { name: 'works' | 'classes' | 'me' }> {
-  return route.name === 'works' || route.name === 'classes' || route.name === 'me'
+export function isTabRoute(route: Route): route is Extract<Route, { name: 'assignments' | 'classes' | 'me' }> {
+  return route.name === 'assignments' || route.name === 'classes' || route.name === 'me'
 }
