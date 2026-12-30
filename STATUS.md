@@ -19,7 +19,7 @@
 
 ## 在飞预发布
 
-- `provider/v0.2.0-alpha.4` 已发布（预发布）；`v0.2.0` 四端列车其余端未启动，下一批为 provider `v0.2.0-beta.1` 验收。
+- `provider/v0.2.0-alpha.4` 已发布（预发布）。Studio、Lite、CLI 与 tests 的 `v0.2.0` 批次均未启动；provider 的 `v0.2.0-beta.1` 需等三端 alpha 与跨端验收套件就位后才具备条件。
 
 ## 线上数据事实（2026-12-30 核对）
 
