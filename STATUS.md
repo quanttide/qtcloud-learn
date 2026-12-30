@@ -10,16 +10,16 @@
 
 | Scope | 当前版本 | 状态 | 最近部署与回读 |
 | :-- | :-- | :-- | :-- |
-| Provider (`src/provider`) | `v0.2.0-alpha.4`（预发布） | tag `provider/v0.2.0-alpha.4`；`internal/version/version.go` = `0.2.0-alpha.4`；本班共享资源含班级进度（每件作业已交学员与计数） | Deploy Provider run `52733642563` success；线上回读 `/healthz`=200、`/classes/{id}/shared` 经网关匿名 401（2026-12-30） |
+| Provider (`src/provider`) | `v0.2.0-beta.1`（预发布，内部管理验收） | tag `provider/v0.2.0-beta.1`；`internal/version/version.go` = `0.2.0-beta.1`；本批无接口改动，闭环经 CLI 真实接入验收 | Deploy Provider run `52735174904` success；线上只读回读 `/healthz`=200、`/classes`=200、`/classes/{id}/shared` 匿名 401、`/memberships` 404；闭环证据为 `bash tests/accept-provider.sh` 输出 ACCEPT OK（2026-12-30） |
 | Studio (`src/studio`) | `v0.1.4` | 已发布正式版；tag `studio/v0.1.4`；`pubspec.yaml` = `0.1.4+1` | Deploy Studio run `52554676084` success；`version.json=0.1.4`、受保护端点匿名 401、浏览器渲染登录页正常 |
 | Lite (`src/lite`) | `v0.1.0` | 已发布正式版；tag `lite/v0.1.0`；`package.json` = `0.1.0` | 部署 `lite.learn.cloud.quanttide.com`；当前为底部三 Tab：班级 / 作品 / 我的，「我的」是本机身份选择，不是登录班级成员访问 |
-| CLI (`src/cli`) | `0.0.1` 骨架 | 无正式 tag、无发布流水线；当前只有 `version` + `learner` 命令组 | 尚未线上部署 |
+| CLI (`src/cli`) | `v0.2.0-alpha.1`（预发布） | tag `cli/v0.2.0-alpha.1`；`Cargo.toml` = `0.2.0-alpha.1`；无部署流水线，tag + Release 即发布 | 发布为 GitHub Release 预发布；验收 `bash tests/accept-provider.sh` 输出 ACCEPT OK；线上只读冒烟 `class list` 返回真实班级、未带 token 读 `shared get` 退出码 3（2026-12-30） |
 | Docs (`docs/`) | `docs/v0.1.0-alpha.2`（文档站线） | 文档站 MyST 建站；本版按以学生为中心重写口径与四分区边界，新增 `docs/CONTRIBUTING.md` 并列入站点目录 | Deploy Docs run `52721892255` success；线上回读首页、`/contributing/`、四分区 200 且新文案命中、旧验收表与旧版本名括注消失（2026-12-30） |
-| Tests (`tests/`) | 无独立版本/tag | scope 特殊文件已就位；跨端 E2E 套件尚未建立 | 尚无跨端用例可跑 |
+| Tests (`tests/`) | 无独立版本/tag | `tests/accept-provider.sh` 已建立：CLI 驱动本地真实 provider 跑 v0.2.0 闭环 | 脚本 2026-12-30 运行通过（ACCEPT OK）；Studio/Lite 页面链路尚未建 |
 
 ## 在飞预发布
 
-- `provider/v0.2.0-alpha.4` 已发布（预发布）；Studio、Lite、CLI 与 tests 的 `v0.2.0` 批次未启动。下一批为 `cli/v0.2.0-alpha.1`（命令面，同时作为 provider beta 的验收接入）；provider 的 `v0.2.0-beta.1` 用 CLI 真实接入验收，不再等 Studio/Lite 页面。
+- `cli/v0.2.0-alpha.1` 与 `provider/v0.2.0-beta.1` 已发布（预发布）：provider 内部管理闭环经 CLI 真实接入验收通过。Studio 与 Lite 的 `v0.2.0` 批次未启动。
 
 ## 线上数据事实（2026-12-30 核对）
 
