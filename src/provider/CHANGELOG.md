@@ -2,6 +2,11 @@
 
 ## [0.2.0-alpha.2] - 2026-12-30（预发布）
 
+### 发布记录（2026-12-30）
+
+- tag `provider/v0.2.0-alpha.2`（commit `717860a`），Deploy Provider run `52729924603` success（Build & Push Image、Terraform Apply）。
+- 线上回读：`/healthz`=200；`GET /classes`=200 且响应不再含 `course` 与展示投影字段；提交评审、课时完成度、自助登记学籍、旧 `/memberships` 经公网网关均 404；新授权路由与补录路由匿名 401。
+
 ### Removed
 
 - 提交评审端点 `PATCH /submissions/{id}/review` 与 `POST /submissions/{id}/review` 退出，提交模型去掉 `review_state` / `review_note`。
