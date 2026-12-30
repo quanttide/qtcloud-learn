@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
 	"github.com/quanttide/qtcloud-learn-provider/internal/store"
 )
 
@@ -17,7 +18,6 @@ type testEnv struct {
 	classes     *store.ClassStore
 	learners    *store.LearnerStore
 	enrollments *store.EnrollmentStore
-	progress    *store.ProgressStore
 	artifacts   *store.LearnArtifactStore
 	artifacth   *ArtifactHandler
 }
@@ -29,14 +29,13 @@ func newTestEnv(t *testing.T) *testEnv {
 	classes := store.NewClassStore()
 	learners := store.NewLearnerStore()
 	enrollments := store.NewEnrollmentStore()
-	progress := store.NewProgressStore()
 	artifacts := store.NewLearnArtifactStore()
 
 	classh := NewClassHandler(classes, enrollments, artifacts, auth)
 	learnerh := NewLearnerHandler(learners, enrollments, artifacts, auth)
 	artifacth := NewArtifactHandler(artifacts, learners, classes, auth)
 	grantStore := store.NewGrantStore()
-	enrollh := NewEnrollmentHandler(classes, learners, enrollments, progress, grantStore, auth)
+	enrollh := NewEnrollmentHandler(classes, learners, enrollments, grantStore, auth)
 	granth := NewAdminGrantHandler(grantStore, classes, learners, auth)
 	assignmenth := NewAssignmentHandler(
 		store.NewAssignmentStore(), store.NewSubmissionStore(), store.NewExceptionStore(),
@@ -79,12 +78,9 @@ func newTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("POST /admin/artifacts/check-links", artifacth.CheckLinks)
 	mux.HandleFunc("POST /admin/artifacts/check-content", artifacth.CheckContent)
 	mux.HandleFunc("GET /admin/artifacts/health", artifacth.Health)
-	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)
 	mux.HandleFunc("GET /enrollments", enrollh.List)
 	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
-	mux.HandleFunc("POST /enrollments/{enrollmentId}/progress", enrollh.RecordProgress)
-	mux.HandleFunc("GET /enrollments/{enrollmentId}/progress", enrollh.LessonProgress)
-	return &testEnv{mux: mux, classes: classes, learners: learners, enrollments: enrollments, progress: progress, artifacts: artifacts, artifacth: artifacth}
+	return &testEnv{mux: mux, classes: classes, learners: learners, enrollments: enrollments, artifacts: artifacts, artifacth: artifacth}
 }
 
 // setupMux 保留原有入口，返回完整测试 mux。
@@ -159,7 +155,7 @@ func createLearner(t *testing.T, mux *http.ServeMux, id string) {
 
 func createClass(t *testing.T, mux *http.ServeMux, id string) {
 	t.Helper()
-	body := fmt.Sprintf(`{"id":%q,"course":"demo","name":"班级 %s","status":"recruiting"}`, id, id)
+	body := fmt.Sprintf(`{"id":%q,"name":"班级 %s","status":"recruiting"}`, id, id)
 	assertStatus(t, adminRequest(t, mux, "POST", "/classes", body), 201)
 }
 
@@ -368,13 +364,15 @@ func TestArtifactHandler_CRUDAndFilters(t *testing.T) {
 
 // TestDeleteGuards 班级与学习者在存在依赖时拒绝删除，解除依赖后可删。
 func TestDeleteGuards(t *testing.T) {
-	mux := setupMux(t)
+	env := newTestEnv(t)
+	mux := env.mux
 	createClass(t, mux, "c-1")
 	createLearner(t, mux, "learner-1")
 
-	// 有报名的班级不可删除
-	w := authRequest(t, mux, "POST", "/classes/c-1/enrollments", "user-token", "")
-	assertStatus(t, w, 201)
+	// 有学籍的班级不可删除
+	if _, _, err := env.enrollments.Enroll(domain.Enrollment{ClassID: "c-1", LearnerID: "learner-1", Username: "u"}); err != nil {
+		t.Fatalf("seed enrollment: %v", err)
+	}
 	msg := assertError(t, adminRequest(t, mux, "DELETE", "/classes/c-1", ""), 409, "resource_in_use")
 	if !strings.Contains(msg, "1 enrollments") {
 		t.Fatalf("class in use message = %q", msg)
@@ -386,10 +384,10 @@ func TestDeleteGuards(t *testing.T) {
 	assertError(t, adminRequest(t, mux, "DELETE", "/classes/c-1", ""), 409, "resource_in_use")
 	assertError(t, adminRequest(t, mux, "DELETE", "/learners/learner-1", ""), 409, "resource_in_use")
 
-	// 删除作品后 learner-1 不再被引用可删；班级仍被报名引用不可删
+	// 删除作品后班级仍被学籍引用不可删、learner 也被学籍引用不可删
 	assertStatus(t, adminRequest(t, mux, "DELETE", "/artifacts/art-1", ""), 204)
 	assertError(t, adminRequest(t, mux, "DELETE", "/classes/c-1", ""), 409, "resource_in_use")
-	assertStatus(t, adminRequest(t, mux, "DELETE", "/learners/learner-1", ""), 204)
+	assertError(t, adminRequest(t, mux, "DELETE", "/learners/learner-1", ""), 409, "resource_in_use")
 
 	// 无依赖班级可删；有报名的班级仍不可删
 	createClass(t, mux, "c-2")

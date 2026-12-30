@@ -124,9 +124,6 @@ func (s *SubmissionStore) Create(sub *domain.Submission) (*domain.Submission, er
 		}
 		clone.ID = id
 	}
-	if clone.ReviewState == "" {
-		clone.ReviewState = domain.ReviewPending
-	}
 	if clone.SubmittedAt == "" {
 		clone.SubmittedAt = time.Now().UTC().Format(time.RFC3339)
 	}

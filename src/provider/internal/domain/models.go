@@ -14,9 +14,20 @@ const (
 	ClassStatusClosed     = toolkit.ClassStatusClosed
 )
 
-type Class = toolkit.Class
-type ClassSignup = toolkit.ClassSignup
-type ClassSection = toolkit.ClassSection
+// Class 是 provider 本地模型：只保留班级自身字段，不含课程外键与展示投影
+// （课程内容归课程云，展示投影归 Lite 的公开页；不再保存 signup / note / sections）。
+type Class struct {
+	ID        string      `json:"id"`
+	Name      string      `json:"name"`
+	Status    ClassStatus `json:"status"`
+	Start     string      `json:"start,omitempty"`
+	Quota     string      `json:"quota,omitempty"`
+	Window    string      `json:"window,omitempty"`
+	Apply     string      `json:"apply,omitempty"`
+	CreatedAt string      `json:"created_at,omitempty"`
+	UpdatedAt string      `json:"updated_at,omitempty"`
+}
+
 type Enrollment = toolkit.Enrollment
 
 // Learner 是 provider 本地扩展类型：保留 toolkit 核心字段并增加公开 URL slug。

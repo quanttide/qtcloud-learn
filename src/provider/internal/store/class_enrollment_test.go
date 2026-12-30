@@ -13,7 +13,7 @@ func TestClassStore_CRUDAndTransitions(t *testing.T) {
 	s := NewClassStore()
 
 	created, err := s.Create(&domain.Class{
-		ID: "demo-1", Course: "demo", Name: "首期", Status: domain.ClassStatusRecruiting, Quota: "免费 3~5 名",
+		ID: "demo-1", Name: "首期", Status: domain.ClassStatusRecruiting, Quota: "免费 3~5 名",
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
@@ -21,7 +21,7 @@ func TestClassStore_CRUDAndTransitions(t *testing.T) {
 	if created.CreatedAt == "" || created.UpdatedAt == "" {
 		t.Fatalf("timestamps missing: %+v", created)
 	}
-	if _, err := s.Create(&domain.Class{ID: "demo-1", Course: "demo", Name: "重复", Status: domain.ClassStatusRecruiting}); !errors.Is(err, ErrClassExists) {
+	if _, err := s.Create(&domain.Class{ID: "demo-1", Name: "重复", Status: domain.ClassStatusRecruiting}); !errors.Is(err, ErrClassExists) {
 		t.Fatalf("duplicate Create err = %v, want ErrClassExists", err)
 	}
 
@@ -30,7 +30,7 @@ func TestClassStore_CRUDAndTransitions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateClass partial: %v", err)
 	}
-	if updated.Name != "首期（改）" || updated.Course != "demo" || updated.Quota != "免费 3~5 名" || updated.Status != domain.ClassStatusRecruiting {
+	if updated.Name != "首期（改）" || updated.Quota != "免费 3~5 名" || updated.Status != domain.ClassStatusRecruiting {
 		t.Fatalf("partial update = %+v", updated)
 	}
 
@@ -64,10 +64,6 @@ func TestClassStore_CRUDAndTransitions(t *testing.T) {
 	if _, err := s.UpdateClass("demo-1", ClassPatch{Status: &invalid}); !errors.Is(err, ErrInvalidClassStatus) {
 		t.Fatalf("invalid status err = %v, want ErrInvalidClassStatus", err)
 	}
-	empty := ""
-	if _, err := s.UpdateClass("demo-1", ClassPatch{Course: &empty}); !errors.Is(err, ErrInvalidClassPatch) {
-		t.Fatalf("empty course err = %v, want ErrInvalidClassPatch", err)
-	}
 	if _, err := s.UpdateClass("missing", ClassPatch{}); !errors.Is(err, ErrClassNotFound) {
 		t.Fatalf("missing update err = %v, want ErrClassNotFound", err)
 	}
@@ -84,7 +80,7 @@ func TestClassStore_CRUDAndTransitions(t *testing.T) {
 func TestClassPersistence(t *testing.T) {
 	dir := t.TempDir()
 	s1 := NewClassStore(NewSnapshotStorage(NewFilePersister(dir)))
-	if _, err := s1.Create(&domain.Class{ID: "demo-1", Course: "demo", Name: "首期", Status: domain.ClassStatusRecruiting}); err != nil {
+	if _, err := s1.Create(&domain.Class{ID: "demo-1", Name: "首期", Status: domain.ClassStatusRecruiting}); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 

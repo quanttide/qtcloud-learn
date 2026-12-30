@@ -87,7 +87,7 @@ func TestRouter_WriteAuth(t *testing.T) {
 
 	artifactBody := `{"id":"artifact-1","learner_id":"learner-1","class_id":"class-1","class_name":"AI编程班","title":"作品一","note":"说明","state":"已完成","url":"https://example.com/1"}`
 	// 作品创建会校验引用对象存在，先建班级
-	classBody := `{"id":"class-1","course":"demo","name":"首期","status":"recruiting"}`
+	classBody := `{"id":"class-1","name":"首期","status":"recruiting"}`
 	req = httptest.NewRequest(http.MethodPost, "/classes", strings.NewReader(classBody))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer admin-token")
@@ -112,19 +112,6 @@ func TestRouter_WriteAuth(t *testing.T) {
 	var rows []map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &rows); err != nil || len(rows) != 1 {
 		t.Fatalf("GET /artifacts = %s, err=%v", rec.Body.String(), err)
-	}
-}
-
-// TestRouter_ProgressRoutes 课时进度路由已注册：缺 token 回 401（而非 404），两种方法都挂上。
-func TestRouter_ProgressRoutes(t *testing.T) {
-	for _, method := range []string{http.MethodGet, http.MethodPost} {
-		req := httptest.NewRequest(method, "/enrollments/demo-1:lea-1/progress", strings.NewReader(`{"lessonSlug":"lesson-1"}`))
-		req.Header.Set("Content-Type", "application/json")
-		rec := httptest.NewRecorder()
-		newRouter().ServeHTTP(rec, req)
-		if rec.Code != http.StatusUnauthorized {
-			t.Errorf("%s /enrollments/{id}/progress = %d, want 401; body=%s", method, rec.Code, rec.Body.String())
-		}
 	}
 }
 
@@ -167,7 +154,7 @@ func TestRouter_ClassRoutes(t *testing.T) {
 		t.Fatalf("GET /classes = %d, want 200; body=%s", rec.Code, rec.Body.String())
 	}
 
-	body := `{"id":"demo-1","course":"demo","name":"首期","status":"recruiting"}`
+	body := `{"id":"demo-1","name":"首期","status":"recruiting"}`
 	req = httptest.NewRequest(http.MethodPost, "/classes", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec = httptest.NewRecorder()
@@ -205,7 +192,7 @@ func TestRouter_AssignmentFlow(t *testing.T) {
 
 	// 建班。
 	req = httptest.NewRequest(http.MethodPost, "/classes",
-		strings.NewReader(`{"id":"c1","course":"production-internship","name":"生产实习班","status":"running"}`))
+		strings.NewReader(`{"id":"c1","name":"生产实习班","status":"running"}`))
 	req.Header.Set("Content-Type", "application/json")
 	auth(req)
 	rec = httptest.NewRecorder()

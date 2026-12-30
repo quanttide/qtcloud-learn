@@ -76,7 +76,7 @@ func TestClassHandler_PublicRead(t *testing.T) {
 
 func TestClassHandler_AdminWriteAndTransitions(t *testing.T) {
 	mux, _ := setupClassEnrollmentMux(t)
-	body := `{"id":"demo-1","course":"demo","name":"首期","status":"recruiting","quota":"免费 3~5 名"}`
+	body := `{"id":"demo-1","name":"首期","status":"recruiting","quota":"免费 3~5 名"}`
 
 	assertError(t, authRequest(t, mux, "POST", "/classes", "", body), 401, "authorization_required")
 	assertError(t, authRequest(t, mux, "POST", "/classes", "user-token", body), 403, "admin_required")
@@ -126,7 +126,6 @@ func TestClassHandler_AdminWriteAndTransitions(t *testing.T) {
 	}
 
 	assertError(t, authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"status":"paused"}`), 400, "invalid_status")
-	assertError(t, authRequest(t, mux, "PUT", "/classes/demo-1", "admin-token", `{"course":""}`), 400, "invalid_body")
 	assertError(t, authRequest(t, mux, "PUT", "/classes/missing", "admin-token", `{"name":"x"}`), 404, "class_not_found")
 	assertError(t, authRequest(t, mux, "PUT", "/classes/demo-1", "user-token", `{"name":"x"}`), 403, "admin_required")
 
@@ -135,123 +134,9 @@ func TestClassHandler_AdminWriteAndTransitions(t *testing.T) {
 	assertError(t, authRequest(t, mux, "DELETE", "/classes/demo-1", "admin-token", ""), 404, "class_not_found")
 }
 
-func TestClassHandler_DisplayProjection(t *testing.T) {
-	mux, _ := setupClassEnrollmentMux(t)
-	body := `{"id":"demo-display","course":"demo-code","name":"首期","status":"recruiting","signup":{"label":"发邮件报名","href":"mailto:class@example.com"},"note":"班级备注","sections":[{"label":"安排","items":["第 1 周","第 2 周"]}]}`
-	w := authRequest(t, mux, "POST", "/classes", "admin-token", body)
-	assertStatus(t, w, 201)
-	created := assertJSON(t, w)
-	signup, ok := created["signup"].(map[string]any)
-	if !ok || signup["label"] != "发邮件报名" || signup["href"] != "mailto:class@example.com" {
-		t.Fatalf("created signup = %v", created["signup"])
-	}
-	if created["note"] != "班级备注" {
-		t.Fatalf("created note = %v", created["note"])
-	}
-	sections, ok := created["sections"].([]any)
-	if !ok || len(sections) != 1 || sections[0].(map[string]any)["label"] != "安排" {
-		t.Fatalf("created sections = %v", created["sections"])
-	}
-
-	// 展示投影可局部更新
-	w = authRequest(t, mux, "PUT", "/classes/demo-display", "admin-token", `{"note":"改后备注","signup":{"label":"群内报名","href":"https://example.com/apply"},"sections":[{"label":"安排","items":["第 1 周"]}]}`)
-	assertStatus(t, w, 200)
-	updated := assertJSON(t, w)
-	signup, _ = updated["signup"].(map[string]any)
-	if updated["note"] != "改后备注" || signup["label"] != "群内报名" {
-		t.Fatalf("updated display = %v", updated)
-	}
-	sections, _ = updated["sections"].([]any)
-	if len(sections) != 1 || len(sections[0].(map[string]any)["items"].([]any)) != 1 {
-		t.Fatalf("updated sections = %v", updated["sections"])
-	}
-
-	// 空串 / 空对象 / 空数组清空展示投影
-	w = authRequest(t, mux, "PUT", "/classes/demo-display", "admin-token", `{"note":"","signup":{},"sections":[]}`)
-	assertStatus(t, w, 200)
-	cleared := assertJSON(t, w)
-	for _, key := range []string{"signup", "note", "sections"} {
-		if _, exists := cleared[key]; exists {
-			t.Fatalf("%s 应已清空: %v", key, cleared)
-		}
-	}
-	if cleared["status"] != "recruiting" {
-		t.Fatalf("未被 patch 的字段应保持原值: %v", cleared)
-	}
-}
-
-func TestEnrollmentHandler_EnrollAndList(t *testing.T) {
-	mux, classStore := setupClassEnrollmentMux(t)
-	if _, err := classStore.Create(&domain.Class{ID: "c-recruiting", Course: "demo", Name: "招生班", Status: domain.ClassStatusRecruiting}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := classStore.Create(&domain.Class{ID: "c-running", Course: "demo", Name: "进行班", Status: domain.ClassStatusRunning}); err != nil {
-		t.Fatal(err)
-	}
-
-	assertError(t, authRequest(t, mux, "POST", "/classes/c-recruiting/enrollments", "", ""), 401, "authorization_required")
-	w := authRequest(t, mux, "POST", "/classes/c-recruiting/enrollments", "user-token", "")
-	assertStatus(t, w, 201)
-	first := assertJSON(t, w)
-	if first["created"] != true {
-		t.Fatalf("first enroll = %v", first)
-	}
-	enrollment := first["enrollment"].(map[string]any)
-	learnerID := enrollment["learner_id"].(string)
-	if learnerID == "" || enrollment["username"] != "alice" || enrollment["class_id"] != "c-recruiting" {
-		t.Fatalf("enrollment = %v", enrollment)
-	}
-
-	w = authRequest(t, mux, "POST", "/classes/c-recruiting/enrollments", "user-token", "")
-	assertStatus(t, w, 200)
-	second := assertJSON(t, w)
-	if second["created"] != false || second["enrollment"].(map[string]any)["learner_id"] != learnerID {
-		t.Fatalf("repeat enroll = %v", second)
-	}
-
-	assertStatus(t, authRequest(t, mux, "POST", "/classes/c-recruiting/enrollments", "user2-token", ""), 201)
-
-	msg := assertError(t, authRequest(t, mux, "POST", "/classes/c-running/enrollments", "user-token", ""), 409, "class_not_open_for_enrollment")
-	if !strings.Contains(msg, "running") {
-		t.Fatalf("closed class conflict message = %q", msg)
-	}
-	assertError(t, authRequest(t, mux, "POST", "/classes/missing/enrollments", "user-token", ""), 404, "class_not_found")
-
-	w = authRequest(t, mux, "GET", "/enrollments", "user-token", "")
-	assertStatus(t, w, 200)
-	own := assertJSON(t, w)
-	if rows := own["enrollments"].([]any); len(rows) != 1 {
-		t.Fatalf("own enrollments = %v", own)
-	}
-	if _, ok := own["counts"]; ok {
-		t.Fatalf("own enrollments should not include counts: %v", own)
-	}
-
-	w = authRequest(t, mux, "GET", "/enrollments", "admin-token", "")
-	assertStatus(t, w, 200)
-	admin := assertJSON(t, w)
-	if rows := admin["enrollments"].([]any); len(rows) != 2 {
-		t.Fatalf("admin enrollments = %v", admin)
-	}
-	counts := admin["counts"].(map[string]any)
-	if counts["c-recruiting"] != float64(2) {
-		t.Fatalf("counts = %v", counts)
-	}
-
-	w = authRequest(t, mux, "GET", "/enrollments?class_id=c-running", "admin-token", "")
-	assertStatus(t, w, 200)
-	filtered := assertJSON(t, w)
-	if rows := filtered["enrollments"].([]any); len(rows) != 0 {
-		t.Fatalf("filtered enrollments = %v", filtered)
-	}
-	if got := filtered["counts"].(map[string]any)["c-recruiting"]; got != float64(2) {
-		t.Fatalf("counts after filter = %v", filtered)
-	}
-}
-
 func TestEnrollmentHandler_AdminImport(t *testing.T) {
 	mux, classStore := setupClassEnrollmentMux(t)
-	if _, err := classStore.Create(&domain.Class{ID: "c-running", Course: "demo", Name: "进行班", Status: domain.ClassStatusRunning}); err != nil {
+	if _, err := classStore.Create(&domain.Class{ID: "c-running", Name: "进行班", Status: domain.ClassStatusRunning}); err != nil {
 		t.Fatal(err)
 	}
 	body := `{"class_id":"c-running","user_id":"legacy-sub","username":"legacy"}`

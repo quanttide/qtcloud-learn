@@ -16,7 +16,7 @@
 
 写接口在 provider 边界校验 Bearer token：请求带 `Authorization: Bearer <token>`；provider 以该 token 调身份云 `GET /userinfo` 核对身份。身份云基址取自 `QTCLOUD_LEARN_API_BASE_URL`，缺省 `https://api.quanttide.com`。
 
-班级、学习者与学员作品的查询接口公开；学籍名单与课时完成度要求登录，其中课时完成度只对学籍本人开放（该组端点为遗留契约，见文末「现行遗留」）；管理员可在学籍名单中按班级查看名单与计数。
+班级、学习者与学员作品的查询接口公开；学籍名单与课时完成度要求登录，其中课时完成度只对学籍本人开放；管理员可在学籍名单中按班级查看名单与计数。
 
 管理员操作要求身份云返回 `role=admin`，否则 403 `admin_required`。凭据缺失或无效返回 401，令牌过期与撤销分别返回 `token_expired` 与 `token_revoked`，身份云不可达返回 502 `auth_upstream_unavailable`；这类响应附 `WWW-Authenticate` 头。
 
@@ -38,10 +38,9 @@
 ## 接口索引
 
 - 班级：`GET /classes`、`GET /classes/{id}` 公开只读；`POST /classes`、`PUT` 或 `PATCH /classes/{id}`、`DELETE /classes/{id}` 需管理员。
-- 学籍：`POST /classes/{id}/enrollments` 由登录用户登记本人学籍；`GET /classes/{id}/enrollments` 本班班级管理员或平台管理员读学籍名单；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由平台管理员导入既有学籍。
+- 学籍：`GET /classes/{id}/enrollments` 本班班级管理员或平台管理员读学籍名单；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由平台管理员导入既有学籍。
 - 班级管理员授权：`GET /classes/{id}/admins` 平台管理员读本班授权记录（含已收回）；`POST /classes/{id}/admins` 平台管理员授予；`POST /admins/{id}/revoke` 平台管理员收回；`GET /me/admin-classes` 当前账号的有效班级管理员授权。
 - 作业与提交：`GET /classes/{id}/assignments` 读本班作业、`POST /classes/{id}/assignments` 布置作业；`GET /assignments/{id}` 读单个作业；`GET /assignments/{id}/submissions` 读提交、`POST /assignments/{id}/submissions` 学员本人提交、`POST /admin/assignments/{id}/submissions` 管理员补录（限本班学籍）；`GET /assignments/{id}/reconcile` 学籍核对；`GET /assignments/{id}/exceptions` 读例外、`POST /assignments/{id}/exceptions/{learnerId}/handle` 处理例外；`GET /me/submissions` 读本人的提交。
-- 遗留契约（v0.2.0 待退出，见文末）：`PATCH` 或 `POST /submissions/{id}/review` 写评审状态与备注；`POST /enrollments/{enrollmentId}/progress` 标记或撤销课时完成、`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限学籍本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
 - 学员作品：`GET /portfolios` 匿名安全作品集清单（支持 `class_id`/`learner_slug`/`limit`，带管理员身份返回全量）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员、班级与作业 `assignment_id` 筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
 - 作品托管管理：`POST /admin/artifacts/{id}/archive` 管理员登记快照坐标；`POST /admin/artifacts/check-links` 管理员触发外链巡检；`GET /admin/artifacts/health` 管理员读取托管健康台账。
@@ -51,21 +50,17 @@
 
 ## 班级
 
-班级是组织教学与学籍工作的顶层实体。课程内容属于课程云，展示投影（`signup` / `note` / `sections`）随班级保存在学习云。下表中的 `course` 与展示投影属于现行遗留字段：v0.2.0 起班级不绑定课程，该字段随旧契约退出（见文末「现行遗留与 v0.2.0 口径差异」）。
+班级是组织教学与学籍工作的顶层实体；v0.2.0 起班级不绑定课程，不保存课程外键与展示投影（课程内容与课堂活动归课程云，展示投影在 Lite 的公开页）。
 
 | 字段 | 类型 | 必填 | 约束 |
 | :-- | :-- | :-- | :-- |
 | `id` | string | 是 | 班级标识，调用方提供，与迁移来源保持一致 |
-| `course` | string | 是 | 课程标识 |
 | `name` | string | 是 | 班级名称 |
 | `status` | string | 是 | 生命周期状态，取 `recruiting`、`running`、`closed` |
 | `start` | string | 否 | 开课时间，展示用 |
 | `quota` | string | 否 | 名额，展示用 |
 | `window` | string | 否 | 上课时段，展示用 |
 | `apply` | string | 否 | 报名说明，展示用 |
-| `signup` | object | 否 | 报名入口展示投影，含 `label` 与 `href` |
-| `note` | string | 否 | 备注 |
-| `sections` | array | 否 | 展示分块，每项含 `label` 与 `items` |
 | `created_at` | string | 否 | 创建时间，缺省由服务端写入 |
 | `updated_at` | string | 否 | 更新时间，服务端每次写入 |
 
@@ -79,31 +74,27 @@
 
 ### POST /classes
 
-管理员新建班级。请求体为完整班级对象。`id`、`course`、`name` 必填，`status` 必须是三值之一。`id` 重复返回 409 `class_already_exists`。
+管理员新建班级。请求体为完整班级对象。`id`、`name` 必填，`status` 必须是三值之一；`course`、`signup`、`note`、`sections` 不再是班级字段，传入按未定义字段拒绝。`id` 重复返回 409 `class_already_exists`。
 
 `created_at` 省略时由服务端写入当前时间，`updated_at` 始终由服务端写入。成功返回 201 与写入后的班级。
 
-相关错误码：`invalid_body`、`id_required`、`course_required`、`name_required`、`invalid_status`、`class_already_exists`、`class_not_saved`。
+相关错误码：`invalid_body`、`id_required`、`name_required`、`invalid_status`、`class_already_exists`、`class_not_saved`。
 
 ```json
 {
   "id": "bootcamp-2027-01",
-  "course": "python-basics",
   "name": "Python 入门训练营",
   "status": "recruiting",
   "start": "2027-01-05",
   "quota": "30",
   "window": "每周二 19:00",
-  "apply": "https://quanttide.com/apply",
-  "signup": {"label": "立即报名", "href": "https://quanttide.com/apply"},
-  "note": "面向零基础学员",
-  "sections": [{"label": "日程", "items": ["第 1 周：环境搭建"]}]
+  "apply": "https://quanttide.com/apply"
 }
 ```
 
 ### PUT 或 PATCH /classes/{id}
 
-管理员局部更新班级，`PUT` 与 `PATCH` 同义。`created_at` 与 `updated_at` 不可写，随请求传入算未定义字段并返回 400 `invalid_body`。`course` 或 `name` 传空串返回 400 `invalid_body`。班级不存在返回 404 `class_not_found`。
+管理员局部更新班级，`PUT` 与 `PATCH` 同义。`created_at` 与 `updated_at` 不可写，随请求传入算未定义字段并返回 400 `invalid_body`。`name` 传空串返回 400 `invalid_body`。班级不存在返回 404 `class_not_found`。
 
 状态迁移只进不退、逐级推进，顺序为 `recruiting` → `running` → `closed`；同状态重试视为幂等。回退或跳级返回 409 `invalid_status_transition`，当前状态写入 `message`：
 
@@ -111,10 +102,10 @@
 {"error": {"code": "invalid_status_transition", "message": "cannot transition from running to recruiting"}}
 ```
 
-状态值非法返回 400 `invalid_status`。可选字段的清空语义为：`start`、`quota`、`window`、`apply` 传空串清空；`note` 传空串清空；`signup` 传空对象（`label` 与 `href` 均为空）清空；`sections` 传空数组清空。成功返回 200 与更新后的班级。
+状态值非法返回 400 `invalid_status`。可选字段 `start`、`quota`、`window`、`apply` 传空串清空。成功返回 200 与更新后的班级。
 
 ```json
-{"status": "running", "note": ""}
+{"status": "running", "quota": ""}
 ```
 
 ### DELETE /classes/{id}
@@ -222,49 +213,10 @@
 - **提交列表**：`GET /assignments/{id}/submissions`，本班班级管理员或平台管理员可读，返回该作业下的提交数组。
 - **学员本人提交**：`POST /assignments/{id}/submissions`，必须已登录且在本班学籍内；服务端按登录身份确定提交人，忽略请求体中的 `learner_id` 与自填姓名；返回 `source=self` 与操作人；可多次提交（保留历史，核对取最新）。未绑定学习者或未入班 403，匿名 401。
 - **管理员补录提交**：`POST /admin/assignments/{id}/submissions`，平台管理员或本班有效班级管理员可写；请求体 `learner_id` 必填，目标须在本班学籍内（不在学籍 403）；返回 `source=admin`，记录 `recorded_by` / `recorded_by_name` 与时间；匿名 401，非本班管理员 403，学习者不存在 404。
-- **提交评审**：`PATCH` 或 `POST /submissions/{id}/review`，请求体 `review_state`（`pending` / `approved` / `changes_requested`）与可选 `review_note`；本班班级管理员或平台管理员可写。
 - **我的提交**：`GET /me/submissions`，登录学员读自己的提交，可按 `class_id` 过滤。
 - **学籍核对**：`GET /assignments/{id}/reconcile` 按本班学籍（`Enrollment`）与全部提交记录计算，返回 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`，以学籍为名单唯一权威、不接收请求体的 `roster` / `submissions`（定义见 [班级工作空间与领域模型](../dev-guide/class-workspace.md)）；只读；匿名 401，非本班班级管理员 403，作业不存在 404；同一学员多次提交按最新计并标 `duplicate`。旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile` 已下线（404）。
 - **例外列表**：`GET /assignments/{id}/exceptions` 返回该作业非已交行（`kind`: `missing` 未交 / `unbound` 未绑定账号 / `outside_roster` 名单外）及处理状态（`status`: `open` / `handled`）、`resolution`、`note`、`handled_by`、`handled_by_name`、`handled_at`、`latest_url`；匿名 401，非本班班级管理员 403。
 - **例外处理**：`POST /assignments/{id}/exceptions/{learnerId}/handle`，请求体 `resolution`（`confirmed` 已确认 / `waived` 豁免 / `noted` 仅备注）与可选 `note`；服务端写入操作者身份与时间并追加留痕记录（同一例外可重复处理，列表取最新）；非法结论 400，未知例外 404。
-
-## 课时完成度（现行遗留，v0.2.0 待退出）
-
-本组端点在现行实现中，但学习云不保存课程结构、课时归课程云，按 v0.2.0 口径随旧契约退出（见文末「现行遗留与 v0.2.0 口径差异」）。课时完成度以学籍为单位记录，只对学籍本人开放读写；一条记录对应一个已完成课时，撤销完成即删除该记录。
-
-### POST /enrollments/{enrollmentId}/progress
-
-学籍本人标记或撤销课时完成。`enrollmentId` 为 `{class_id}:{learner_id}`。请求体 `lesson_slug` 必填，`status` 取 `done`（缺省）或 `undo`。
-
-`status=done` 标记完成，幂等：新写入返回 201 与 `created` 为 `true`，重复标记返回 200 与 `created` 为 `false`。
-
-```json
-{"lesson_slug": "lesson-01", "status": "done"}
-```
-
-```json
-{"enrollment_id": "bootcamp-2027-01:lea-3", "lesson_slug": "lesson-01", "status": "done", "created": true}
-```
-
-`status=undo` 撤销完成并删除记录，返回 200，`removed` 表示是否确有记录被删除；原本未完成时返回 `removed` 为 `false`。
-
-```json
-{"lesson_slug": "lesson-01", "status": "undo"}
-```
-
-```json
-{"enrollment_id": "bootcamp-2027-01:lea-3", "lesson_slug": "lesson-01", "status": "undo", "removed": true}
-```
-
-相关错误码：`authorization_required`、`enrollment_not_found`、`not_enrollment_owner`、`invalid_body`、`lesson_slug_required`、`invalid_progress_status`、`progress_not_saved`。旧字段名 `lessonSlug` 按未定义字段拒绝。
-
-### GET /enrollments/{enrollmentId}/progress
-
-学籍本人读取已完成课时，按写入先后排序。鉴权与寻址规则同上。
-
-```json
-{"enrollment_id": "bootcamp-2027-01:lea-3", "lessons": ["lesson-01", "lesson-02"]}
-```
 
 ## 学习者
 
@@ -549,20 +501,11 @@
 
 `LearnArtifact.content_kind`（`html`/`image`/`video`/`link`）与 `entry_path`；`hosted_url` 指向 provider 内容端点，`GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}` 按请求从 Gitea 读取文件返回，不复制、不落 OSS/CDN。字段与投影约束以本节字段定义为准，读取、渲染与巡检机制见 [作品托管与公开档案](../dev-guide/portfolio-hosting.md)。
 
-## 现行遗留与 v0.2.0 口径差异
-
-以下契约仍在现行实现中，但与 v0.2.0 的口径不一致，按 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) 随旧契约退出；现状见 [STATUS.md](https://github.com/quanttide/qtcloud-learn/blob/main/STATUS.md)。它们不得被写成 v0.2.0 目标能力，何时下线由发布闸门与用户发令决定。
-
-- 提交评审：`PATCH` 或 `POST /submissions/{id}/review` 的 `review_state` / `review_note`；学习云不做评审，评审与发布治理归 devops 领域。
-- 课时完成度：`POST/GET /enrollments/{enrollmentId}/progress`；学习云不保存课程结构，课时与课堂活动归课程云。
-- `Class.course` 与班级展示投影 `signup` / `note` / `sections`：v0.2.0 起班级不绑定课程，不存课时外键。
-- `POST /classes/{id}/enrollments` 由登录用户登记本人学籍：学籍由班级管理员与平台管理员以名单方式维护，口径见根 `CONTRIBUTING.md` 与 [班级工作空间与领域模型](../dev-guide/class-workspace.md)。
-
 ## 规划中与后续
 
-以下条目按 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) 跟踪，尚未合入路由的端点不可调用；实现并合入路由后再移入正式章节。
+以下条目按 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) 跟踪；尚未合入路由的端点不可调用。
 
-- 旧权限接口 `/memberships`、`/me/memberships` 及上一代班级成员字段已在 v0.2.0-alpha.1 删除，旧路径返回 404。
+- v0.2.0-alpha.1 已删除上一代 `/memberships`、`/me/memberships` 权限接口（404）；v0.2.0-alpha.2 已删除提交评审（`/submissions/{id}/review`）、课时完成度（`/enrollments/{enrollmentId}/progress`）与自助登记学籍（`POST /classes/{id}/enrollments`），`Class.course` 与展示投影字段同时退出。
 - 巡检调度器、离线批量巡检与聚合统计不属于 v0.2.0 正式版必需项，另见后续版本规划。
 
 ## 相关文档

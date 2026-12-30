@@ -26,7 +26,6 @@ func newRouter() *http.ServeMux {
 	learnerStore := store.NewLearnerStore(snap)
 	classStore := store.NewClassStore(snap)
 	enrollmentStore := store.NewEnrollmentStore()
-	progressStore := store.NewProgressStore(snap)
 	artifactStore := store.NewLearnArtifactStore(snap)
 	grantStore := store.NewGrantStore(snap)
 	if persister != nil {
@@ -50,7 +49,7 @@ func newRouter() *http.ServeMux {
 
 	learnerh := handler.NewLearnerHandler(learnerStore, enrollmentStore, artifactStore, auth)
 	classh := handler.NewClassHandler(classStore, enrollmentStore, artifactStore, auth)
-	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, progressStore, grantStore, auth)
+	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, grantStore, auth)
 	artifacth := handler.NewArtifactHandler(artifactStore, learnerStore, classStore, auth)
 	granth := handler.NewAdminGrantHandler(grantStore, classStore, learnerStore, auth)
 	assignmenth := handler.NewAssignmentHandler(
@@ -72,7 +71,7 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /admins/{id}/revoke", granth.Revoke)
 	mux.HandleFunc("GET /me/admin-classes", granth.Me)
 
-	// Assignments / submissions（作业循环 + 名单核对）：班委按班级动作域授权。
+	// Assignments / submissions（作业循环 + 名单核对）：平台管理员或本班有效班级管理员授权。
 	mux.HandleFunc("GET /classes/{id}/assignments", assignmenth.ListByClass)
 	mux.HandleFunc("POST /classes/{id}/assignments", assignmenth.Create)
 	mux.HandleFunc("GET /assignments/{id}", assignmenth.Get)
@@ -82,20 +81,11 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("GET /assignments/{id}/submissions", assignmenth.ListSubmissions)
 	mux.HandleFunc("POST /assignments/{id}/submissions", assignmenth.CreateSubmission)
 	mux.HandleFunc("POST /admin/assignments/{id}/submissions", assignmenth.AdminCreateSubmission)
-	mux.HandleFunc("PATCH /submissions/{id}/review", assignmenth.ReviewSubmission)
-	// FC 拦截 PATCH：POST 别名承担评审动作。
-	mux.HandleFunc("POST /submissions/{id}/review", assignmenth.ReviewSubmission)
 	mux.HandleFunc("GET /me/submissions", assignmenth.MySubmissions)
 
-	// Enrollment（报名）：学员报名自己；管理员查看名单与计数、导入既有报名
-	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.Enroll)
 	mux.HandleFunc("GET /classes/{id}/enrollments", enrollh.ListByClass)
 	mux.HandleFunc("GET /enrollments", enrollh.List)
 	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
-
-	// Progress（课时完成度）：仅报名本人可读写自己的报名（{class_id}:{learner_id}）
-	mux.HandleFunc("POST /enrollments/{enrollmentId}/progress", enrollh.RecordProgress)
-	mux.HandleFunc("GET /enrollments/{enrollmentId}/progress", enrollh.LessonProgress)
 
 	// Learner（学习者）：读公开，写需管理员
 	mux.HandleFunc("GET /learners", learnerh.List)

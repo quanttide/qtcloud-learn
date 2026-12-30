@@ -6,6 +6,10 @@
 
 ### Changed
 
+- 2026-12-30：API 参考随 provider v0.2.0-alpha.2 更新：移除提交评审、课时完成度、自助登记学籍端点与「现行遗留」节；班级模型去掉 `course` 与展示投影字段，改为不绑定课程。
+
+### Changed
+
 - 2026-12-30：API 参考随 provider v0.2.0-alpha.1 更新：正式章节新增班级管理员授权（`GET/POST /classes/{id}/admins`、`POST /admins/{id}/revoke`、`GET /me/admin-classes`）与管理员补录提交（`POST /admin/assignments/{id}/submissions`），学员提交写明 `source=self` 与忽略自填身份；记录上一代 `/memberships` 权限接口已删除（404），「规划中」段改为「规划中与后续」。
 
 

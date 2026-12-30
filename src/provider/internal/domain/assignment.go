@@ -19,13 +19,6 @@ const (
 	SubmissionSourceAdmin = "admin"
 )
 
-// 提交评审状态（现行遗留，v0.2.0 待退出）。
-const (
-	ReviewPending  = "pending"
-	ReviewApproved = "approved"
-	ReviewChanges  = "changes_requested"
-)
-
 // Assignment 是一次班级作业（布置）。
 type Assignment struct {
 	ID        string `json:"id"`

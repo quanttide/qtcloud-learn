@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.2.0-alpha.2] - 2026-12-30（预发布）
+
+### Removed
+
+- 提交评审端点 `PATCH /submissions/{id}/review` 与 `POST /submissions/{id}/review` 退出，提交模型去掉 `review_state` / `review_note`。
+- 课时完成度端点 `GET/POST /enrollments/{enrollmentId}/progress` 退出，相关 store 与 handler 删除。
+- 自助登记学籍端点 `POST /classes/{id}/enrollments` 退出，学籍由管理员名单方式维护。
+- 班级模型去掉 `course` 外键与 `signup` / `note` / `sections` 展示投影字段；新建班级不再要求 `course`，传入这些字段按未定义字段拒绝。
+- 移除上一代学员自助提交与旧本人页面数据路径相关代码。
+
 ## [0.2.0-alpha.1] - 2026-12-30（预发布）
 
 ### 发布记录（2026-12-30）

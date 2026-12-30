@@ -254,47 +254,6 @@ func (h *AssignmentHandler) AdminCreateSubmission(w http.ResponseWriter, r *http
 	writeJSON(w, http.StatusCreated, sub)
 }
 
-type reviewRequest struct {
-	ReviewState string `json:"review_state"`
-	ReviewNote  string `json:"review_note"`
-}
-
-// ReviewSubmission PATCH/POST /submissions/{id}/review：评审状态/备注。
-// 先认证（未登录 401 先于资源 404，避免探测），再加载提交取班级做评审授权。
-func (h *AssignmentHandler) ReviewSubmission(w http.ResponseWriter, r *http.Request) {
-	user, ok := authenticate(w, r, h.Auth)
-	if !ok {
-		return
-	}
-	id := strings.TrimSpace(r.PathValue("id"))
-	var req reviewRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
-		return
-	}
-	state := strings.TrimSpace(req.ReviewState)
-	if state != domain.ReviewPending && state != domain.ReviewApproved && state != domain.ReviewChanges {
-		writeError(w, http.StatusBadRequest, codeInvalidReviewState, "invalid review_state")
-		return
-	}
-	sub, exists := h.Submissions.Get(id)
-	if !exists {
-		writeError(w, http.StatusNotFound, codeSubmissionNotFound, "submission not found")
-		return
-	}
-	if !h.authorizeForClass(w, r, user, sub.ClassID) {
-		return
-	}
-	sub.ReviewState = state
-	sub.ReviewNote = req.ReviewNote
-	updated, err := h.Submissions.Update(sub)
-	if err != nil {
-		h.writeStoreError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, updated)
-}
-
 // Reconcile GET /assignments/{id}/reconcile：
 // 原生学籍核对：以本班学籍（Enrollment）名单 + 本作业的提交记录，算出
 // 已交 / 未交 / 名单外；不接收请求体的名单或提交输入。匿名 401，

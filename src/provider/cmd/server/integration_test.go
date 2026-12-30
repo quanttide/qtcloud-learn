@@ -76,7 +76,7 @@ func mustDecode(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
 func seedClassAndPeople(t *testing.T, mux http.Handler) {
 	t.Helper()
 	if rec := reqJSON(t, mux, http.MethodPost, "/classes", "admin-token",
-		`{"id":"c1","course":"production-internship","name":"生产实习班","status":"running"}`); rec.Code != http.StatusCreated {
+		`{"id":"c1","name":"生产实习班","status":"running"}`); rec.Code != http.StatusCreated {
 		t.Fatalf("create class: %d %s", rec.Code, rec.Body.String())
 	}
 	learners := `[
@@ -175,24 +175,21 @@ func TestIntegration_CommitteeAssignmentLifecycle(t *testing.T) {
 		t.Fatalf("old paste reconcile = %d, want 404", rec.Code)
 	}
 
-	// 班长用 POST 别名评审通过（FC 不支持 PATCH，这是生产实际路径）。
-	rec = reqJSON(t, mux, http.MethodPost, "/submissions/"+subID+"/review", "monitor-token",
-		`{"review_state":"approved","review_note":"齐全"}`)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("POST review alias = %d, want 200: %s", rec.Code, rec.Body.String())
+	// 上一代提交评审端点已退出（v0.2.0-alpha.2）：POST 与 PATCH 均 404。
+	if rec := reqJSON(t, mux, http.MethodPost, "/submissions/"+subID+"/review", "monitor-token",
+		`{"review_state":"approved"}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("legacy POST review = %d, want 404", rec.Code)
 	}
-	if got := mustDecode(t, rec)["review_state"]; got != "approved" {
-		t.Fatalf("review_state = %v, want approved", got)
+	if rec := reqJSON(t, mux, http.MethodPatch, "/submissions/"+subID+"/review", "monitor-token",
+		`{"review_state":"approved"}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("legacy PATCH review = %d, want 404", rec.Code)
 	}
-
-	// 原 PATCH 路由仍可用（本地/网关），与别名行为一致：改为需修改。
-	rec = reqJSON(t, mux, http.MethodPatch, "/submissions/"+subID+"/review", "monitor-token",
-		`{"review_state":"changes_requested"}`)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("PATCH review = %d, want 200: %s", rec.Code, rec.Body.String())
+	// 上一代课时完成度与自助登记学籍端点同样退出。
+	if rec := reqJSON(t, mux, http.MethodGet, "/enrollments/c1:l-stu/progress", "student-token", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("legacy progress = %d, want 404", rec.Code)
 	}
-	if got := mustDecode(t, rec)["review_state"]; got != "changes_requested" {
-		t.Fatalf("PATCH review_state = %v, want changes_requested", got)
+	if rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/enrollments", "student-token", ""); rec.Code != http.StatusNotFound && rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("legacy self-enroll = %d, want 404/405", rec.Code)
 	}
 
 	// 班长可列提交；学员本人 /me/submissions 只看到自己的 2 条。
@@ -219,7 +216,6 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 	for _, tc := range []struct{ method, path, body string }{
 		{http.MethodPost, "/classes/c1/assignments", `{"title":"x"}`},
 		{http.MethodGet, "/assignments/nope/reconcile", ""},
-		{http.MethodPost, "/submissions/s1/review", `{"review_state":"approved"}`},
 		{http.MethodPost, "/classes/c1/admins", `{"learner_id":"l-stu"}`},
 		{http.MethodGet, "/classes/c1/admins", ""},
 		{http.MethodGet, "/me/admin-classes", ""},
@@ -241,11 +237,9 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 	if subRec.Code != http.StatusCreated {
 		t.Fatalf("seed submission = %d %s", subRec.Code, subRec.Body.String())
 	}
-	authSubID := mustDecode(t, subRec)["id"].(string)
 	for _, tc := range []struct{ method, path, body string }{
 		{http.MethodPost, "/classes/c1/assignments", `{"title":"x"}`},
 		{http.MethodGet, "/assignments/" + authAsgID + "/reconcile", ""},
-		{http.MethodPost, "/submissions/" + authSubID + "/review", `{"review_state":"approved"}`},
 		{http.MethodGet, "/classes/c1/admins", ""},
 		{http.MethodPost, "/classes/c1/admins", `{"learner_id":"l-stu"}`},
 	} {

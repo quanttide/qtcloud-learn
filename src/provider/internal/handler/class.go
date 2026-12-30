@@ -160,9 +160,6 @@ func validateClass(class *domain.Class) (code, message string) {
 	if strings.TrimSpace(class.ID) == "" {
 		return codeIDRequired, "id is required"
 	}
-	if strings.TrimSpace(class.Course) == "" {
-		return codeCourseRequired, "course is required"
-	}
 	if strings.TrimSpace(class.Name) == "" {
 		return codeNameRequired, "name is required"
 	}
