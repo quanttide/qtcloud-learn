@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.2.0-beta.1] - 2026-12-30（预发布）
+
+### 发布记录（2026-12-30）
+
+- tag `provider/v0.2.0-beta.1`，本批为内部管理验收，无接口改动（版本字段推进到 `0.2.0-beta.1`）。
+- 验收以 CLI 真实接入为准：`bash tests/accept-provider.sh`（CLI commit `59e20a9`）起身份替身与本地真实 provider，走完整轮闭环并输出 ACCEPT OK —— 建班、导入学籍、授予班级管理员、我的被授权班级、布置作业、学员本人提交（学员 token 调 provider，source=self）、管理员补录（source=admin）、名单、核对（已交 2 / 未交 1 / 名单外 0）、例外列表与处理（waived 留痕）、作品创建并关联作业、本班共享资源（作品、学员档案、班级进度 submitted_count=2 / roster_count=3）、收回授权后再布置作业退出码 4、匿名读共享资源退出码 3、跨班读共享资源退出码 4、旧 `/memberships` 404。
+- 线上只读回读：`/healthz`=200、`GET /classes`=200、`GET /classes/{id}/shared` 匿名 401；公开数据提交数仍为 0，未在线上写入任何数据。
+
 ## [0.2.0-alpha.4] - 2026-12-30（预发布）
 
 ### 发布记录（2026-12-30）
