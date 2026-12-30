@@ -22,6 +22,9 @@ project:
     - title: API参考
       children:
         - file: api-references/provider.md
+    - title: 文档维护规则
+      children:
+        - file: CONTRIBUTING.md
 site:
   template: book-theme
   options:

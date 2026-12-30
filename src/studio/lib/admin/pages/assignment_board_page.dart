@@ -1,5 +1,5 @@
-// 作业循环工作台：选班级 → 布置作业 → 选一份作业查看原生学籍对账结果。
-// 对账由 provider 按本班学籍名单（Enrollment）与提交记录计算，不粘贴名单/提交。
+// 作业循环工作台：选班级 → 布置作业 → 选一份作业查看原生学籍核对结果。
+// 核对由 provider 按本班学籍名单（Enrollment）与提交记录计算，不粘贴名单/提交。
 
 import 'package:flutter/material.dart';
 

@@ -1,4 +1,4 @@
-// 作业循环 API：作业列表/布置 + 按学籍名单对账（只读 GET）。
+// 作业循环 API：作业列表/布置 + 按学籍名单核对（只读 GET）。
 // 写操作只用 GET/POST（FC HTTP 触发器在平台层拦截 PATCH）。
 
 import 'dart:convert';
@@ -71,7 +71,7 @@ class AssignmentApi {
     );
   }
 
-  /// 原生学籍对账：服务端以本班 Enrollment 名单 + 本作业提交记录算出
+  /// 原生学籍核对：服务端以本班 Enrollment 名单 + 本作业提交记录算出
   /// 已交/未交/名单外；不再发送粘贴名单或提交记录。
   Future<ReconcileSummary> reconcile(String assignmentId) async {
     final resp = await _client

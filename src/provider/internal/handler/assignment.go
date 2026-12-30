@@ -257,7 +257,7 @@ func (h *AssignmentHandler) ReviewSubmission(w http.ResponseWriter, r *http.Requ
 }
 
 // Reconcile GET /assignments/{id}/reconcile：
-// 原生学籍对账：以本班学籍（Enrollment）名单 + 本作业的提交记录，算出
+// 原生学籍核对：以本班学籍（Enrollment）名单 + 本作业的提交记录，算出
 // 已交 / 未交 / 名单外；不接收请求体的名单或提交输入。匿名 401，
 // 非本班评审权限 403，作业不存在 404（认证先于资源查询）。
 func (h *AssignmentHandler) Reconcile(w http.ResponseWriter, r *http.Request) {
@@ -277,7 +277,7 @@ func (h *AssignmentHandler) Reconcile(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, h.nativeReconcile(a))
 }
 
-// nativeReconcile 用学籍名单与提交记录构建对账结果：
+// nativeReconcile 用学籍名单与提交记录构建核对结果：
 //   - 学籍中每人：有提交 → submitted（多条标 duplicate、count 为条数，取最新一条）；
 //     无提交 → missing。
 //   - 提交里出现但不在学籍名单的 learner：outside_roster（不并入 missing）。
@@ -361,7 +361,7 @@ func (h *AssignmentHandler) nativeReconcile(a *domain.Assignment) domain.Reconci
 	return summary
 }
 
-// exceptionView 是对账后需要班委处理的例外（未交/未绑定/名单外）及处理状态。
+// exceptionView 是核对后需要班委处理的例外（未交/未绑定/名单外）及处理状态。
 type exceptionView struct {
 	AssignmentID  string `json:"assignment_id"`
 	ClassID       string `json:"class_id"`
@@ -477,7 +477,7 @@ func (h *AssignmentHandler) HandleException(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, http.StatusOK, updated)
 }
 
-// exceptionsFor 从原生对账结果和已保存处理记录合成当前例外列表：
+// exceptionsFor 从原生核对结果和已保存处理记录合成当前例外列表：
 // 未交（含未绑定账号）与名单外为非已交行；同一例外取最新处理记录。
 func (h *AssignmentHandler) exceptionsFor(a *domain.Assignment) []exceptionView {
 	summary := h.nativeReconcile(a)

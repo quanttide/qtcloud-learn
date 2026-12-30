@@ -31,21 +31,11 @@
 
 ## 4. 公开投影与字段边界
 
-公开作品投影可包含作品自身展示字段与托管安全子集（`slug`、`hosted_url`、`content_kind`、`entry_path`、`snapshot_at`、`version`、`link_status`、`last_checked_at` 等），由 provider 按身份裁剪。`artifact_refs`、`source_url`、`check_detail`、`proposal_ref`、`publish_ref` 等内部字段不对匿名公开。
-
-`state` 是作品的管理状态文案（自由文案，不枚举），与 `link_status` 的系统巡检状态正交，也不要互相推导。
+公开投影只包含作品展示字段与托管安全子集，由 provider 按身份裁剪；内部引用（`artifact_refs`、`proposal_ref`、`publish_ref`）、`source_url` 与巡检明细等不对匿名公开，公开投影字段清单与取值以 [API 参考](../api-references/provider.md) 的作品与托管章节为正本。管理状态文案与巡检状态 `link_status` 正交，互不推导。
 
 ## 5. 托管管理与巡检
 
-| 端点族 | 动作 |
-| :-- | :-- |
-| `POST /admin/artifacts/{id}/archive` | 登记 `hosted_url` / `version` / `snapshot_at`；不抓取、不改变 `link_status` |
-| `POST /admin/artifacts/check-links` | 批量对 `source_url`（空则回退 `url`）做 HTTP 外壳探测，回写 `link_status / last_checked_at / check_detail`；相对地址跳过；进程内防重入 |
-| `POST /admin/artifacts/check-content` | 对仓内作品文件树做入口与依赖完整性巡检，回写 `content_check`；不执行脚本 |
-| `GET /admin/artifacts/health` | 返回 `dead / unfixed / no_proposal` 台账与计数 |
-| `GET /admin/artifacts/gitea/health`、`POST /admin/artifacts/align-gitea` | 核对只读 Gitea 接入，按显式对照表补 `proposal_ref` |
-
-约束：
+托管巡检的管理端点（登记快照、外链探测、仓内内容巡检、托管健康、Gitea 只读接入健康与引用对齐）及其请求响应约束见 [API 参考](../api-references/provider.md) 的作品托管章节。这里只写机制约束：
 
 - HTTP 探测只说明外壳可达，不等同于浏览器可玩；「可玩」需真实浏览器逐件验收。
 - 外链探测加超时、并发与进程内防重入，并对回环/链路本地/内网地址做 SSRF 防护，重定向后也检查。

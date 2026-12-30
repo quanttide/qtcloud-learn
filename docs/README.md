@@ -11,12 +11,13 @@
 
 ## docs scope
 
-`docs` 是与 `src/<端>` 并列的独立 scope，遵循同一套特殊文件四件套：
+`docs` 是与 `src/<端>` 并列的独立 scope，维护自己的特殊文件与文档维护规则：
 
 - [README.md](README.md)（本页）— 分区索引与读者边界
 - [ROADMAP.md](ROADMAP.md) — 正式版规划与读者价值
 - [TODO.md](TODO.md) — 随应用预发布同步的文档任务
 - [CHANGELOG.md](CHANGELOG.md) — 文档内容变更
+- [CONTRIBUTING.md](CONTRIBUTING.md) — 文档维护规则
 
 文档内容随应用版本一起交付；文档站另走自己的 `docs/*` tag 线——推 tag 触发 `.github/workflows/deploy-docs.yml` 用 MyST 建站（站点配置见 [myst.yml](myst.yml)），发布到 <https://docs.learn.cloud.quanttide.com>。规划口径见根 [ROADMAP.md](../ROADMAP.md) 与 [TODO.md](../TODO.md)，当前事实见 [STATUS.md](../STATUS.md)。
 

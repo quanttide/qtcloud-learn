@@ -35,7 +35,7 @@ var (
 	errTooManyRedirects = errors.New("too many redirects")
 )
 
-// Config 控制本轮探测的超时、并发与整体预算。
+// Config 控制本轮探测的超时、并发与整体时限。
 type Config struct {
 	Timeout     time.Duration
 	Concurrency int
@@ -128,7 +128,7 @@ func NewChecker(cfg Config) *Checker {
 // Config 返回生效配置。
 func (c *Checker) Config() Config { return c.cfg }
 
-// Check 并发探测所有目标，受整体预算、并发上限与单请求超时约束。
+// Check 并发探测所有目标，受整体时限、并发上限与单请求超时约束。
 func (c *Checker) Check(ctx context.Context, targets []Target) []Result {
 	results := make([]Result, len(targets))
 	if len(targets) == 0 {

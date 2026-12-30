@@ -243,7 +243,7 @@ func TestRouter_AssignmentFlow(t *testing.T) {
 		t.Fatalf("old paste reconcile = %d, want 404", rec.Code)
 	}
 
-	// 原生学籍对账：初始无学籍/提交 -> 200 空汇总。
+	// 原生学籍核对：初始无学籍/提交 -> 200 空汇总。
 	req = httptest.NewRequest(http.MethodGet, "/assignments/"+asgID+"/reconcile", nil)
 	auth(req)
 	rec = httptest.NewRecorder()
@@ -270,7 +270,7 @@ func TestRouter_AssignmentFlow(t *testing.T) {
 		t.Fatalf("create submission = %d, want 201: %s", rec.Code, rec.Body.String())
 	}
 
-	// 对账把无学籍的 l2 提交归到名单外。
+	// 核对把无学籍的 l2 提交归到名单外。
 	req = httptest.NewRequest(http.MethodGet, "/assignments/"+asgID+"/reconcile", nil)
 	auth(req)
 	rec = httptest.NewRecorder()

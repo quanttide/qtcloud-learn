@@ -64,7 +64,7 @@ class SubmissionRecord {
   );
 }
 
-/// 对账后需要班委处理的例外（未交/未绑定/名单外）及处理留痕。
+/// 核对后需要班委处理的例外（未交/未绑定/名单外）及处理留痕。
 class ReconcileException {
   const ReconcileException({
     required this.assignmentId,

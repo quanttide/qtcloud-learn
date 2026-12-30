@@ -2,17 +2,22 @@
 
 本文件记录 `docs` scope 的变更。文档内容随应用版本交付；文档站走自己的 `docs/*` tag 线，每次 tag 对应一次站点发布，条目按站点内容写。首版走预发布（alpha），稳定后转正式。应用版本事实见根 [STATUS.md](../STATUS.md)。
 
+## [Unreleased]
+
+## [0.1.0-alpha.2] - 2026-12-30
+
+### Changed
+
+- 2026-12-30：产品介绍按以学生为中心的教学平台重写，拆为 `intro/index.md`（定位与学员、班级、作业三篇索引）、`intro/learner.md`、`intro/class.md`、`intro/assignment.md`（`index.md` 补写为什么要学习云、与其他云的边界与四类使用者）；全库同步：班级是集体学习的载体、中心对象是学员在班级里的一次一次作业、学员可向本班分享学习进度（删除同班资源只读不可互改与唯一写入口的旧规则）、财务用语改教育用语（含「底账」「记账」，以及「对账」统一改为「核对」、「预算」改为「时限」）。
+- 2026-12-30：`docs/index.md` 收成书的封面、目录与阅读路线，四区名称对齐 `docs/README.md`；`docs/dev-guide/index.md` 里重复的分区表改为链接。
+- 2026-12-30：新增 `docs/CONTRIBUTING.md`，集中写 docs 的文档维护规则（分区与读者边界、同一事实上只写一处、产品介绍细节上限、叙事不堆要点、教育用语禁财务术语、口径以根 CONTRIBUTING 为准、链接与历史不改写、规划中接口、变动记 CHANGELOG）；`docs/README.md` 的 docs scope 登记该文件，根 `CONTRIBUTING.md`、仓库 `AGENTS.md` 与 `docs/README.md` 里“四件套”的固定说法改为按文件名列举、不再写死数量；该文件已列入站点目录 `docs/myst.yml`。
+- 2026-12-30：四分区边界整理——产品介绍删去操作清单、表单字段与核对算法，改为定性并链到用户指南；用户指南去掉版本名括注、模型名与枚举值，各角色「验证」改为使用者回显，验收走法整节改为链接 tests scope，FAQ 只给结论并链理由；开发指南删去与根 CONTRIBUTING 及彼此重复的规则叙述（可见性表与 qtclass 归属表只留 `scope-boundaries.md`），`scope-boundaries.md` 第 1 节改为按实际功能列端位分工并标出现状差异；`portfolio-hosting.md` 的端点与字段清单改为链接 API 参考；`api-references/provider.md` 新增「现行遗留与 v0.2.0 口径差异」标注评审、课时完成度、`Class.course` 与自助登记学籍为待退出契约。`docs/ROADMAP.md` 与 `docs/TODO.md` 同步本轮定位、正式版验收与任务清单，并把文档站版本线（`docs/v0.1.0` 首个正式版，已发 alpha.1）与随应用 `v0.2.0` 交付的文档批次分开写，本轮收口任务归入 `docs/v0.1.0-alpha.2`。
+- 2026-12-30：docs 四分区按班级组织版重建。产品介绍改为班级工作空间定位；用户指南覆盖平台管理员、班级管理员、学员与访客；开发指南补目标架构与现行实现界线；班级工作空间、四端边界与作品托管三篇设计重写；API 参考清理旧权限措辞、补作业/提交/对账/例外索引，并把 `ClassAdminGrant` 与管理员补录列为规划中；删除旧学习档案与旧班级承接文档。
+- 2026-12-30：`docs` 作为独立 scope 配齐 `README.md` / `ROADMAP.md` / `TODO.md` / `CHANGELOG.md`，根 README 与规划索引登记入口。
+
 ## [0.1.0-alpha.1] - 2026-12-30
 
 ### Added
 
 - 文档站上线：`docs/` 按 qtclass 体例成站（介绍、用户指南、开发者指南、API 参考），配 `docs/myst.yml` 站点目录与 `docs/index.md` 入口页；推 `docs/*` tag 触发 `.github/workflows/deploy-docs.yml` 用 MyST 构建并发布到 <https://docs.learn.cloud.quanttide.com>（OSS 桶 `qtcloud-learn-docs`，IaC 见 `manifests/terraform/docs.tf`）
 - 站内文档中指向仓根的相对链接改为绝对地址（仓库页 `https://github.com/quanttide/qtcloud-learn/blob/main/...`），站点内可点
-
-## [Unreleased]
-
-### Changed
-
-- 2026-12-30：产品介绍按以学生为中心的教学平台重写，拆为 `intro/index.md`（定位与学员、班级、作业三篇索引）、`intro/learner.md`、`intro/class.md`、`intro/assignment.md`（`index.md` 补写为什么要学习云、与其他云的边界与四类使用者）；全库同步：班级是集体学习的载体、中心对象是学员在班级里的一次一次作业、学员可向本班分享学习进度（删除同班资源只读不可互改与唯一写入口的旧规则）、财务用语改教育用语（含「底账」「记账」，以及「对账」统一改为「核对」、「预算」改为「时限」）。
-- 2026-12-30：docs 四分区按班级组织版重建。产品介绍改为班级工作空间定位；用户指南覆盖平台管理员、班级管理员、学员与访客；开发指南补目标架构与现行实现界线；班级工作空间、四端边界与作品托管三篇设计重写；API 参考清理旧权限措辞、补作业/提交/对账/例外索引，并把 `ClassAdminGrant` 与管理员补录列为规划中；删除旧学习档案与旧班级承接文档。
-- 2026-12-30：`docs` 作为独立 scope 配齐 `README.md` / `ROADMAP.md` / `TODO.md` / `CHANGELOG.md`，根 README 与规划索引登记入口。

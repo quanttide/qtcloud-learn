@@ -132,7 +132,7 @@ func TestIntegration_CommitteeAssignmentLifecycle(t *testing.T) {
 	if sub["learner_id"] != "l-stu" {
 		t.Fatalf("self submission learner_id = %v, want l-stu（body 伪造必须被忽略）", sub["learner_id"])
 	}
-	// 同一学员再次提交，对账须标重复并取最新。
+	// 同一学员再次提交，核对须标重复并取最新。
 	rec = reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "student-token",
 		`{"url":"https://x/me-v2"}`)
 	if rec.Code != http.StatusCreated {
@@ -149,7 +149,7 @@ func TestIntegration_CommitteeAssignmentLifecycle(t *testing.T) {
 		t.Fatalf("admin outside submit = %d, want 201: %s", rec.Code, rec.Body.String())
 	}
 
-	// 原生学籍对账：名单 2 人；l-stu 已交（重复 2 次）、l-mon 未交、l-out 名单外。
+	// 原生学籍核对：名单 2 人；l-stu 已交（重复 2 次）、l-mon 未交、l-out 名单外。
 	rec = reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/reconcile", "monitor-token", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("monitor reconcile = %d, want 200: %s", rec.Code, rec.Body.String())
@@ -215,7 +215,7 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 	mux := newRouter()
 	seedClassAndPeople(t, mux)
 
-	// 未登录：写作业、对账、评审、任命、成员列表均 401（不是 404，路由已注册）。
+	// 未登录：写作业、核对、评审、任命、成员列表均 401（不是 404，路由已注册）。
 	for _, tc := range []struct{ method, path, body string }{
 		{http.MethodPost, "/classes/c1/assignments", `{"title":"x"}`},
 		{http.MethodGet, "/assignments/nope/reconcile", ""},
@@ -253,7 +253,7 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 		}
 	}
 
-	// 外班学员（已绑定 learner 但非 c1 成员）对账 c1 作业 -> 403。
+	// 外班学员（已绑定 learner 但非 c1 成员）核对 c1 作业 -> 403。
 	rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+authAsgID+"/reconcile", "outsider-token", "")
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("outsider reconcile = %d, want 403", rec.Code)
@@ -372,7 +372,7 @@ func TestIntegration_EnrollmentGateAndRoster(t *testing.T) {
 }
 
 // TestIntegration_ExceptionHandling 覆盖 v0.1.4-alpha.3：
-// 对账例外（未交、未绑定、名单外）；班委逐条处理并留操作者/时间/结论/备注；
+// 核对例外（未交、未绑定、名单外）；班委逐条处理并留操作者/时间/结论/备注；
 // 非法结论 400、未知例外 404、匿名 401、学员 403。
 func TestIntegration_ExceptionHandling(t *testing.T) {
 	startIdentityDirectory(t)

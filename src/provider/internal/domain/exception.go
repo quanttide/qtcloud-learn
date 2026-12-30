@@ -1,6 +1,6 @@
 package domain
 
-// 例外类型：对账后需要班委人工处理的非「已交」情况。
+// 例外类型：核对后需要班委人工处理的非「已交」情况。
 const (
 	ExceptionKindMissing       = "missing"
 	ExceptionKindOutsideRoster = "outside_roster"

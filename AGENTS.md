@@ -18,7 +18,7 @@
 
 ## 写作与更新规则
 
-1. **先分类，再落笔**：`docs/` 与 `tests/` 与 `src/<端>` 是并列的独立 scope，各自使用 README/ROADMAP/TODO/CHANGELOG 四件套，规则相同。当前已发生且可核实的事实 → `STATUS.md`；正式版目标与规划 → ROADMAP；下一预发布批次与任务 → TODO；长期规则 → CONTRIBUTING；已发布变更 → CHANGELOG；导航 → README。同一件事只放一处，其他文件只链接。
+1. **先分类，再落笔**：`docs/` 与 `tests/` 与 `src/<端>` 是并列的独立 scope，各自维护 README、ROADMAP、TODO、CHANGELOG 等特殊文件，规则相同。当前已发生且可核实的事实 → `STATUS.md`；正式版目标与规划 → ROADMAP；下一预发布批次与任务 → TODO；长期规则 → CONTRIBUTING；已发布变更 → CHANGELOG；导航 → README。同一件事只放一处，其他文件只链接。
 2. **ROADMAP/TODO 不写现状**：它们写当前版本、部署 run、线上回读、线上数据量只会过期；改为链接 `[STATUS.md](STATUS.md)`。ROADMAP/TODO 不得出现“当前正式版 / 当前状态 / 现状基线”小节。
 3. **STATUS 只写有证据的事实**：每条当前事实写日期与证据（tag、commit、CI run、线上回读、接口观察）。没核实的不写，计划不冒充现状；STATUS 不得提前写未来承诺。
 4. **维护顺序**：
