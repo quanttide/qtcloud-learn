@@ -1,0 +1,28 @@
+version: 1
+project:
+  title: 量潮学习云
+  description: 以学生为中心的教学平台：班级是集体学习的载体，围着学员在班级里的一次一次作业，记下他做了什么、因此产生了什么能力
+  toc:
+    - file: index.md
+    - title: 介绍
+      children:
+        - file: intro/index.md
+        - file: intro/learner.md
+        - file: intro/class.md
+        - file: intro/assignment.md
+    - title: 用户指南
+      children:
+        - file: user-guide/index.md
+    - title: 开发者指南
+      children:
+        - file: dev-guide/index.md
+        - file: dev-guide/class-workspace.md
+        - file: dev-guide/scope-boundaries.md
+        - file: dev-guide/portfolio-hosting.md
+    - title: API参考
+      children:
+        - file: api-references/provider.md
+site:
+  template: book-theme
+  options:
+    folders: true

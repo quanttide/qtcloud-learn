@@ -10,7 +10,7 @@
 | `ROADMAP.md`、`<scope>/ROADMAP.md`（`src/<端>`、`docs`、`tests`） | 应用/scope 定位、为谁创造价值、正式版业务结果与规划 | 当前版本与部署事实、alpha/beta 任务、现状基线 |
 | `TODO.md`、`<scope>/TODO.md`（`src/<端>`、`docs`、`tests`） | 预发布计划、批次、任务与出口判据 | 当前正式基线、已发布版本的现状与历史、部署证据 |
 | `CONTRIBUTING.md` | 长期适用的产品、数据、文档与工程固定规则 | 当前状态、版本计划、逐任务清单 |
-| `<scope>/CHANGELOG.md`（`src/<端>`、`docs`、`tests`） | 已发布版本的变更历史与发布证据；docs/tests 随应用交付不单独打 tag | 未来计划 |
+| `<scope>/CHANGELOG.md`（`src/<端>`、`docs`、`tests`） | 已发布版本的变更历史与发布证据；docs 走自己的 `docs/*` tag 线（每次 tag 对应一次文档站发布），tests 随应用交付不单独打 tag | 未来计划 |
 | `README.md` | 项目介绍、入口、目录与文档导航 | 状态细节、任务清单 |
 | `AGENTS.md` | AI 维护特殊文件的规则 | 产品规划、项目现状 |
 

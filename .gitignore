@@ -9,6 +9,9 @@ __pycache__/
 node_modules/
 dist/
 
+# MyST 文档站构建产物（docs/myst.yml）
+docs/_build/
+
 # Terraform 本地缓存（state 在 OSS 远程）
 manifests/terraform/.terraform/
 manifests/terraform/.terraform.lock.hcl

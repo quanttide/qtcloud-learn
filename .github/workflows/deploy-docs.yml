@@ -1,0 +1,148 @@
+# 发布文档站 docs：推送 docs/* tag 时用 MyST 构建 HTML，上传 OSS 站点桶
+# （qtcloud-learn-docs，IaC 见 manifests/terraform/docs.tf），并刷新 CDN。
+#
+# 链路（对齐 qtclass 的 deploy-docs.yml，基础设施照 deploy-lite.yml 的 -target 模式）：
+#   docs/* tag → Actions（terraform 只 apply docs 资源 → myst build --html → ossutil cp）
+#   → OSS 桶（静态网站托管）→ CDN（docs.learn.cloud.quanttide.com）
+#   → 用户浏览器
+#
+# 触发说明：用 tag 精确匹配 docs/ 前缀，避免其他 tag 误触发。
+#
+# 所需 GitHub secrets（org / repo 级）：
+#   - ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET：RAM 用户 AccessKey
+#     （OSS 上传 + CDN 刷新 + terraform apply；该 RAM 用户需对文档站桶有写权限）
+
+name: Deploy Docs
+
+on:
+  push:
+    tags:
+      - 'docs/**'
+
+concurrency:
+  group: deploy-docs
+  cancel-in-progress: true
+
+env:
+  OSS_BUCKET: qtcloud-learn-docs
+  OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
+  CDN_DOMAIN: docs.learn.cloud.quanttide.com
+
+jobs:
+  terraform:
+    name: Terraform Apply
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TF_VAR_region: cn-hangzhou
+      TF_VAR_environment: prod
+      TF_STATE_BUCKET: quanttide-terraform-state
+      TF_STATE_KEY: qtcloud-learn/terraform.tfstate
+      ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      ALICLOUD_REGION_ID: cn-hangzhou
+      # image / oss / jwt 是 provider 的模块级必填变量，本清单不用，占位满足校验
+      TF_VAR_image: unused-by-docs
+      TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      TF_VAR_oss_endpoint: oss-cn-hangzhou.aliyuncs.com
+      TF_VAR_jwt_public_key: unused-by-docs
+      TF_DOCS_TARGETS: >-
+        -target=alicloud_oss_bucket.docs
+        -target=alicloud_cdn_domain_new.docs
+        -target=alicloud_cdn_domain_config.docs_private_back
+        -target=alicloud_cdn_domain_config.docs_root_rewrite
+        -target=alicloud_cdn_domain_config.docs_https_force
+        -target=alicloud_alidns_record.docs
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.15.8'
+
+      - name: Terraform Init
+        working-directory: manifests/terraform
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=${{ env.TF_STATE_KEY }}" \
+            -backend-config="region=${{ env.TF_VAR_region }}"
+
+      - name: Terraform Validate
+        working-directory: manifests/terraform
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        working-directory: manifests/terraform
+        run: terraform plan -input=false -no-color ${{ env.TF_DOCS_TARGETS }} -out=tfplan
+
+      - name: Terraform Apply
+        working-directory: manifests/terraform
+        run: terraform apply -input=false -no-color tfplan
+
+  build-and-deploy:
+    name: Build Docs & Deploy to OSS
+    needs: terraform
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install MyST
+        run: npm install -g mystmd
+
+      - name: Build
+        working-directory: docs
+        run: myst build --html
+
+      - name: Add 404 page
+        working-directory: docs
+        run: cp _build/html/index.html _build/html/404.html
+
+      - name: Setup ossutil
+        uses: manyuanrong/setup-ossutil@v3.0
+        with:
+          endpoint: ${{ env.OSS_ENDPOINT }}
+          access-key-id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          access-key-secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+
+      - name: Upload pages
+        run: ossutil cp docs/_build/html/ oss://${{ env.OSS_BUCKET }}/ -r -f --meta "Cache-Control:public,max-age=300"
+
+      - name: Upload hashed assets
+        run: ossutil cp docs/_build/html/_assets/ oss://${{ env.OSS_BUCKET }}/_assets/ -r -f --meta "Cache-Control:public,max-age=31536000"
+
+      - name: Upload entry files
+        run: |
+          ossutil cp docs/_build/html/index.html oss://${{ env.OSS_BUCKET }}/index.html -f --meta "Cache-Control:no-cache"
+          ossutil cp docs/_build/html/404.html oss://${{ env.OSS_BUCKET }}/404.html -f --meta "Cache-Control:no-cache"
+
+      # SPA 深链回退：未命中路径返回 404.html（index.html 副本）时状态码为 200
+      - name: Configure SPA fallback (HTTP 200)
+        run: ossutil website --method put oss://${{ env.OSS_BUCKET }} manifests/oss/website-spa.xml
+
+      - name: Refresh CDN
+        run: |
+          pip install aliyun-python-sdk-cdn
+          python -c "
+          from aliyunsdkcore.client import AcsClient
+          from aliyunsdkcdn.request.v20180510.RefreshObjectCachesRequest import RefreshObjectCachesRequest
+          import os
+          cli = AcsClient(os.environ['ALIYUN_ACCESS_KEY_ID'], os.environ['ALIYUN_ACCESS_KEY_SECRET'], 'cn-hangzhou')
+          req = RefreshObjectCachesRequest()
+          req.set_ObjectPath('https://${{ env.CDN_DOMAIN }}/')
+          req.set_ObjectType('Directory')
+          cli.do_action_with_exception(req)
+          "
+        env:
+          ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}

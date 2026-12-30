@@ -61,6 +61,12 @@ variable "oss_lite_bucket" {
   default     = "qtcloud-learn-lite"
 }
 
+variable "oss_docs_bucket" {
+  description = "文档站 docs 站点桶名（OSS 全局唯一；可覆盖，默认 qtcloud-learn-docs）"
+  type        = string
+  default     = "qtcloud-learn-docs"
+}
+
 variable "gitea_api_base" {
   description = "qtcloud-learn 只读访问课堂社区 Gitea 的基址（FC 环境变量 GITEA_API_BASE）"
   type        = string

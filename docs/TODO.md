@@ -1,6 +1,6 @@
 # docs TODO（预发布计划）
 
-> 本文件只写 docs scope 的预发布计划；正式版规划见 [ROADMAP.md](ROADMAP.md)，当前状态见根 [STATUS.md](../STATUS.md)，变更历史见 [CHANGELOG.md](CHANGELOG.md)。文档随应用版本交付，不单独打 tag。
+> 本文件只写 docs scope 的预发布计划；正式版规划见 [ROADMAP.md](ROADMAP.md)，当前状态见根 [STATUS.md](../STATUS.md)，变更历史见 [CHANGELOG.md](CHANGELOG.md)。文档内容随应用版本交付；文档站随自己的 `docs/*` tag 发布（首次 `docs/v0.1.0-alpha.1`）。
 
 ## v0.2.0「班级组织版」
 
@@ -18,7 +18,7 @@
 ## `v0.2.0-alpha.1` 任务清单
 
 - [ ] 把 API 参考中的班级管理员授权与管理员补录从「规划中」移入正式章节，并补请求/响应字段与错误码。
-- [ ] 删除或改正文档中任何仍可被读成上一代权限模型、旧学员入口或旧班级底账的句子。
+- [ ] 删除或改正文档中任何仍可被读成上一代权限模型、旧学员入口或旧班级记录表述的句子。
 - [ ] 更新用户指南的班级管理员段与平台管理员段，明确授权生效、收回与补录来源。
 - [ ] 跑全库相对链接自检，记录结果到 `docs/CHANGELOG.md` 的 `Unreleased`。
 
@@ -26,7 +26,7 @@
 
 - 不把测试用例、发布命令或实现派工写进 docs scope。
 - 不为未实现接口编造请求/响应字段。
-- 不为 docs scope 单独发版本号或 tag。
+- 不为文档站之外的用途打 docs tag（`docs/*` 只标站点发布）。
 
 ## 相关
 

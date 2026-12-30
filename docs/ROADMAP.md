@@ -1,6 +1,6 @@
 # docs ROADMAP（文档 scope 的正式版规划）
 
-> 本文件只写 `docs` scope 的业务定位与**正式版规划**；当前状态见根 [STATUS.md](../STATUS.md)，预发布计划见 [TODO.md](TODO.md)，变更历史见 [CHANGELOG.md](CHANGELOG.md)。文档随应用交付，不单独打 tag；读者入口见 [README.md](README.md)。
+> 本文件只写 `docs` scope 的业务定位与**正式版规划**；当前状态见根 [STATUS.md](../STATUS.md)，预发布计划见 [TODO.md](TODO.md)，变更历史见 [CHANGELOG.md](CHANGELOG.md)。文档内容随应用交付，文档站随 `docs/*` tag 发布（<https://docs.learn.cloud.quanttide.com>）；读者入口见 [README.md](README.md)。
 
 ## 1. 定位
 

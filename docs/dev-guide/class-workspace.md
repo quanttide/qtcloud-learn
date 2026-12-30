@@ -1,13 +1,13 @@
 # 班级工作空间与领域模型（v0.2.0）
 
-> 状态说明：本文给出 v0.2.0「班级组织版」的目标领域模型与权限边界；当前实现状态见 [STATUS.md](../../STATUS.md)，迁移批次与出口判据见 [provider TODO](../../src/provider/TODO.md)。尚未落地的字段与端点在文中标注为「目标」。
+> 状态说明：本文给出 v0.2.0「班级组织版」的目标领域模型与权限边界；当前实现状态见 [STATUS.md](https://github.com/quanttide/qtcloud-learn/blob/main/STATUS.md)，迁移批次与出口判据见 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md)。尚未落地的字段与端点在文中标注为「目标」。
 
 ## 1. 工作空间是权威事实源
 
 学习云以一**班级工作空间**作为班级记录的归属单位：
 
-- 班级是组织单元（部门/事业部式），不是课程实体，也不是一张工单或项目。
-- 班级底账归班，不随管理员个人走。管理员变化时，只收回旧授权、授予新授权；新管理员直接进入同一个班级工作空间。
+- 班级是集体学习的载体（一群人一起学习的地方），不是课程实体，也不是一张工单或项目。
+- 班级记录归班，不随管理员个人走。管理员变化时，只收回旧授权、授予新授权；新管理员直接进入同一个班级工作空间。
 - 班级管理员是平台管理员在本班授予的**班级管理权限**（目标模型 `ClassAdminGrant`），不是学习者自带的身份，也不是可继承的角色层级。
 - 平台管理员管理建班、学籍、班级管理员授权与跨班/规则外事务；班级管理员在自己被授权的班级内完成日常管理。
 
@@ -15,13 +15,13 @@
 
 | 模型 | 职责 | 关键约束 |
 | :-- | :-- | :-- |
-| `Class` | 班级组织单元与状态 | `id` 调用方提供；生命周期 `recruiting → running → closed` 单向前进 |
+| `Class` | 班级与状态 | `id` 调用方提供；生命周期 `recruiting → running → closed` 单向前进 |
 | `Learner` | 学习者档案与公开展示字段 | 公开字段 `id / name / badge / bio / slug`；`note` 为内部备注；不再承载登录账号绑定 |
-| `Enrollment` | 本班学籍与成员身份 | `class_id + learner_id` 唯一；名单唯一权威；决定本班共享资源读取资格与对账名单 |
+| `Enrollment` | 本班学籍与成员身份 | `class_id + learner_id` 唯一；名单唯一权威；决定本班共享资源与同学进度的读取资格与核对名单 |
 | `ClassAdminGrant`（目标） | 班级管理员授权 | `class_id`、`learner_id`、授予人/时间、收回人/时间、状态（有效/已收回）；写权限仅平台管理员；同班可多名有效管理员；收回后再授予产生新记录 |
 | `Assignment` | 班级作业 | `class_id`、标题、说明、截止时间、状态；班级管理员或平台管理员布置 |
 | `Submission` | 学员对作业的提交 | 作业内以学习者归属；来源区分本人提交与管理员补录（补录记操作人/时间）；可多次提交，历史保留，核对取最新一次 |
-| 例外记录 | 对账后的未交、未绑定、名单外个案及处理 | 结论 `confirmed / waived / noted`；处理留痕（人、时间、结论、备注）；可重复处理、列表取最新 |
+| 例外记录 | 核对后的未交、未绑定、名单外个案及处理 | 结论 `confirmed / waived / noted`；处理留痕（人、时间、结论、备注）；可重复处理、列表取最新 |
 | `LearnArtifact` | 学员作品 | 作者、班级、作业关联；公开 slug 与托管坐标；内部引用字段不对匿名公开 |
 
 `Assignment`、`Submission` 与例外记录是 v0.1.4 已落地的内部管理能力；v0.2.0 接入 Lite 学员本人提交，并把管理员补录拆成独立的管理员来源。
@@ -33,18 +33,18 @@
 | 读方 | 可读 | 不可读 |
 | :-- | :-- | :-- |
 | 匿名访客 | 公开班级与作品投影、公开学员卡与公开作品档案 | 内部备注、提交记录、内部管理字段、Gitea/GitHub 引用坐标 |
-| 本班成员（有 Enrollment） | 本班共享资源：本班学员作品与学员公开档案；本人记录 | 同学提交记录、班级管理字段 |
+| 本班成员（有 Enrollment） | 本班共享资源：本班学员作品、学员公开档案与同学进度；本人记录 | 同学提交记录、班级管理字段 |
 | 提交本人 | 自己的提交及核对回显 | 其他学员的提交 |
-| 班级管理员 | 本班学籍、作业、提交（含补录）、对账、例外、作品管理字段 | 其他班级（除非另获授权）；平台级授权管理 |
+| 班级管理员 | 本班学籍、作业、提交（含补录）、核对、例外、作品管理字段 | 其他班级（除非另获授权）；平台级授权管理 |
 | 平台管理员 | 全部班级（业务数据按权限规则） | 不能代替学员身份登录或以学员身份提交 |
 
 班级管理员读取本班数据的前提是其 `ClassAdminGrant` 当前有效；学籍用于校验成员访问与管理员补录的对象是否在本班。退出学籍即失去本班共享访问权。
 
-## 4. 提交与对账
+## 4. 提交与核对
 
 - **本人提交**：学员在 Lite 登录后为本人本班作业填写提交表单。提交人由登录会话映射到学习者，再校验本班学籍；请求体里的学习者标识不决定提交人。
 - **管理员补录**：平台管理员或本班有效班级管理员为学籍内学员补录离线提交，记录来源=管理员补录、操作人与时间；非本班学员不能补录。
-- **对账**：以本班学籍（`Enrollment`）为名单，与作业的全部提交记录计算 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`。同一学员多条取最新一条并标重复；名单外提交单列，不并入未交。
+- **核对**：以本班学籍（`Enrollment`）为名单，与作业的全部提交记录计算 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`。同一学员多条取最新一条并标重复；名单外提交单列，不并入未交。
 - **例外**：未交、未绑定、名单外进入例外列表；处理结论只影响例外记录，不篡改提交事实；处理记录追加保存。
 
 ## 5. 与 qtclass 的边界
@@ -63,4 +63,4 @@
 
 - [四端边界与数据访问](scope-boundaries.md)
 - [作品托管与公开档案](portfolio-hosting.md)
-- [API 参考](../api-references/provider.md) · [provider TODO](../../src/provider/TODO.md) · [provider ROADMAP](../../src/provider/ROADMAP.md)
+- [API 参考](../api-references/provider.md) · [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) · [provider ROADMAP](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/ROADMAP.md)

@@ -2,7 +2,7 @@
 
 > 本文描述学习云服务端（`qtcloud-learn-provider`）对外提供的 HTTP 接口。接口无版本前缀，资源直挂根路径，核心模型为班级、学籍（Enrollment）、学习者、学员作品、作业与提交。
 >
-> 本文的接口与权限口径按 **v0.2.0「班级组织版」** 整理；已上线实现可能仍是上一版，以 [STATUS.md](../../STATUS.md) 为准；接口切换计划见 [provider TODO](../../src/provider/TODO.md)。尚未合入路由的端点只在文末「规划中」列出，不可调用。
+> 本文的接口与权限口径按 **v0.2.0「班级组织版」** 整理；已上线实现可能仍是上一版，以 [STATUS.md](https://github.com/quanttide/qtcloud-learn/blob/main/STATUS.md) 为准；接口切换计划见 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md)。尚未合入路由的端点只在文末「规划中」列出，不可调用。
 
 ## 通用约定
 
@@ -39,7 +39,7 @@
 
 - 班级：`GET /classes`、`GET /classes/{id}` 公开只读；`POST /classes`、`PUT` 或 `PATCH /classes/{id}`、`DELETE /classes/{id}` 需管理员。
 - 学籍：`POST /classes/{id}/enrollments` 由登录用户登记本人学籍；`GET /classes/{id}/enrollments` 本班班级管理员或平台管理员读学籍名单；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由平台管理员导入既有学籍。
-- 作业与提交：`GET /classes/{id}/assignments` 读本班作业、`POST /classes/{id}/assignments` 布置作业；`GET /assignments/{id}` 读单个作业；`GET /assignments/{id}/submissions` 读提交、`POST /assignments/{id}/submissions` 提交；`GET /assignments/{id}/reconcile` 学籍对账；`GET /assignments/{id}/exceptions` 读例外、`POST /assignments/{id}/exceptions/{learnerId}/handle` 处理例外；`PATCH` 或 `POST /submissions/{id}/review` 写评审状态与备注；`GET /me/submissions` 读本人的提交。
+- 作业与提交：`GET /classes/{id}/assignments` 读本班作业、`POST /classes/{id}/assignments` 布置作业；`GET /assignments/{id}` 读单个作业；`GET /assignments/{id}/submissions` 读提交、`POST /assignments/{id}/submissions` 提交；`GET /assignments/{id}/reconcile` 学籍核对；`GET /assignments/{id}/exceptions` 读例外、`POST /assignments/{id}/exceptions/{learnerId}/handle` 处理例外；`PATCH` 或 `POST /submissions/{id}/review` 写评审状态与备注；`GET /me/submissions` 读本人的提交。
 - 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限学籍本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
 - 学员作品：`GET /portfolios` 匿名安全作品集清单（支持 `class_id`/`learner_slug`/`limit`，带管理员身份返回全量）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员、班级与作业 `assignment_id` 筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
@@ -203,8 +203,8 @@
 - **学员提交**：`POST /assignments/{id}/submissions`，必须已登录且在本班学籍内；服务端按登录身份确定提交人，非管理员提交忽略请求体中的 `learner_id` 与自填姓名（不允许自填学号）；可多次提交（保留历史，核对取最新）。未入班 403，匿名 401。班级管理员可代登记；v0.2.0 起拆为独立的管理员补录端点（见文末规划中），并记录来源与操作人。
 - **提交评审**：`PATCH` 或 `POST /submissions/{id}/review`，请求体 `review_state`（`pending` / `approved` / `changes_requested`）与可选 `review_note`；本班班级管理员或平台管理员可写。
 - **我的提交**：`GET /me/submissions`，登录学员读自己的提交，可按 `class_id` 过滤。
-- **学籍对账**：`GET /assignments/{id}/reconcile` 按本班学籍名单（Enrollment）与全部提交记录计算，返回 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`；只读，不接收请求体的 `roster` / `submissions`。匿名 401，非本班班级管理员 403，作业不存在 404；同一学员多次提交按最新计并标 `duplicate`。
-- **学籍是名单唯一权威**：对账与名单展示以 `Enrollment` 为准，不接收粘贴名单。旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile` 已下线（404）。
+- **学籍核对**：`GET /assignments/{id}/reconcile` 按本班学籍名单（Enrollment）与全部提交记录计算，返回 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`；只读，不接收请求体的 `roster` / `submissions`。匿名 401，非本班班级管理员 403，作业不存在 404；同一学员多次提交按最新计并标 `duplicate`。
+- **学籍是名单唯一权威**：核对与名单展示以 `Enrollment` 为准，不接收粘贴名单。旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile` 已下线（404）。
 - **例外列表**：`GET /assignments/{id}/exceptions` 返回该作业非已交行（`kind`: `missing` 未交 / `unbound` 未绑定账号 / `outside_roster` 名单外）及处理状态（`status`: `open` / `handled`）、`resolution`、`note`、`handled_by`、`handled_by_name`、`handled_at`、`latest_url`；匿名 401，非本班班级管理员 403。
 - **例外处理**：`POST /assignments/{id}/exceptions/{learnerId}/handle`，请求体 `resolution`（`confirmed` 已确认 / `waived` 豁免 / `noted` 仅备注）与可选 `note`；服务端写入操作者身份与时间并追加留痕记录（同一例外可重复处理，列表取最新）；非法结论 400，未知例外 404。
 
@@ -486,7 +486,7 @@
 
 管理员触发一轮外链 HTTP 外壳探测。未登录 401 `authorization_required`；非管理员 403 `admin_required`。请求体可选：`{"ids":["a-1"]}` 只探测指定作品，空对象/空体探测全部作品。响应 `{total, alive, dead, unknown}` 为本轮计数；探测结果回写 `link_status`、`last_checked_at`、`check_detail`（不改变 `state`）。
 
-`source_url` 为空时回退 `url`；相对 URL（`/works/...`）跳过并记 `unknown`；单请求 3–5 秒、并发 4–6、整体预算 ≤45 秒；SSRF 防护拒绝回环/链路本地/RFC1918 与重定向内网地址；只记录 HTTP 外壳可达性，不保证浏览器可玩。进程内防重入，重复触发返回 409 `check_links_in_progress`。请求体非法 400 `invalid_body`，指定作品不存在 404 `artifact_not_found`，空 id 400 `id_required`。
+`source_url` 为空时回退 `url`；相对 URL（`/works/...`）跳过并记 `unknown`；单请求 3–5 秒、并发 4–6、整体时限 ≤45 秒；SSRF 防护拒绝回环/链路本地/RFC1918 与重定向内网地址；只记录 HTTP 外壳可达性，不保证浏览器可玩。进程内防重入，重复触发返回 409 `check_links_in_progress`。请求体非法 400 `invalid_body`，指定作品不存在 404 `artifact_not_found`，空 id 400 `id_required`。
 
 ### POST /admin/artifacts/check-content
 
@@ -496,7 +496,7 @@
 
 依赖提取：`<script src>` / `<link href>` / `<img src>`（含 iframe/source/audio/video）、JS `import ... from '…'`、`export … from '…'`、动态 `import('…')`、`fetch('…')`、CSS `url(...)` 与 `@import`；剥离 `?query` / `#hash`，跳过 `http(s):` / `data:` / `mailto:` / 锚点 / 协议相对地址，`./` 与 `../` 按当前文件目录解析，越界路径丢弃；`JS/HTML/CSS` 依赖继续向下检查（单作品最多 40 个文件）。
 
-响应 `{total, ok, missing_entry, missing_dependency, unreadable, skipped, items?}`；`items` 仅列出非 `ok` / 非 `skipped` 的作品（含 `status`、`missing`、`detail`）。巡检结论回写可选字段 `content_check`（字符串：`ok`、`skipped`、`missing_entry: index.html (n=1)`、`missing_dependency: engine.mjs, decor.mjs (n=2)`、`unreadable: <原因>` 之类），零值兼容，**不进入匿名公开投影**；不改变 `link_status/check_detail/state`。55 秒预算（网关/FC 60 秒内留余量）、并发 4。
+响应 `{total, ok, missing_entry, missing_dependency, unreadable, skipped, items?}`；`items` 仅列出非 `ok` / 非 `skipped` 的作品（含 `status`、`missing`、`detail`）。巡检结论回写可选字段 `content_check`（字符串：`ok`、`skipped`、`missing_entry: index.html (n=1)`、`missing_dependency: engine.mjs, decor.mjs (n=2)`、`unreadable: <原因>` 之类），零值兼容，**不进入匿名公开投影**；不改变 `link_status/check_detail/state`。55 秒时限（网关/FC 60 秒内留余量）、并发 4。
 
 ### GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}
 
@@ -532,7 +532,7 @@
 
 ## 规划中：v0.2.0 班级组织版接口（尚未实现）
 
-以下端点按 [provider TODO](../../src/provider/TODO.md) 计划，**尚未合入路由，不可调用**；实现并合入路由后再移入正式章节。
+以下端点按 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) 计划，**尚未合入路由，不可调用**；实现并合入路由后再移入正式章节。
 
 - 班级管理员授权：`GET /classes/{id}/admins`（平台管理员读本班有效授权）、`POST /classes/{id}/admins`（授予）、`POST /admins/{id}/revoke`（收回）、`GET /me/admin-classes`（当前账号的有效班级管理员授权）。授权资源为 `ClassAdminGrant`，字段与约束见 [班级工作空间与领域模型](../dev-guide/class-workspace.md)。
 - 管理员补录提交：`POST /admin/assignments/{id}/submissions`，平台管理员或本班有效班级管理员为学籍内学员补录离线提交（链接、可选备注）；记录来源、操作人与时间。
@@ -543,4 +543,4 @@
 
 - [产品介绍](../intro/index.md) · [用户指南](../user-guide/index.md) · [开发指南](../dev-guide/index.md)
 - [班级工作空间与领域模型](../dev-guide/class-workspace.md) · [四端边界与数据访问](../dev-guide/scope-boundaries.md) · [作品托管与公开档案](../dev-guide/portfolio-hosting.md)
-- [provider README](../../src/provider/README.md) · [provider TODO](../../src/provider/TODO.md) · [CHANGELOG](../../src/provider/CHANGELOG.md)
+- [provider README](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/README.md) · [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) · [CHANGELOG](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/CHANGELOG.md)

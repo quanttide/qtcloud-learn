@@ -1,6 +1,6 @@
 # 作品托管与公开档案
 
-本文描述学习云公开作品地址、作品内容读取与托管巡检的实现机制。当前部署与线上事实见 [STATUS.md](../../STATUS.md)；接口字段与状态码见 [API 参考](../api-references/provider.md)。
+本文描述学习云公开作品地址、作品内容读取与托管巡检的实现机制。当前部署与线上事实见 [STATUS.md](https://github.com/quanttide/qtcloud-learn/blob/main/STATUS.md)；接口字段与状态码见 [API 参考](../api-references/provider.md)。
 
 ## 1. 目标与约束
 
