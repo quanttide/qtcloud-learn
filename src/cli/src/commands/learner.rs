@@ -2,22 +2,24 @@ use clap::Subcommand;
 use serde_json::json;
 
 use crate::api::ApiClient;
+use crate::commands::{rows_table, s, Out};
 
-/// 学习者子命令（对齐《量潮学习管理标准》Learner 实体：id / user_id / name / badge / note）。
+/// 学习者子命令：读公开，写需平台管理员。
 #[derive(Subcommand)]
 pub enum LearnerCmd {
     /// 创建学习者
     Create {
-        /// 关联 auth 领域的用户 ID（预留）
+        #[arg(long)]
+        id: Option<String>,
+        /// 身份云账号编号（登录身份与学习者的对应）
         #[arg(long)]
         user_id: Option<String>,
-        /// 展示名称
         #[arg(long)]
         name: Option<String>,
-        /// 学员卡计数文案
         #[arg(long)]
         badge: Option<String>,
-        /// 学员卡导语
+        #[arg(long)]
+        bio: Option<String>,
         #[arg(long)]
         note: Option<String>,
     },
@@ -25,64 +27,118 @@ pub enum LearnerCmd {
     List,
     /// 查看学习者详情
     Get {
-        /// 学习者 ID
+        /// 学习者标识
         id: String,
+    },
+    /// 局部更新学习者
+    Update {
+        /// 学习者标识
+        id: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        badge: Option<String>,
+        #[arg(long)]
+        bio: Option<String>,
+        #[arg(long)]
+        note: Option<String>,
+        #[arg(long)]
+        user_id: Option<String>,
+    },
+    /// 删除学习者（不可逆，需 --confirm）
+    Delete {
+        /// 学习者标识
+        id: String,
+        #[arg(long)]
+        confirm: bool,
     },
 }
 
-pub fn run(api: &ApiClient, cmd: LearnerCmd) -> Result<String, String> {
+pub fn run(api: &ApiClient, cmd: LearnerCmd) -> Result<Out, String> {
     match cmd {
         LearnerCmd::Create {
+            id,
             user_id,
             name,
             badge,
+            bio,
             note,
         } => {
             let mut body = json!({});
-            if let Some(u) = user_id {
-                body["user_id"] = json!(u);
+            for (k, val) in [
+                ("id", id),
+                ("user_id", user_id),
+                ("name", name),
+                ("badge", badge),
+                ("bio", bio),
+                ("note", note),
+            ] {
+                if let Some(x) = val {
+                    body[k] = json!(x);
+                }
             }
-            if let Some(n) = name {
-                body["name"] = json!(n);
-            }
-            if let Some(b) = badge {
-                body["badge"] = json!(b);
-            }
-            if let Some(n) = note {
-                body["note"] = json!(n);
-            }
-            let v = api.post("learners", &body)?;
-            Ok(format!(
+            let v = api.post("learners", &body).map_err(|e| e.to_string())?;
+            let text = format!(
                 "已创建学习者 {}（user_id: {}，name: {}）",
-                v["id"].as_str().unwrap_or(""),
-                v["user_id"].as_str().unwrap_or("-"),
-                v["name"].as_str().unwrap_or("-")
-            ))
+                s(&v, "id"),
+                s(&v, "user_id"),
+                s(&v, "name")
+            );
+            Ok(Out::new(v, text))
         }
         LearnerCmd::List => {
-            let list = api.get("learners")?;
-            let arr = list.as_array().ok_or("响应不是数组")?;
-            if arr.is_empty() {
-                return Ok("暂无学习者".to_string());
-            }
-            let mut out = String::from("ID\tuser_id\tname\n");
-            for v in arr {
-                out.push_str(&format!(
-                    "{}\t{}\t{}\n",
-                    v["id"].as_str().unwrap_or(""),
-                    v["user_id"].as_str().unwrap_or(""),
-                    v["name"].as_str().unwrap_or("")
-                ));
-            }
-            Ok(out.trim_end().to_string())
+            let v = api.get("learners").map_err(|e| e.to_string())?;
+            let rows = v.as_array().cloned().unwrap_or_default();
+            let text = rows_table(&rows, &["id", "user_id", "name", "slug"], "暂无学习者");
+            Ok(Out::new(v, text))
         }
         LearnerCmd::Get { id } => {
-            let v = api.get(&format!("learners/{id}"))?;
-            Ok(format!(
+            let v = api
+                .get(&format!("learners/{id}"))
+                .map_err(|e| e.to_string())?;
+            let text = format!(
                 "学习者 {}（user_id: {}，name: {}）",
-                v["id"].as_str().unwrap_or(""),
-                v["user_id"].as_str().unwrap_or(""),
-                v["name"].as_str().unwrap_or("")
+                s(&v, "id"),
+                s(&v, "user_id"),
+                s(&v, "name")
+            );
+            Ok(Out::new(v, text))
+        }
+        LearnerCmd::Update {
+            id,
+            name,
+            badge,
+            bio,
+            note,
+            user_id,
+        } => {
+            let mut body = json!({});
+            for (k, val) in [
+                ("name", name),
+                ("badge", badge),
+                ("bio", bio),
+                ("note", note),
+                ("user_id", user_id),
+            ] {
+                if let Some(x) = val {
+                    body[k] = json!(x);
+                }
+            }
+            let v = api
+                .patch(&format!("learners/{id}"), &body)
+                .map_err(|e| e.to_string())?;
+            let text = format!("已更新学习者 {}（name: {}）", s(&v, "id"), s(&v, "name"));
+            Ok(Out::new(v, text))
+        }
+        LearnerCmd::Delete { id, confirm } => {
+            if !confirm {
+                return Err(format!("删除学习者 {id} 需要 --confirm"));
+            }
+            api.delete(&format!("learners/{id}"))
+                .map_err(|e| e.to_string())?;
+            Ok(Out::new(
+                json!({"deleted": id}),
+                format!("已删除学习者 {id}"),
             ))
         }
     }

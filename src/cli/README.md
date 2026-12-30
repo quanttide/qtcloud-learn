@@ -31,6 +31,10 @@ src/commands/      # 只读与内部管理命令
 tests/             # 本地和 mock HTTP 测试
 ```
 
+## 命令面
+
+`class`、`admin`、`enrollment`、`assignment`、`submission`、`reconcile`、`exception`、`artifact`、`shared`、`learner` 覆盖平台管理员与班级管理员的内部管理读写；`--json` 输出 provider 原始结果，默认输出制表符表格；退出码 0 成功、1 一般错误、3 未登录、4 无权限、5 不存在、6 冲突；删除与收回要求 `--confirm`。命令清单以 `qtcloud-learn --help` 为准。
+
 ## 环境
 
 - API 基址：`--base-url` 优先于 `QTCLOUD_LEARN_API_BASE`，缺省 `https://api.quanttide.com/qtcloud-learn`。

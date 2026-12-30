@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.2.0-alpha.1] - 2026-12-30（预发布）
+
+### Added
+
+- 内部管理完整命令面：`class`（列表、查看、新建、局部更新、删除）、`admin`（读某班授权、授予、收回、我的被授权班级）、`enrollment`（读名单、按名单导入、学籍列表）、`assignment`（列表、查看、布置）、`submission`（提交列表、管理员补录、本人提交列表）、`reconcile show`（学籍核对）、`exception`（列表、逐条处理）、`artifact`（列表、查看、新建、局部更新含关联作业、删除）、`shared get`（本班共享资源：作品、学员公开档案、班级进度）、`learner`（新增局部更新与删除）。
+- 统一 API 客户端：`--base-url` > `QTCLOUD_LEARN_API_BASE` > 线上网关；`--token` > `QTCLOUD_LEARN_TOKEN` 注入 Bearer；`--json` 输出 provider 原始结果；错误按统一错误体 `{error:{code,message}}` 解析，退出码 0 成功、1 一般、3 未登录、4 无权限、5 不存在、6 冲突。
+- 删除、收回等不可逆写命令要求 `--confirm`。
+- `tests/accept-provider.sh`：起身份替身与本地真实 provider，用 CLI 命令走完 v0.2.0 整轮闭环，作为 provider beta 验收接入。
+
 ## [Unreleased]
 
 ### Changed

@@ -8,7 +8,7 @@
 | studio 组件/widget | `src/studio/test/*.dart` | `cd src/studio && flutter test` |
 | lite 组件/契约 | `src/lite/src/*.test.tsx` | `cd src/lite && npm test` |
 | cli 命令/契约 | `src/cli/tests/cli.rs` | `cd src/cli && cargo test` |
-| **跨端验收** | 本目录（按 [TODO.md](TODO.md) 建立） | 套件建立后统一从本目录运行 |
+| **跨端验收** | `tests/accept-provider.sh`（CLI 驱动真实 provider 闭环） | `bash tests/accept-provider.sh` |
 
 ## 这个 scope 验什么
 
