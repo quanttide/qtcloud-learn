@@ -14,13 +14,14 @@
 ### Removed
 - 班级底账改由班级统一管理，移除换届交接包相关约定
 
-## [Unreleased]
+## [0.2.0-alpha.1] - 2026-12-30（预发布）
 
 ### Changed
 
-- v0.2.0-alpha.1：以班级管理员授权（`ClassAdminGrant`）取代上一代 `ClassMembership` 角色/任期模型，新增 `GET/POST /classes/{id}/admins`、`POST /admins/{id}/revoke`、`GET /me/admin-classes`；删除 `/memberships`、`/me/memberships` 及其存储。
+- 以班级管理员授权（`ClassAdminGrant`）取代上一代 `ClassMembership` 角色/任期模型，新增 `GET/POST /classes/{id}/admins`、`POST /admins/{id}/revoke`、`GET /me/admin-classes`；删除 `/memberships`、`/me/memberships` 及其存储。
 - 新增管理员补录提交 `POST /admin/assignments/{id}/submissions`（仅平台管理员或本班有效班级管理员，目标须在本班学籍内，记录来源=admin、操作人与时间）；`POST /assignments/{id}/submissions` 收为学员本人提交并写入 `source=self`。
 - 提交模型增加 `source` / `recorded_by` / `recorded_by_name` 字段。
+- 启动时把旧 `membership.json` 中当前在任的管理角色（含历史管理角色）一次性转为授权记录；旧成员角色行不转，已存在有效授权不重复创建。
 
 ## [0.1.4] - 2026-12-29（正式版）
 

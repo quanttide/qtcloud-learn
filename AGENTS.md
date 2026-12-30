@@ -30,3 +30,4 @@
 7. **不改写历史**：已发布的 CHANGELOG 条目与历史报告不重写；需要更正时写新的更正记录或在报告里留痕。
 8. **读后再改**：改 ROADMAP/TODO/STATUS/CONTRIBUTING 前先读 `AGENTS.md`、`STATUS.md`、`CONTRIBUTING.md` 与目标文件，不以旧对话里的摘要代替磁盘现状；状态引用的版本、run、tag 与线上事实要以磁盘和实际回读为准。
 9. **特殊文件的改动只在本仓 main 收口**：默认只提交并推送 `qtcloud-learn` 自身；父仓/根仓指针不由 AI 自动改动，发令后按 `repo-family-push` 走。
+10. **预发布完成即发布验收**：每个预发布批次（alpha/beta/rc）完成后的当轮即发布并线上回读验收，不再逐次请示：本地闸门绿 → 提交推送 main → 更新本端版本字段与 CHANGELOG → 打该端 tag → 盯部署 run 逐 job 到 success → 线上回读 → 同轮回填各端 CHANGELOG、TODO 与根 STATUS 的发布证据。正式版、不可逆破坏性操作与父仓/根仓指针推送仍需用户发令。
