@@ -5,35 +5,30 @@
 ## 当前基线（事实）
 
 - `Cargo.toml`：crate `qtcloud-learn-cli`、bin `qtcloud-learn`、version `0.0.1`、edition 2021；当前仅为骨架（`version` + `learner`），尚无正式 tag 与发布流水线。
+- 原 `v0.1.0` 只读核心与 `v0.1.1` 运维命令计划并入 `cli/v0.2.0`，不单独发版。
 
-## v0.1.0 预发布序列
+## 下一正式版 v0.2.0（破坏性更新，待用户发令，属 0.2 列车）
 
-目标正式版 `v0.1.0` 见 [ROADMAP.md](ROADMAP.md)。当前只细化 `cli/v0.1.0-alpha.1`。
+目标：CLI 成为 AI 的完整操作入口，覆盖 provider v0.2.0 的全部业务读与写；调用者权限随 token 由 provider 判定；机器可读输出、非交互可脚本化。
 
-### cli/v0.1.0-alpha.1（当前批）learner/artifact 只读命令
+| 批次 | 范围 | 出口判据 |
+| :-- | :-- | :-- |
+| `v0.2.0-alpha.1` | 完整命令面：平台管理与班级管理的读/写命令（班级、管理员授权、学籍、作业、登记提交、学籍对账、例外处理、作品关联与巡检）；统一 API 客户端、token、`--json` 与退出码 | 命令覆盖率矩阵覆盖 provider 业务动作且空缺为 0；mock 测试全绿；三闸门绿 |
+| `v0.2.0-alpha.2` | 契约与文档收口：权限差异与错误码文案、命令文档与 AI 调用示例；移除上一代只读命令/旧字段/旧参数/旧别名 | 旧契约按新契约失败；文档与命令一致 |
+| `v0.2.0-beta.1` | 线上冒烟与三平台构建：正式 token 下平台管理员与班级管理员权限矩阵、授权与登记提交闭环 | 真实 provider 冒烟通过；越权 403、匿名 401 明确退出；三平台构建通过；发布并回读 |
+| `v0.2.0-rc.1` | 只修阻塞、冻结命令契约、release 流水线与 CHANGELOG | 用户发令后发布 |
+| `v0.2.0` | 正式版 | 用户发令后切版本/tag/发布 |
 
-- [ ] `api.rs` 收敛 base-url 解析：`--base-url` > `QTCLOUD_LEARN_API_BASE` > 默认 `https://api.quanttide.com/qtcloud-learn`；统一 GET JSON 与错误解析（非 2xx 读 `{error:{code,message}}`，带退出码分类）。
-- [ ] 全局 token：`--token` / `QTCLOUD_LEARN_TOKEN` 注入 `Authorization: Bearer`；不回显 token。
-- [ ] 完善 `learner list`（表格：id/name/badge）与 `learner get <id>`（默认键值/表格，`--json` 透传）。位置：`src/commands/learner.rs`。
-- [ ] 新增 `src/commands/artifact.rs` 并注册 `Artifact`：`artifact list [--learner ID] [--class ID] [--json]`（query URL-encode）、`artifact get <id> [--json]`；表格列 id/learner/title/state/url（长 url 截断，`--json` 全量）。
-- [ ] `main.rs` / `lib.rs` 接线；`version` 保持读 `CARGO_PKG_VERSION`。
-- [ ] 测试：`tests/cli.rs` 用 `TcpListener` mock，覆盖 `learner list` 200、`artifact list?learner_id=` 查询串、`get` 404 退出码、连接失败退出码、`--json` 输出；不依赖真实网络。
-- [ ] 闸门：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test` 全绿（代理问题用 `cargo --config 'http.proxy=""' ...`，不写进仓库配置）。
+### v0.2.0-alpha.1 任务清单
 
-**出口判据**：上述 mock 测试与三闸门绿；`cli/v0.1.0-alpha.1` 可构建（不依赖真实网络）。
+- [ ] **命令覆盖率矩阵**：列清 provider v0.2.0 的全部业务读/写动作，逐条对应 CLI 命令；验收时矩阵空缺为 0。
+- [ ] **完整管理命令**：覆盖班级与管理员授权（平台管理员）、学籍名单、作业、登记提交、学籍对账、例外处理、作品关联与巡检；读命令含班级、学员、作业、提交、对账与作品。
+- [ ] **API 客户端**：`--base-url` > `QTCLOUD_LEARN_API_BASE` > 默认 `https://api.quanttide.com/qtcloud-learn`；统一解析 JSON 与 `{error:{code,message}}`，按状态与传输错误映射退出码。
+- [ ] **token 与权限**：`--token` / `QTCLOUD_LEARN_TOKEN` 注入 Bearer；不打印、不落盘；不实现角色判定，权限由 provider 决定；401/403 明确退出。
+- [ ] **机器可读输出**：所有查询与写入支持 `--json`；表格默认人类可读；退出码稳定；无交互式确认或提示，适合 AI/脚本调用。
+- [ ] **测试**：`tests/cli.rs` 用 `TcpListener` mock，覆盖成功、401/403、404、连接失败、`--json`、写入请求路径与 body；不依赖真实网络。
+- [ ] **闸门**：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test` 全绿；README 与命令文档同步。
 
-### cli/v0.1.0-alpha.2（候选，标题级）
+### 外部依赖
 
-**范围**：输出格式统一（`--json`/约定）、分页/limit（若 provider 支持）、字段缺失容错；README 命令示例与 provider 文档对齐；shell completion 评估。
-
-### cli/v0.1.0-rc.1（待发令）
-
-**范围**：只修阻塞、冻结命令契约；三平台矩阵构建、`release-cli.yml`（tag `cli/v*`）、CHANGELOG 版本节；线上对 `api.quanttide.com/qtcloud-learn` 冒烟（学员/作品）。正式 `v0.1.0` 与发 tags/发布需用户发令。
-
-### cli/v0.1.1-beta.1（候选，兼容增量，依赖 provider 0.1.1-beta）
-
-**范围**：`artifact check-links [--id ID]`（`POST /admin/artifacts/check-links`，管理员 token，输出 alive/dead/unknown 与 `last_checked_at`；404 提示需 provider ≥0.1.1）；`artifact archive <id>`（`POST /admin/artifacts/{id}/archive`）；401/403 引导设置 `QTCLOUD_LEARN_TOKEN`。不兼容重构留 `v0.2.0`。
-
-### cli/v0.2.0（破坏性，规划，待发令）
-
-**范围**：跟随 provider v0.2 单一新契约（班级管理员授权、登记提交与新只读查询），删除旧字段/旧命令/旧参数/别名与旧退出码；不保留兼容层或双读。**出口**：旧契约明确失败，CHANGELOG 提供迁移说明。
+- provider `v0.2.0-alpha.1` 起的契约（管理员授权、登记提交）与 `v0.2.0-alpha.3` 的班级成员访问接口；命令面按 provider 契约冻结后对齐。CLI 可与 provider 同批开发 mock，真实冒烟在 beta 阶段完成。

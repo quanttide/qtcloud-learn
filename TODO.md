@@ -6,8 +6,8 @@
 
 - 正式基线：provider / studio `v0.1.4`、lite `v0.1.0`；CLI 尚无正式版。
 - `v0.1.4` 已正式发布（内部班级管理基线）：provider/v0.1.4（run `52554675708`）与 studio/v0.1.4（run `52554676084`）均已部署并回读；它仍是上一代入口与权限模型，v0.2.0 统一切换为班级管理员授权与班级工作空间。
-- 下一正式版：`v0.2.0`「内部管理版」（破坏性）：班级管理员在单一班级工作空间完成作业、登记提交、学籍核对与例外处理；平台管理员授予或收回班级管理员权限；普通学员不进入学习云。预发布待发令后按各端 TODO 启动。
-- 下一预发布序列：`v0.2.0-alpha.1`（管理员授权契约与工作台起手）→ `alpha.2`（学员入口与旧契约下线）→ `alpha.3`（账号—学习者关系切换，qtclass 只读契约就绪后启动）→ `beta.1`（内部管理验收与文档）→ `rc.1` → `v0.2.0`。
+- 下一正式版：`v0.2.0`「内部管理版」（破坏性，四端共同交付）：班级管理员在单一班级工作空间完成作业、登记提交、学籍核对与例外处理；平台管理员授予或收回班级管理员权限；学员经 Lite 登录访问本班共享资源与本人记录（编辑按权限受限）；AI 经 CLI 完成全部业务读写。预发布待发令后按各端 TODO 启动。
+- 当前预发布节奏（按端位）：provider `alpha.1 → alpha.2 → alpha.3 → beta.1 → rc.1 → v0.2.0`；studio、lite、cli 各为 `alpha.1 → alpha.2 → beta.1 → rc.1 → v0.2.0`。`lite` 的班级成员访问与 `provider` 的账号—学习者关系切换依赖 qtclass 只读契约；provider/studio/cli 的主干可先走，但 `v0.2.0` 正式版要等四端验收齐。
 
 ## 各端预发布规划
 
@@ -18,4 +18,4 @@
 | lite | [src/lite/TODO.md](src/lite/TODO.md) | [src/lite/ROADMAP.md](src/lite/ROADMAP.md) |
 | cli | [src/cli/TODO.md](src/cli/TODO.md) | [src/cli/ROADMAP.md](src/cli/ROADMAP.md) |
 
-`v0.1.4` 正式版已发布；当前下一预发布批次为 `v0.2.0-alpha.1`，待用户发令启动。`alpha.3` 以 qtclass 的账号—学习者读取契约为前置，不阻断 `alpha.1` / `alpha.2`。
+`v0.2.0-alpha.1` 待用户发令启动；四端同属 `v0.2.0` 列车，详见各端 TODO。`alpha.3` / Lite 班级成员访问以 qtclass 的账号—学习者读取契约为前置。
