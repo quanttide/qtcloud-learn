@@ -1,5 +1,17 @@
 # tests CHANGELOG
 
+## [0.2.0-alpha.2] - 2026-12-30
+
+### Added
+- 新增 tests 的独立维护规则文档，并在根目录 CONTRIBUTING 中明确主 scope 为 Python 项目
+
+### Changed
+- 回填 tests v0.2.0-alpha.1 的发布记录
+
+### Removed
+- 移除提交记录中上一代评审字段（破坏性变更）
+- 移除 tests 中旧契约的退出用例
+
 ## [0.2.0-alpha.2] - 2026-12-30（预发布）
 
 ### Added
