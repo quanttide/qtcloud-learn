@@ -1,4 +1,4 @@
-// 作业核对台端到端 widget 测试：模拟 provider HTTP，走班委原生学籍核对：
+// 作业核对台端到端 widget 测试：模拟 provider HTTP，走班级管理员原生学籍核对：
 // 选作业 → 查看核对 → 看到已交/未交/名单外；断言页面无粘贴入口。
 // 用超高视口让 ListView 一次构建全部子节点，避免多 Scrollable 滚动竞争。
 
@@ -212,7 +212,7 @@ void _useTallSurface(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('班委选作业查看核对 → 看到已交/未交/名单外，无粘贴入口', (tester) async {
+  testWidgets('班级管理员选作业查看核对 → 看到已交/未交/名单外，无粘贴入口', (tester) async {
     _useTallSurface(tester);
     final auth = AuthStore()..token = 'monitor-token';
     final api = AssignmentApi(
@@ -254,7 +254,7 @@ void main() {
     expect(find.textContaining('管理员补录（操作人 monitor）'), findsWidgets);
   });
 
-  testWidgets('班委逐条处理例外：选择结论+备注后保存并显示留痕', (tester) async {
+  testWidgets('班级管理员逐条处理例外：选择结论+备注后保存并显示留痕', (tester) async {
     _useTallSurface(tester);
     final auth = AuthStore()..token = 'monitor-token';
     final api = AssignmentApi(

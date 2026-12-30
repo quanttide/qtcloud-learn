@@ -249,12 +249,13 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
         content: const SingleChildScrollView(
           child: Text(
             '1. 确认顶部班级选对。\n'
-            '2. 在本班作业列表里点要核对的作业「查看核对」，或点「作品」查看/关联该作业作品。\n'
-            '3. 系统按本班学籍名单与本人账号提交记录算出已交 / 未交 / 名单外，不需要粘贴名单或提交记录。\n'
+            '2. 在本班作业列表里点要核对的作业「查看核对」；点「作品」查看/关联该作业作品。\n'
+            '3. 系统按本班学籍名单与提交记录算出已交 / 未交 / 名单外，不需要粘贴名单或提交记录。\n'
             '4. 同一人多次提交只按最新计；在「例外处理」区逐条选择结论、填备注并保存（会留操作者与时间）。\n'
-            '5. 按未交催交，人工确认名单外。\n\n'
-            '完整图文指南见仓内：\n'
-            'src/studio/doc/guide/committee-assignment.md\n\n'
+            '5. 离线交作业的学员用「补录提交」：从本班学籍名单选人，填提交链接与备注，来源记为管理员补录。\n'
+            '6. 核对结果下方的「提交记录」会标出每条是本人提交还是管理员补录。\n\n'
+            '完整指南见仓内：\n'
+            'src/studio/doc/guide/class-workspace.md\n\n'
             '线上入口：https://studio.learn.cloud.quanttide.com',
           ),
         ),

@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## [0.2.0-alpha.2] - 2026-12-30（预发布）
+
+### Removed
+
+- 退役 Studio 上一代学员原型：删除 `lib/main.dart`、`lib/screens/`、`lib/services/`、`lib/widgets/`、旧模型（学生、课程、课表、考勤、进度、评审等）与 `assets/` 样例数据及对应测试；`pubspec.yaml` 去掉不再使用的 `provider` 依赖与 `assets` 声明。
+- 删除不再被调用的 `LearnersApi`（学习者名单改由 `AdminApi.fetchLearners` 读取）。
+- 退役 `doc/screens/` 与 `doc/widgets/` 下的实验室原型页（课程、课题、审批、成员管理、组件规格等）。
+
+### Changed
+
+- 用户指南重写为 [doc/guide/class-workspace.md](doc/guide/class-workspace.md)：谁能看什么（平台管理员 / 班级管理员 / 无授权）、建班与学籍、授予与收回、布置与核对、提交记录来源、补录提交、例外处理与作品关联、常见问题；旧指南 `doc/guide/committee-assignment.md` 退役。
+- 应用内「作业核对怎么用」帮助改为班级工作空间口径（含补录提交与提交记录来源），指向新指南。
+- 界面、注释与测试命名统一为班级管理员、班级工作空间、授予/收回、补录提交，不再出现班委、任命、任期等旧说法。
+- `doc/index.md` 重写为现行文档索引；Studio README 同步。
+
+### 发布记录（2026-12-30）
+
+- tag `studio/v0.2.0-alpha.2`，`flutter analyze` 无问题、`flutter test` 通过、Web release 构建通过。
+
 ## [0.2.0-alpha.1] - 2026-12-30（预发布）
 
 ### Changed

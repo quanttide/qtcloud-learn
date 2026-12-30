@@ -1,4 +1,4 @@
-// Studio 管理员/班委认证状态。
+// Studio 班级工作空间认证状态（平台管理员与班级管理员共用）。
 //
 // alpha.1 用可注入的内存 AuthStore：生产运行时由登录页写入 token；
 // 测试可直接注入 token/成员而不走真实身份云。持久化（shared_preferences）

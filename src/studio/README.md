@@ -6,7 +6,7 @@
 
 ## 业务范围
 
-- 班级工作空间：顶部切换当前班级，空间内导航为 **概览 / 学员 / 作业**。
+- 班级工作空间：顶部切换当前班级，空间内导航为 **概览 / 学员 / 作业**（平台管理员另有 **管理员授权**）。
 - 班级管理员：在被授权班级内完成作业布置、接收学员在 Lite 提交的作业、补录离线提交、学籍核对、例外处理与作品关联。
 - 平台管理员：查看全部班级、管理班级管理员授权（授予 / 收回）、处理跨班与规则外事项。
 - 不承载普通学员入口，不做课程内容、研发治理或对外公开页。
@@ -21,7 +21,7 @@ flutter build web --release --target=lib/main_admin.dart
 flutter run -d chrome --target=lib/main_admin.dart
 ```
 
-线上部署走 `.github/workflows/deploy-studio.yml`（`studio/*` tag）。操作说明在 `doc/guide/`，随 v0.2.0 规划更新；现状见 [STATUS.md](../../STATUS.md)。
+线上部署走 `.github/workflows/deploy-studio.yml`（`studio/*` tag）。操作说明见 [doc/guide/class-workspace.md](doc/guide/class-workspace.md)；现状见 [STATUS.md](../../STATUS.md)。
 
 ## 目录
 
@@ -29,8 +29,7 @@ flutter run -d chrome --target=lib/main_admin.dart
 lib/admin/          # 登录守卫、班级工作空间、页面与 API 客户端
 lib/models/         # 领域模型
 lib/main_admin.dart # Studio 生产入口与构建目标
-doc/guide/          # 用户指南
+doc/guide/          # 班级工作空间使用指南
 test/               # widget 测试
 ```
 
-仓库内其它原型/演示目录不属于当前产品范围；清理与重写计划见 [TODO.md](TODO.md)。
