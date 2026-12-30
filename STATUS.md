@@ -3,7 +3,7 @@
 > 更新日期：2026-12-30
 > 仓库：quanttide/qtcloud-learn
 > 最新提交：见 `git log -1`
-> 版本记录：`src/provider/CHANGELOG.md`、`src/studio/CHANGELOG.md`、`src/lite/CHANGELOG.md`、`src/cli/CHANGELOG.md`
+> 版本记录：`src/provider/CHANGELOG.md`、`src/studio/CHANGELOG.md`、`src/lite/CHANGELOG.md`、`src/cli/CHANGELOG.md`、`docs/CHANGELOG.md`、`tests/CHANGELOG.md`
 > 本文件只写当前可核实事实。正式版规划见 [ROADMAP.md](ROADMAP.md)，预发布计划见 [TODO.md](TODO.md)，发布历史见各端 `CHANGELOG.md`。
 
 ## Scope 状态
@@ -14,6 +14,8 @@
 | Studio (`src/studio`) | `v0.1.4` | 已发布正式版；tag `studio/v0.1.4`；`pubspec.yaml` = `0.1.4+1` | Deploy Studio run `52554676084` success；`version.json=0.1.4`、受保护端点匿名 401、浏览器渲染登录页正常 |
 | Lite (`src/lite`) | `v0.1.0` | 已发布正式版；tag `lite/v0.1.0`；`package.json` = `0.1.0` | 部署 `lite.learn.cloud.quanttide.com`；当前为底部三 Tab：班级 / 作品 / 我的，「我的」是本机身份选择，不是登录班级成员访问 |
 | CLI (`src/cli`) | `0.0.1` 骨架 | 无正式 tag、无发布流水线；当前只有 `version` + `learner` 命令组 | 尚未线上部署 |
+| Docs (`docs/`) | 无独立版本/tag | 四分区文档基线已重建；随应用 main 交付 | 相对链接自检通过（2026-12-30） |
+| Tests (`tests/`) | 无独立版本/tag | scope 特殊文件已就位；跨端 E2E 套件尚未建立 | 尚无跨端用例可跑 |
 
 ## 在飞预发布
 

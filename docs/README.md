@@ -9,6 +9,17 @@
 | 开发指南 `dev-guide/` | 为什么这样分领域、权限与端位边界，实现约束是什么 | 开发者与 agent | [dev-guide/index.md](dev-guide/index.md) |
 | API 参考 `api-references/` | provider 的 HTTP 接口契约 | 集成方 | [api-references/provider.md](api-references/provider.md) |
 
+## docs scope
+
+`docs` 是与 `src/<端>` 并列的独立 scope，遵循同一套特殊文件四件套：
+
+- [README.md](README.md)（本页）— 分区索引与读者边界
+- [ROADMAP.md](ROADMAP.md) — 正式版规划与读者价值
+- [TODO.md](TODO.md) — 随应用预发布同步的文档任务
+- [CHANGELOG.md](CHANGELOG.md) — 文档内容变更
+
+文档随应用版本交付，不单独打 tag。规划口径见根 [ROADMAP.md](../ROADMAP.md) 与 [TODO.md](../TODO.md)，当前事实见 [STATUS.md](../STATUS.md)。
+
 ## 其他口径
 
 - 正式版业务定位与规划见根 [ROADMAP.md](../ROADMAP.md)，预发布计划见 [TODO.md](../TODO.md)。

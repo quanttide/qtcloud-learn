@@ -40,6 +40,8 @@ docs/                        # 四分区文档
 
 provider 本地运行可用 `DATA_DIR` 指向本地 JSON 持久化目录；`OSS_BUCKET` 非空时切换 OSS 整表快照后端。运行配置与接口契约见 [API 参考](../api-references/provider.md)。
 
+测试分层：provider/studio/lite/cli 的单元与组件测试留在各自目录；跨 scope 的端到端与契约验收在 [tests scope](../../tests/README.md)，批次与命令见 [tests/TODO](../../tests/TODO.md)。
+
 ## 事实源与契约约定
 
 - 领域模型以学习管理标准（域仓 `quanttide-learn/docs/specification/`）与 `quanttide-learn-toolkit` 为单一事实源；provider 用类型别名对齐，不在本仓复制一套分叉模型。

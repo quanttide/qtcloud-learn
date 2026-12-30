@@ -7,18 +7,18 @@
 | 文件 | 只写什么 | 不写什么 |
 | :-- | :-- | :-- |
 | `STATUS.md` | 已核实的当前事实：各端当前版本、tag、部署与线上回读、业务数据事实、已知现状 | 未来计划、尚未验证的结论、方案 |
-| `ROADMAP.md`、`src/<端>/ROADMAP.md` | 应用/端位定位、为谁创造价值、正式版业务结果与规划 | 当前版本与部署事实、alpha/beta 任务、现状基线 |
-| `TODO.md`、`src/<端>/TODO.md` | 预发布计划、批次、任务与出口判据 | 当前正式基线、已发布版本的现状与历史、部署证据 |
+| `ROADMAP.md`、`<scope>/ROADMAP.md`（`src/<端>`、`docs`、`tests`） | 应用/scope 定位、为谁创造价值、正式版业务结果与规划 | 当前版本与部署事实、alpha/beta 任务、现状基线 |
+| `TODO.md`、`<scope>/TODO.md`（`src/<端>`、`docs`、`tests`） | 预发布计划、批次、任务与出口判据 | 当前正式基线、已发布版本的现状与历史、部署证据 |
 | `CONTRIBUTING.md` | 长期适用的产品、数据、文档与工程固定规则 | 当前状态、版本计划、逐任务清单 |
-| `src/<端>/CHANGELOG.md` | 已发布版本的变更历史与发布证据 | 未来计划 |
+| `<scope>/CHANGELOG.md`（`src/<端>`、`docs`、`tests`） | 已发布版本的变更历史与发布证据；docs/tests 随应用交付不单独打 tag | 未来计划 |
 | `README.md` | 项目介绍、入口、目录与文档导航 | 状态细节、任务清单 |
 | `AGENTS.md` | AI 维护特殊文件的规则 | 产品规划、项目现状 |
 
-所有端位现状统一写在根 `STATUS.md`，不按端位拆 STATUS 文件。
+所有 scope（含 `src/<端>`、`docs/`、`tests/`）的现状统一写在根 `STATUS.md`，不按 scope 拆 STATUS 文件。
 
 ## 写作与更新规则
 
-1. **先分类，再落笔**：当前已发生且可核实的事实 → `STATUS.md`；正式版目标与规划 → ROADMAP；下一预发布批次与任务 → TODO；长期规则 → CONTRIBUTING；已发布变更 → CHANGELOG；导航 → README。同一件事只放一处，其他文件只链接。
+1. **先分类，再落笔**：`docs/` 与 `tests/` 与 `src/<端>` 是并列的独立 scope，各自使用 README/ROADMAP/TODO/CHANGELOG 四件套，规则相同。当前已发生且可核实的事实 → `STATUS.md`；正式版目标与规划 → ROADMAP；下一预发布批次与任务 → TODO；长期规则 → CONTRIBUTING；已发布变更 → CHANGELOG；导航 → README。同一件事只放一处，其他文件只链接。
 2. **ROADMAP/TODO 不写现状**：它们写当前版本、部署 run、线上回读、线上数据量只会过期；改为链接 `[STATUS.md](STATUS.md)`。ROADMAP/TODO 不得出现“当前正式版 / 当前状态 / 现状基线”小节。
 3. **STATUS 只写有证据的事实**：每条当前事实写日期与证据（tag、commit、CI run、线上回读、接口观察）。没核实的不写，计划不冒充现状；STATUS 不得提前写未来承诺。
 4. **维护顺序**：
