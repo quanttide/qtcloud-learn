@@ -29,7 +29,7 @@ tests/         # 跨端验收 scope（跨 scope 的端到端与契约测试）
 
 - 根索引：[ROADMAP.md](ROADMAP.md)（业务定位与正式版索引）· [TODO.md](TODO.md)（预发布版本索引）· [STATUS.md](STATUS.md)（当前状态）
 - 端位规划（正式版在 ROADMAP，预发布在 TODO）：[provider](src/provider/ROADMAP.md)（[TODO](src/provider/TODO.md)）· [lite](src/lite/ROADMAP.md)（[TODO](src/lite/TODO.md)）· [studio](src/studio/ROADMAP.md)（[TODO](src/studio/TODO.md)）· [cli](src/cli/ROADMAP.md)（[TODO](src/cli/TODO.md)）
-- 支撑 scope：docs（[ROADMAP](docs/ROADMAP.md) / [TODO](docs/TODO.md)）· tests（[ROADMAP](tests/ROADMAP.md) / [TODO](tests/TODO.md)）；文档随应用交付，测试只做跨端验收，均不单独打应用 tag。
+- 支撑 scope：docs（[ROADMAP](docs/ROADMAP.md) / [TODO](docs/TODO.md)）· tests（[ROADMAP](tests/ROADMAP.md) / [TODO](tests/TODO.md)）；文档随应用交付走 `docs/*` tag，测试只做跨端验收走 `tests/*` tag（版本在根 `pyproject.toml`）。
 - 固定规则与文档分工见 [CONTRIBUTING.md](CONTRIBUTING.md)；AI 维护特殊文件的规则见 [AGENTS.md](AGENTS.md)。
 - 规划中的版本号均为建议，实际发版与 tag 由人工确认。
 

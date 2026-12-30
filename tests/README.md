@@ -8,13 +8,17 @@
 | studio 组件/widget | `src/studio/test/*.dart` | `cd src/studio && flutter test` |
 | lite 组件/契约 | `src/lite/src/*.test.tsx` | `cd src/lite && npm test` |
 | cli 命令/契约 | `src/cli/tests/cli.rs` | `cd src/cli && cargo test` |
-| **跨端验收** | `tests/accept-provider.sh`（CLI 驱动真实 provider 闭环） | `bash tests/accept-provider.sh` |
+| **跨端验收** | `tests/test_*.py`（pytest 套件，CLI 驱动真实 provider 闭环） | 仓库根 `pytest` |
 
 ## 这个 scope 验什么
 
 - 一条真实业务链：平台管理员授权 → 班级管理员布置作业 → 学员在 Lite 提交 → Studio 读取与补录 → 学籍核对 → 处理例外 → Lite 回显。
 - 跨端契约：权限矩阵（平台管理员/班级管理员/本班成员/匿名）、来源差异（本人提交/管理员补录）、列表空值 `[]`、旧契约明确失败。
 - 失败路径与边界：未登录、越班、非本班学籍、代填他人、旧接口 404/410。
+
+## 跑法与版本
+
+在仓库根跑 `pytest`（配置见根 `pyproject.toml`，依赖 `pytest`）；套件会自行编译并起本地 provider、身份替身与一次性临时目录，跑完清理。`tests` 是独立 scope：版本号在根 `pyproject.toml` 的 `version`，发布走 `tests/*` tag（`qtcloud-devops release publish -v tests/vX.Y.Z -y`），发布记录写在本目录 `CHANGELOG.md`。
 
 ## 数据与环境
 

@@ -1,6 +1,19 @@
 # tests CHANGELOG
 
-本文件记录 `tests` scope 的变更。tests 不单独打 tag，随应用版本交付。
+## [0.2.0-alpha.1] - 2026-12-30（预发布）
+
+### Added
+
+- 根 `pyproject.toml`：项目名 `qtcloud-learn`、tests scope 版本号与 pytest 配置（`testpaths = ["tests"]`）。
+- `tests/conftest.py`：身份替身（`/qtcloud-auth/userinfo` 与 `/qtcloud-auth/oauth/token` password grant）、本地真实 provider（内存存储、随机端口）、真实 CLI 与 HTTP 客户端的夹具；每个用例一套新栈。
+- `tests/test_provider_loop.py`（pytest）：完整闭环（建班与学籍 → 授予班级管理员 → 布置作业 → 学员本人提交 → 管理员补录 → 名单 → 核对 → 例外处理留痕 → 作品关联 → 本班共享资源与班级进度 → 收回授权后再操作被拒 → 匿名 401 / 跨班 403 / 不存在 404 → 上一代契约路径 404/405）、补录拒绝名单外学员、学员不能代他人提交、共享资源不暴露内部字段、匿名与非本班权限矩阵。
+- `tests` 作为独立 scope 发版本：版本号在根 `pyproject.toml`，发布走 `tests/*` tag，发布记录写在本文件。
+
+### Removed
+
+- 删除 `tests/accept-provider.sh`（bash 版验收脚本，由 pytest 套件取代）。
+
+本文件记录 `tests` scope 的变更。`tests` 是独立 scope，走 `tests/*` tag 线发版本；版本号在根 `pyproject.toml`。
 
 ## [Unreleased]
 
