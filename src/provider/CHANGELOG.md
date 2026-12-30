@@ -16,6 +16,11 @@
 
 ## [0.2.0-alpha.1] - 2026-12-30（预发布）
 
+### 发布记录（2026-12-30）
+
+- tag `provider/v0.2.0-alpha.1`（commit `1648e3f`），Deploy Provider run `52723824553` success（Build & Push Image、Terraform Apply）。
+- 线上回读：`/healthz`=200、`GET /classes`=200、旧 `GET /memberships`=404；新授权与补录路由在公网网关尚未登记，返回 404，待 `categories/quanttide-platform` 网关登记后回读新路径（仓内 `go test ./... -count=1` 全绿覆盖新端点）。
+
 ### Changed
 
 - 以班级管理员授权（`ClassAdminGrant`）取代上一代 `ClassMembership` 角色/任期模型，新增 `GET/POST /classes/{id}/admins`、`POST /admins/{id}/revoke`、`GET /me/admin-classes`；删除 `/memberships`、`/me/memberships` 及其存储。

@@ -10,7 +10,7 @@
 
 | Scope | 当前版本 | 状态 | 最近部署与回读 |
 | :-- | :-- | :-- | :-- |
-| Provider (`src/provider`) | `v0.1.4` | 已发布正式版；tag `provider/v0.1.4`；`internal/version/version.go` = `0.1.4` | Deploy Provider run `52554675708` success；线上回读 `production-internship` 作业 `[]`、`asn-1` 提交 `[]`、`assignment_id` 筛选生效 |
+| Provider (`src/provider`) | `v0.2.0-alpha.1`（预发布） | tag `provider/v0.2.0-alpha.1`；`internal/version/version.go` = `0.2.0-alpha.1`；班级管理员授权与管理员补录、旧 `/memberships` 删除 | Deploy Provider run `52723824553` success（Build & Push Image + Terraform Apply）；线上回读 `/healthz`=200、`/classes`=200、旧 `/memberships`=404；新授权与补录路由待平台网关登记后公网回读（仓内集成测试全绿，2026-12-30） |
 | Studio (`src/studio`) | `v0.1.4` | 已发布正式版；tag `studio/v0.1.4`；`pubspec.yaml` = `0.1.4+1` | Deploy Studio run `52554676084` success；`version.json=0.1.4`、受保护端点匿名 401、浏览器渲染登录页正常 |
 | Lite (`src/lite`) | `v0.1.0` | 已发布正式版；tag `lite/v0.1.0`；`package.json` = `0.1.0` | 部署 `lite.learn.cloud.quanttide.com`；当前为底部三 Tab：班级 / 作品 / 我的，「我的」是本机身份选择，不是登录班级成员访问 |
 | CLI (`src/cli`) | `0.0.1` 骨架 | 无正式 tag、无发布流水线；当前只有 `version` + `learner` 命令组 | 尚未线上部署 |
@@ -19,7 +19,7 @@
 
 ## 在飞预发布
 
-- 无在飞预发布批次。`v0.2.0` 尚未启动，版本源与 tag 未改。
+- `provider/v0.2.0-alpha.1` 已发布（预发布）；`v0.2.0` 四端列车其余端未启动，下一批为 provider `v0.2.0-alpha.2`。
 
 ## 线上数据事实（2026-12-30 核对）
 
