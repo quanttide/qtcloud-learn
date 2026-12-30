@@ -1,38 +1,36 @@
-# 学习云 Studio (`qtcloud_learn_studio`)
+# 学习云 Studio（qtcloud_learn_studio）
 
-量潮学习云的客户端。Flutter 编写。
+量潮学习云的内部班级工作空间客户端，Flutter 编写。平台管理员与班级管理员使用同一个班级工作空间；普通学员访问在 Lite，不在 Studio。
+
+业务规划见 [ROADMAP.md](ROADMAP.md)，预发布计划见 [TODO.md](TODO.md)，当前版本、部署与线上事实见 [STATUS.md](../../STATUS.md)；固定规则见 [CONTRIBUTING.md](../../CONTRIBUTING.md)，AI 维护规则见 [AGENTS.md](../../AGENTS.md)，变更历史见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 业务范围
+
+- 班级工作空间：顶部切换当前班级，空间内导航为 **概览 / 学员 / 作业**。
+- 班级管理员：在被授权班级内完成作业布置、接收学员在 Lite 提交的作业、补录离线提交、学籍核对、例外处理与作品关联。
+- 平台管理员：查看全部班级、管理班级管理员授权（授予 / 收回）、处理跨班与规则外事项。
+- 不承载普通学员入口，不做课程内容、研发治理或对外公开页。
 
 ## 开发
 
 ```bash
-# 运行测试
-flutter test
-
-# 静态检查
+flutter pub get
 flutter analyze
-
-# 运行（Linux）
-flutter run -d linux
+flutter test
+flutter build web --release --target=lib/main_admin.dart
+flutter run -d chrome --target=lib/main_admin.dart
 ```
+
+线上部署走 `.github/workflows/deploy-studio.yml`（`studio/*` tag）。操作说明在 `doc/guide/`，随 v0.2.0 规划更新；现状见 [STATUS.md](../../STATUS.md)。
 
 ## 目录
 
 ```
-lib/models/     # 统一领域模型（学员 / 课程 / 考核等）
-lib/services/   # 数据服务（LearnDataService / AssessmentService，支持 API 与离线 assets）
-lib/screens/    # 页面（登录 / 仪表盘 / 我的课程 / 进度 / 课表 / 课堂考勤 / 班级 / 考核）
-lib/admin/      # LMS 后台（概览 / 学员 / 立项）
-lib/widgets/    # 通用组件（StatusChip / MetricCard 等）
-assets/         # 离线演示数据（本地模式默认读取）
+lib/admin/          # 登录守卫、班级工作空间、页面与 API 客户端
+lib/models/         # 领域模型
+lib/main_admin.dart # Studio 生产入口与构建目标
+doc/guide/          # 用户指南
+test/               # widget 测试
 ```
 
-## 数据模式
-
-- **本地模式（默认）**：从 `assets/*.json` 读取演示数据。
-- **API 模式**：`LearnDataService(baseUrl: ...)` / `AssessmentService(baseUrl: ...)`
-  对接 `qtcloud-learn-provider`，失败自动回退本地 assets。
-- **登录**：认证 API 未排期，当前为本地模拟登录（默认第一个学员）。
-
-## 相关文档
-
-- [CHANGELOG.md](CHANGELOG.md) — 变更记录
+仓库内其它原型/演示目录不属于当前产品范围；清理与重写计划见 [TODO.md](TODO.md)。

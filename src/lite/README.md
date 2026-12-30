@@ -1,38 +1,38 @@
 # qtcloud-learn-lite
 
-量潮学习云的学习者公开档案展示端。一个地址只对应一位学习者，无需登录、只读，承载学习档案的四区信息架构：产出、考核记录、学习轨迹、能力画像。
+量潮学习云的**公开成果橱窗与本班资源访问端**，React + Vite 编写。
 
-管理动作（成果仓库、学员管理、归档与状态）在 Studio 进行，Lite 只做公开展示。当前只有产出区接入真实作品，其余三区保留空态，不填假数据。
+业务规划见 [ROADMAP.md](ROADMAP.md)，预发布计划见 [TODO.md](TODO.md)，当前版本、部署与线上事实见 [STATUS.md](../../STATUS.md)；固定规则见 [CONTRIBUTING.md](../../CONTRIBUTING.md)，AI 维护规则见 [AGENTS.md](../../AGENTS.md)，变更历史见 [CHANGELOG.md](CHANGELOG.md)。
 
-部署走 `.github/workflows/deploy-lite.yml`（`lite/*` tag → OSS 桶 `qtcloud-learn-lite` + CDN `lite.learn.cloud.quanttide.com`）。
+## 业务范围
+
+- 公开成果橱窗：访客浏览公开班级与学员作品，通过稳定链接直接试玩。
+- 班级成员访问：登录且在本班有学籍的学员可读本班共享资源（同学的作品与学员公开档案）和本人记录。
+- 本人作业提交：学员登录后可为本人在本班的作业填写提交表单（提交链接与可选备注），可再次提交；这是 Lite 给学员的唯一写入口。
+- 同班同学资源只读、不可互改；提交记录与内部字段只本人、班级管理员与平台管理员可见；不承载班级管理写操作，管理在 Studio / CLI。
 
 ## 开发
 
 ```bash
 npm install
-npm test        # vitest
-npm run lint    # eslint
-npm run build   # tsc -b && vite build
+npm run dev      # 本地开发
+npm run lint     # eslint
+npm test         # vitest
+npm run build    # tsc -b && vite build
 ```
+
+部署走 `.github/workflows/deploy-lite.yml`（`lite/*` tag → OSS + CDN）。当前部署地址、页面现状与已知缺口见 [STATUS.md](../../STATUS.md)。
 
 ## 结构
 
 ```
 src/
-├── profile.ts   # 公开档案类型 + 学习云取数与组装
-├── learners.seed.json # 首批导入/测试用的静态快照（页面运行不读）
-├── App.tsx      # 单页：页眉 → 学习者卡 → 四区骨架 → 页脚
-├── App.css      # 档案页样式（学习者卡、四区、作品网格、状态色）
-├── App.test.tsx # 单学习者、四区空态、作品外链与内部备注不可见断言
-└── public/works/ # 没有外链的作品图（文件名用学员 id）
+├── App.tsx / BottomNav.tsx    # 底部 Tab 与页面外壳
+├── CatalogPages.tsx           # 班级 / 作品列表页
+├── PortfolioPage.tsx          # 作品 / 学员档案页
+├── ProfileViews.tsx           # 档案展示组件
+├── contentFetch.ts / router.ts # 取数与路由
+└── *.test.tsx                 # 访客公开读、作品外链与权限边界测试
 ```
 
-## 数据面
-
-公开读接口为 `GET /learners/{id}` 与 `GET /artifacts?learner_id={id}`。地址参数 `?learner=<id>` 指定学习者，缺省取 `GET /learners` 返回列表的第一位。`VITE_QTCLOUD_LEARN_API_BASE_URL` 可覆盖基址，缺省走 `https://api.quanttide.com/qtcloud-learn`。
-
-公开学员卡只展示 `id`、`name`、`badge`、`bio`，不展示内部备注 `note`。作品采用学习管理标准的状态文案，只是展示文案，不参与公开判定；是否公开由后续的档案发布授权模型决定。`src/learners.seed.json` 仅用于首批导入与测试夹具，页面运行不读。
-
-## 许可
-
-随仓库 [Apache-2.0](../../LICENSE)。
+数据来自 `qtcloud-learn-provider` 的公开与班级成员访问契约；接口基址与取数细节见 `contentFetch.ts` 与 provider API 参考。
