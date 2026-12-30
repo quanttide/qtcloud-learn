@@ -12,6 +12,7 @@
 - 2026-12-30：`docs/index.md` 收成书的封面、目录与阅读路线，四区名称对齐 `docs/README.md`；`docs/dev-guide/index.md` 里重复的分区表改为链接。
 - 2026-12-30：新增 `docs/CONTRIBUTING.md`，集中写 docs 的文档维护规则（分区与读者边界、同一事实上只写一处、产品介绍细节上限、叙事不堆要点、教育用语禁财务术语、口径以根 CONTRIBUTING 为准、链接与历史不改写、规划中接口、变动记 CHANGELOG）；`docs/README.md` 的 docs scope 登记该文件，根 `CONTRIBUTING.md`、仓库 `AGENTS.md` 与 `docs/README.md` 里“四件套”的固定说法改为按文件名列举、不再写死数量；该文件已列入站点目录 `docs/myst.yml`。
 - 2026-12-30：四分区边界整理——产品介绍删去操作清单、表单字段与核对算法，改为定性并链到用户指南；用户指南去掉版本名括注、模型名与枚举值，各角色「验证」改为使用者回显，验收走法整节改为链接 tests scope，FAQ 只给结论并链理由；开发指南删去与根 CONTRIBUTING 及彼此重复的规则叙述（可见性表与 qtclass 归属表只留 `scope-boundaries.md`），`scope-boundaries.md` 第 1 节改为按实际功能列端位分工并标出现状差异；`portfolio-hosting.md` 的端点与字段清单改为链接 API 参考；`api-references/provider.md` 新增「现行遗留与 v0.2.0 口径差异」标注评审、课时完成度、`Class.course` 与自助登记学籍为待退出契约。`docs/ROADMAP.md` 与 `docs/TODO.md` 同步本轮定位、正式版验收与任务清单，并把文档站版本线（`docs/v0.1.0` 首个正式版，已发 alpha.1）与随应用 `v0.2.0` 交付的文档批次分开写，本轮收口任务归入 `docs/v0.1.0-alpha.2`。
+- 2026-12-30：发布 `docs/v0.1.0-alpha.2`（commit `9505c54`），Deploy Docs run `52721892255` success，线上回读 <https://docs.learn.cloud.quanttide.com> 首页、`/contributing/` 与四分区 200，新文案命中、旧验收表与版本名括注消失。
 - 2026-12-30：docs 四分区按班级组织版重建。产品介绍改为班级工作空间定位；用户指南覆盖平台管理员、班级管理员、学员与访客；开发指南补目标架构与现行实现界线；班级工作空间、四端边界与作品托管三篇设计重写；API 参考清理旧权限措辞、补作业/提交/对账/例外索引，并把 `ClassAdminGrant` 与管理员补录列为规划中；删除旧学习档案与旧班级承接文档。
 - 2026-12-30：`docs` 作为独立 scope 配齐 `README.md` / `ROADMAP.md` / `TODO.md` / `CHANGELOG.md`，根 README 与规划索引登记入口。
 

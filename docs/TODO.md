@@ -7,7 +7,7 @@
 | 批次 | 文档范围 | 出口判据 |
 | :-- | :-- | :-- |
 | `docs/v0.1.0-alpha.1`（已发布） | 文档站上线与四分区基线：MyST 建站、四分区入口与站点目录 | 站点构建发布成功、四分区可读（发布记录见 [CHANGELOG.md](CHANGELOG.md)） |
-| `docs/v0.1.0-alpha.2`（本轮） | 写作边界与维护规则收口：口径统一为以学生为中心、班级是集体学习的载体；四分区边界整理；新增 `docs/CONTRIBUTING.md`；首页收成封面目录与阅读路线；教育用语统一；ROADMAP/TODO 对齐 | 四分区边界复检通过；全库链接自检通过；财务用语扫描为 0（已发布历史 CHANGELOG 除外）；变更记入 `docs/CHANGELOG.md` 的 `Unreleased` |
+| `docs/v0.1.0-alpha.2`（已发布） | 写作边界与维护规则收口：口径统一为以学生为中心、班级是集体学习的载体；四分区边界整理；新增 `docs/CONTRIBUTING.md`；首页收成封面目录与阅读路线；教育用语统一；ROADMAP/TODO 对齐 | 四分区边界复检通过；全库链接自检通过；财务用语扫描为 0（已发布历史 CHANGELOG 除外）；变更记入 `docs/CHANGELOG.md` 的 `Unreleased` |
 | `docs/v0.1.0-beta.1` | 文档收口与站内复核：按 `docs/CONTRIBUTING.md` 全库复检，核对站点目录与仓根链接，修遗留不一致 | 全库链接自检通过；站点目录含 `CONTRIBUTING.md`；无悬空待定项阻塞发布 |
 | `docs/v0.1.0` | 随用户发令打 `docs/v0.1.0` tag 发布文档站 | 线上回读可开，`version` 与 CHANGELOG 事实一致 |
 
@@ -19,7 +19,7 @@
 - [x] API 参考新增「现行遗留与 v0.2.0 口径差异」，把评审、课时完成度、`Class.course` 与自助登记学籍标为待退出。
 - [x] 新增 `docs/CONTRIBUTING.md`（文档维护规则）并列入站点目录，`docs/index.md` 收成封面、目录与阅读路线，四区名称对齐 `docs/README.md`。
 - [x] 术语统一为教育用语（对账→核对、预算→时限、记账→记录，不用账本/底账），历史 CHANGELOG 不改写。
-- [x] 跑全库相对链接自检，结果记入 `docs/CHANGELOG.md` 的 `Unreleased`（以上条目均已落盘，尚未打 tag 发布；打 tag 时补发布证据）。
+- [x] 跑全库相对链接自检；发布 tag `docs/v0.1.0-alpha.2`（commit `9505c54`），Deploy Docs run `52721892255` success，线上回读四分区与 `/contributing/` 200、新文案命中，旧验收表与版本名括注消失。
 
 ### `docs/v0.1.0-beta.1` 任务清单
 
