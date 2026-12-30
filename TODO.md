@@ -5,7 +5,7 @@
 ## 下一正式版与预发布序列
 
 - 下一正式版：`v0.2.0`「班级组织版」（破坏性，四端共同交付）：班级管理员在单一班级工作空间布置作业、接收学员在 Lite 提交的作业、补录离线提交、学籍核对与例外处理；平台管理员授予或收回班级管理员权限；学员经 Lite 登录访问本班共享资源、本人记录并在 Lite 提交本人作业；AI 经 CLI 覆盖全部内部管理读写。预发布待发令后按各端 TODO 启动。
-- 当前预发布节奏（按端位）：provider `alpha.1 → alpha.2 → alpha.3 → beta.1 → rc.1 → v0.2.0`；studio、lite、cli 各为 `alpha.1 → alpha.2 → beta.1 → rc.1 → v0.2.0`。`lite` 的班级成员访问与 `provider` 的账号—学习者关系切换依赖 qtclass 只读契约；provider/studio/cli 的主干可先走，但 `v0.2.0` 正式版要等四端验收齐。
+- 当前预发布节奏（按端位）：provider `alpha.1 → alpha.2 → alpha.3 → beta.1 → rc.1 → v0.2.0`；studio、lite、cli 各为 `alpha.1 → alpha.2 → beta.1 → rc.1 → v0.2.0`。`lite` 的班级成员访问与 `provider` 的学员本人访问不依赖外部关系契约（学习者与账号的对应由学习云自己保存）；`v0.2.0` 正式版要等四端验收齐。
 
 ## 各 scope 预发布规划
 
@@ -18,4 +18,4 @@
 | docs | [docs/TODO.md](docs/TODO.md) | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | tests | [tests/TODO.md](tests/TODO.md) | [tests/ROADMAP.md](tests/ROADMAP.md) |
 
-`v0.2.0-alpha.1` 待用户发令启动；四端同属 `v0.2.0` 列车，详见各端 TODO。`alpha.3` / Lite 班级成员访问以 qtclass 的账号—学习者读取契约为前置。
+四端同属 `v0.2.0` 列车，详见各端 TODO；`provider` 的 alpha.1 与 alpha.2 已发布，`alpha.3` 做学员本人访问，不依赖外部关系契约。

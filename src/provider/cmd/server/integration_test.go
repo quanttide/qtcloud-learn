@@ -532,3 +532,81 @@ func TestIntegration_CORSWriteMethods(t *testing.T) {
 		t.Errorf("Allow-Headers %q missing authorization", h)
 	}
 }
+
+// TestIntegration_ClassSharedResources 本班共享资源：
+// 本班学籍成员可读本班作品与学员公开档案；非本班 403；匿名 401；
+// 共享资源只含公开投影（不含 user_id / note / 内部引用字段）。
+func TestIntegration_ClassSharedResources(t *testing.T) {
+	startIdentityDirectory(t)
+	mux := newRouter()
+	seedClassAndPeople(t, mux)
+
+	// 本班学籍学员与本班班级管理员可读。
+	if rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/shared", "student-token", ""); rec.Code != http.StatusOK {
+		t.Fatalf("member shared = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/shared", "monitor-token", ""); rec.Code != http.StatusOK {
+		t.Fatalf("class admin shared = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	// 非本班学员 403，匿名 401，班级不存在 404。
+	if rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/shared", "outsider-token", ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("outsider shared = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/shared", "", ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("anon shared = %d, want 401", rec.Code)
+	}
+	if rec := reqJSON(t, mux, http.MethodGet, "/classes/nope/shared", "student-token", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("missing class shared = %d, want 404", rec.Code)
+	}
+
+	// 造一件本班作品：共享视图应包含它，且只给公开投影。
+	if rec := reqJSON(t, mux, http.MethodPost, "/learners", "admin-token",
+		`{"id":"l-share","user_id":"u-share","name":"共享甲","badge":"1 个作品","bio":"介绍","note":"内部备注"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("seed learner = %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodPost, "/admin/enrollments", "admin-token",
+		`{"class_id":"c1","learner_id":"l-share","username":"share"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("enroll share learner = %d: %s", rec.Code, rec.Body.String())
+	}
+	artifact := `{"id":"art-share","learner_id":"l-share","class_id":"c1","title":"作品甲","note":"作品说明","state":"已完成","url":"https://example.com/a","artifact_refs":["office-1"]}`
+	if rec := reqJSON(t, mux, http.MethodPost, "/artifacts", "admin-token", artifact); rec.Code != http.StatusCreated {
+		t.Fatalf("seed artifact = %d: %s", rec.Code, rec.Body.String())
+	}
+
+	rec := reqJSON(t, mux, http.MethodGet, "/classes/c1/shared", "student-token", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("member shared = %d: %s", rec.Code, rec.Body.String())
+	}
+	var shared struct {
+		Artifacts []map[string]any `json:"artifacts"`
+		Learners  []map[string]any `json:"learners"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &shared); err != nil {
+		t.Fatal(err)
+	}
+	if len(shared.Artifacts) != 1 || shared.Artifacts[0]["id"] != "art-share" {
+		t.Fatalf("shared artifacts = %s", rec.Body.String())
+	}
+	for _, hidden := range []string{"artifact_refs", "proposal_ref", "source_url"} {
+		if _, leaked := shared.Artifacts[0][hidden]; leaked {
+			t.Fatalf("shared artifact leaked %s: %v", hidden, shared.Artifacts[0])
+		}
+	}
+	foundShare := false
+	for _, l := range shared.Learners {
+		if l["id"] == "l-share" {
+			foundShare = true
+			if l["name"] != "共享甲" || l["badge"] != "1 个作品" || l["bio"] != "介绍" {
+				t.Fatalf("shared learner card = %v", l)
+			}
+			for _, hidden := range []string{"user_id", "note"} {
+				if _, leaked := l[hidden]; leaked {
+					t.Fatalf("shared learner leaked %s: %v", hidden, l)
+				}
+			}
+		}
+	}
+	if !foundShare {
+		t.Fatalf("shared learners missing l-share: %s", rec.Body.String())
+	}
+}

@@ -39,7 +39,7 @@
 
 ## 5. 与 qtclass 的边界
 
-课程内容、课时与课堂活动归 qtclass；账号—学习者的只读对应关系由 qtclass 提供，学习云不维护该关系，也不提供账号绑定、换绑或解绑入口与 API；学习云只保存本班工作空间里产生的作业、提交、作品与过程记录。完整归属表与跨系统读取约定见 [scope-boundaries.md](scope-boundaries.md)。
+课程内容、课时与课堂活动归 qtclass；学习者与账号的对应关系由学习云自己保存（`Learner.user_id`），不提供账号绑定、换绑或解绑入口与 API；学习云只保存本班工作空间里产生的作业、提交、作品与过程记录。完整归属表与跨系统读取约定见 [scope-boundaries.md](scope-boundaries.md)。
 
 ## 6. 非目标
 

@@ -6,6 +6,10 @@
 
 ### Changed
 
+- 2026-12-30：口径更正为登录身份与学习者的对应由学习云自己保存（`Learner.user_id`），不依赖 qtclass 关系契约：根 CONTRIBUTING 第 8 条、README、ROADMAP、TODO、产品介绍三篇、用户指南、开发指南、API 参考与各端规划同步改写；API 参考随 provider v0.2.0-alpha.3 新增「本班共享资源」一节（`GET /classes/{id}/shared`），并删除已下线的自助登记学籍小节。
+
+### Changed
+
 - 2026-12-30：API 参考随 provider v0.2.0-alpha.2 更新：移除提交评审、课时完成度、自助登记学籍端点与「现行遗留」节；班级模型去掉 `course` 与展示投影字段，改为不绑定课程。
 
 ### Changed

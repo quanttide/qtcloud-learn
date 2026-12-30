@@ -38,6 +38,7 @@
 ## 接口索引
 
 - 班级：`GET /classes`、`GET /classes/{id}` 公开只读；`POST /classes`、`PUT` 或 `PATCH /classes/{id}`、`DELETE /classes/{id}` 需管理员。
+- 本班共享资源：`GET /classes/{id}/shared` 本班学籍成员、本班有效班级管理员与平台管理员可读本班学员作品与学员公开档案（公开投影）。
 - 学籍：`GET /classes/{id}/enrollments` 本班班级管理员或平台管理员读学籍名单；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由平台管理员导入既有学籍。
 - 班级管理员授权：`GET /classes/{id}/admins` 平台管理员读本班授权记录（含已收回）；`POST /classes/{id}/admins` 平台管理员授予；`POST /admins/{id}/revoke` 平台管理员收回；`GET /me/admin-classes` 当前账号的有效班级管理员授权。
 - 作业与提交：`GET /classes/{id}/assignments` 读本班作业、`POST /classes/{id}/assignments` 布置作业；`GET /assignments/{id}` 读单个作业；`GET /assignments/{id}/submissions` 读提交、`POST /assignments/{id}/submissions` 学员本人提交、`POST /admin/assignments/{id}/submissions` 管理员补录（限本班学籍）；`GET /assignments/{id}/reconcile` 学籍核对；`GET /assignments/{id}/exceptions` 读例外、`POST /assignments/{id}/exceptions/{learnerId}/handle` 处理例外；`GET /me/submissions` 读本人的提交。
@@ -114,7 +115,7 @@
 
 ## 学籍（Enrollment）
 
-学籍记录某位学习者属于某个班级，同时也是本班成员身份。同一班级与同一学员的组合唯一，仅 `recruiting` 状态的班级接受新学籍登记。学籍是不可随意删除的事实记录，不提供删除接口。
+学籍记录某位学习者属于某个班级，同时也是本班成员身份。同一班级与同一学员的组合唯一；学籍由平台管理员或本班有效班级管理员按名单维护，学员不能自助登记；学籍是不可随意删除的事实记录，不提供删除接口。
 
 | 字段 | 类型 | 取值 |
 | :-- | :-- | :-- |
@@ -123,31 +124,6 @@
 | `learner_id` | string | 学习者标识 |
 | `username` | string | 学籍登记时身份云返回的用户名，可为空 |
 | `created_at` | string | 学籍登记时间 |
-
-### POST /classes/{id}/enrollments
-
-登录用户登记本人学籍，不需要请求体，请求体内容不会被读取。服务端按 Bearer 的 `sub` 解析学习者，尚未建档时自动生成。
-
-班级不存在返回 404 `class_not_found`；班级状态不是 `recruiting` 返回 409 `class_not_open_for_enrollment`，当前状态写入 `message`：
-
-```json
-{"error": {"code": "class_not_open_for_enrollment", "message": "class is running, not open for enrollment"}}
-```
-
-接口幂等：新学籍返回 201 且 `created` 为 `true`，重复登记返回 200 且 `created` 为 `false`，首次登记的 `username` 快照不再刷新。
-
-```json
-{
-  "enrollment": {
-    "id": "bootcamp-2027-01:lea-3",
-    "class_id": "bootcamp-2027-01",
-    "learner_id": "lea-3",
-    "username": "zhangsan",
-    "created_at": "2026-12-22T02:10:00Z"
-  },
-  "created": true
-}
-```
 
 ### GET /enrollments
 
@@ -188,6 +164,30 @@
 
 相关错误码：`invalid_body`、`class_id_required`、`learner_or_user_id_required`、`class_not_found`、`learner_not_found`、`enrollment_not_saved`。
 
+## 本班共享资源
+
+### GET /classes/{id}/shared
+
+需登录。按学籍确认本班读资格：本班有学籍的学员、本班有效班级管理员与平台管理员可读；非本班 403 `class_forbidden`，匿名 401，班级不存在 404 `class_not_found`。
+
+返回本班共享资源，只含公开投影：
+
+```json
+{
+  "class_id": "c1",
+  "artifacts": [
+    {"id": "art-1", "learner_id": "l-1", "class_id": "c1", "title": "作品甲", "note": "作品说明", "state": "已完成", "url": "https://example.com/a"}
+  ],
+  "learners": [
+    {"id": "l-1", "name": "张三", "badge": "1 个作品", "bio": "个人介绍", "slug": "zhangsan"}
+  ]
+}
+```
+
+- `artifacts` 是该班学员作品，字段与匿名作品投影一致，不含 `artifact_refs`、`proposal_ref`、`source_url` 等内部引用。
+- `learners` 是该班学籍学员的公开学员卡，不含 `user_id` 与内部备注 `note`。
+- 提交记录与内部管理字段不在共享范围内；同学内容只读、不可互改。学习进度分享的入口与字段待定。
+
 ## 班级管理员授权
 
 班级管理员授权（`ClassAdminGrant`）是平台管理员对某位学习者某个班级的授权；同一班可有多名有效管理员；同一学习者同班已有有效授权时再授予返回 409 `grant_already_exists`；收回后再次授予生成新的授权记录。
@@ -220,7 +220,7 @@
 
 ## 学习者
 
-学习者承载学习域的身份与展示信息，账号资料仍归身份云；账号与学员的绑定/换绑/解绑是量潮课堂（qtclass）的主数据职责，学习云不新增绑定入口或界面。现有 `user_id` 非空时与学习者一一对应，仅作历史兼容与当前登录身份读取。
+学习者承载学习域的身份与展示信息，账号资料仍归身份云；学习者与账号由 `user_id`（身份云 `sub`，非空时唯一）对应，对应关系由学习云自己保存，不依赖外部关系契约，也不提供账号绑定/换绑/解绑界面。
 
 | 字段 | 类型 | 必填 | 约束 |
 | :-- | :-- | :-- | :-- |
@@ -254,7 +254,7 @@
 
 管理员局部更新，按合并语义仅覆盖请求体出现的字段，未出现的字段保持原值，未定义字段被忽略。`id` 以路径为准，请求体中的 `id` 不生效。合并结果仍带 `id`，因此 `name` 不能改为空串；清空 `badge`、`bio` 或 `note` 传空串即可。
 
-现有 `user_id` 字段可经管理员档案更新接口写入或清空，仅保留历史兼容，不作为产品账号绑定入口（绑定/换绑/解绑归 qtclass）；被占用的 `user_id` 返回 409 `learner_user_id_conflict`；`slug` 格式非法返回 400 `invalid_slug`，与既有学习者（含存量派生 slug）冲突返回 409 `learner_slug_conflict`。学习者不存在返回 404 `learner_not_found`；成功返回 200 与更新后的学习者。
+`user_id` 可经管理员档案接口写入或清空，用作登录身份与学习者的对应（学习云不提供绑定/换绑/解绑界面）；被占用的 `user_id` 返回 409 `learner_user_id_conflict`；`slug` 格式非法返回 400 `invalid_slug`，与既有学习者（含存量派生 slug）冲突返回 409 `learner_slug_conflict`。学习者不存在返回 404 `learner_not_found`；成功返回 200 与更新后的学习者。
 
 ### DELETE /learners/{id}
 

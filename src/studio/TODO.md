@@ -27,4 +27,4 @@
 
 ### 外部依赖
 
-- provider `v0.2.0-alpha.1` 的管理员授权与补录提交契约是 Studio alpha.1 的接口前置；学员本人提交数据随 provider alpha.3 上线，需联调显示来源。qtclass 的账号—学习者读取契约只影响 provider alpha.3，不阻断 Studio 起手。
+- provider `v0.2.0-alpha.1` 的管理员授权与补录提交契约是 Studio alpha.1 的接口前置；学员本人提交数据随 provider alpha.3 上线，需联调显示来源。学员本人访问不依赖外部关系契约，不阻断 Studio 起手。

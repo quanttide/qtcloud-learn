@@ -52,6 +52,7 @@ func newRouter() *http.ServeMux {
 	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, grantStore, auth)
 	artifacth := handler.NewArtifactHandler(artifactStore, learnerStore, classStore, auth)
 	granth := handler.NewAdminGrantHandler(grantStore, classStore, learnerStore, auth)
+	sharedh := handler.NewSharedHandler(classStore, enrollmentStore, artifactStore, learnerStore, grantStore, auth)
 	assignmenth := handler.NewAssignmentHandler(
 		assignmentStore, submissionStore, exceptionStore, classStore, learnerStore, enrollmentStore, grantStore, auth)
 
@@ -82,6 +83,9 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /assignments/{id}/submissions", assignmenth.CreateSubmission)
 	mux.HandleFunc("POST /admin/assignments/{id}/submissions", assignmenth.AdminCreateSubmission)
 	mux.HandleFunc("GET /me/submissions", assignmenth.MySubmissions)
+
+	// 本班共享资源（作品与学员公开档案）：本班学籍成员、本班有效班级管理员与平台管理员可读。
+	mux.HandleFunc("GET /classes/{id}/shared", sharedh.ByClass)
 
 	mux.HandleFunc("GET /classes/{id}/enrollments", enrollh.ListByClass)
 	mux.HandleFunc("GET /enrollments", enrollh.List)

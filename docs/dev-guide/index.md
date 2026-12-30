@@ -38,7 +38,7 @@ provider 本地运行可用 `DATA_DIR` 指向本地 JSON 持久化目录；`OSS_
 ## 事实源与契约约定
 
 - 领域模型以学习管理标准（域仓 `quanttide-learn/docs/specification/`）与 `quanttide-learn-toolkit` 为单一事实源；provider 用类型别名对齐，不在本仓复制一套分叉模型。
-- 班级工作空间拥有的实体、可见性分层与提交核对规则见 [class-workspace.md](class-workspace.md) 与 [scope-boundaries.md](scope-boundaries.md)；功能落在哪一端见后者的「端位功能分工」；课程内容、课时与课堂活动归 qtclass，账号—学习者对应关系按 qtclass provider 的只读契约读取。
+- 班级工作空间拥有的实体、可见性分层与提交核对规则见 [class-workspace.md](class-workspace.md) 与 [scope-boundaries.md](scope-boundaries.md)；功能落在哪一端见后者的「端位功能分工」；课程内容、课时与课堂活动归 qtclass；学习者与账号的对应关系由学习云自己保存。
 - 上一代班级成员模型在 v0.2.0-alpha.1 删除，不在新代码里继续引用。
 - 新增端点未合入路由前，只写在文档的「规划中」并标注尚未实现；不能写进现行契约或直接调用。
 
