@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.2.0-beta.2] - 2026-12-30（预发布）
+
+### Removed
+
+- 提交记录不再返回上一代评审字段 `review_state` / `review_note`（`domain.Submission` 移除这两个字段）；同时清掉上一代遗留的未用错误码（`course_required`、`lesson_slug_required`、`invalid_progress_status`、`progress_not_saved`、`invalid_review_state`）。
+- 由 tests scope `v0.2.0-alpha.2` 的「旧契约退出」用例发现并锁定：上一代字段在 alpha.2 只删了端点、没删字段。
+
+### 发布记录（2026-12-30）
+
+- tag `provider/v0.2.0-beta.2`；`gofmt -l .` 无输出、`go vet ./...` 干净、`go test ./... -count=1` 全绿。
+
 ## [0.2.0-beta.1] - 2026-12-30（预发布）
 
 ### 发布记录（2026-12-30）

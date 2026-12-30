@@ -7,37 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-ADMIN = "admin-token"
-MONITOR = "monitor-token"
-STUDENT = "student-token"
-STUDENT2 = "student2-token"
-
-
-def seed_class(stack: Any, class_id: str = "accept-class") -> None:
-    """前置：平台管理员建班、建学习者、导入学籍、授予班级管理员。"""
-    code, bodies, out = stack.cli(ADMIN, "--json", "class", "create", "--id", class_id, "--name", "验收班", "--status", "recruiting")
-    assert code == 0, out
-    for learner_id, user_id, name in [
-        ("l-mon", "u-monitor", "班级管理员"),
-        ("l-stu", "u-student", "学员甲"),
-        ("l-stu2", "u-student2", "学员乙"),
-    ]:
-        code, _, out = stack.cli(ADMIN, "--json", "learner", "create", "--id", learner_id, "--user-id", user_id, "--name", name)
-        assert code == 0, out
-    for learner_id, username in [("l-mon", "monitor"), ("l-stu", "student"), ("l-stu2", "student2")]:
-        code, _, out = stack.cli(
-            ADMIN, "--json", "enrollment", "import", "--class", class_id, "--learner", learner_id, "--username", username
-        )
-        assert code == 0, out
-    code, grant, out = stack.cli(ADMIN, "--json", "admin", "grant", "--class", class_id, "--learner", "l-mon")
-    assert code == 0, out
-    assert grant["status"] == "active"
-
-
-def create_assignment(stack: Any, class_id: str = "accept-class", title: str = "第一次作业") -> str:
-    code, body, out = stack.cli(MONITOR, "--json", "assignment", "create", "--class", class_id, "--title", title)
-    assert code == 0, out
-    return body["id"]
+from support import ADMIN, MONITOR, STUDENT, STUDENT2, create_assignment, seed_class, submit_as_student
 
 
 def test_closed_loop_grant_assign_submit_backfill_reconcile_shared_revoke(stack: Any) -> None:
@@ -51,8 +21,7 @@ def test_closed_loop_grant_assign_submit_backfill_reconcile_shared_revoke(stack:
     asn = create_assignment(stack)
 
     # 学员本人提交：学员 token 直接调 provider（CLI 不代持学员身份）
-    status, self_sub = stack.http("POST", f"/assignments/{asn}/submissions", STUDENT, {"url": "https://example.com/stu", "note": "我的说明"})
-    assert status == 201, self_sub
+    self_sub = submit_as_student(stack, asn, url="https://example.com/stu", note="我的说明")
     assert self_sub["source"] == "self"
     assert self_sub["learner_id"] == "l-stu"
 
@@ -146,10 +115,7 @@ def test_student_cannot_submit_for_someone_else(stack: Any) -> None:
     seed_class(stack)
     asn = create_assignment(stack)
     # 请求体里塞别人的 learner_id 也无效：服务端按登录身份记为本人
-    status, body = stack.http(
-        "POST", f"/assignments/{asn}/submissions", STUDENT, {"learner_id": "l-stu2", "learner_name": "学员乙", "url": "https://example.com/x"}
-    )
-    assert status == 201, body
+    body = submit_as_student(stack, asn, learner_id="l-stu2", learner_name="学员乙", url="https://example.com/x")
     assert body["learner_id"] == "l-stu"
     assert body["source"] == "self"
 
@@ -157,12 +123,13 @@ def test_student_cannot_submit_for_someone_else(stack: Any) -> None:
 def test_shared_resources_do_not_expose_internal_fields(stack: Any) -> None:
     seed_class(stack)
     asn = create_assignment(stack)
-    stack.http("POST", f"/assignments/{asn}/submissions", STUDENT, {"url": "https://example.com/stu", "note": "内部说明"})
+    submit_as_student(stack, asn, url="https://example.com/stu", note="内部说明")
     status, shared = stack.http("GET", "/classes/accept-class/shared", STUDENT)
     assert status == 200, shared
+    # 共享作品的投影与匿名作品投影一致（含 note），但不含内部引用字段
     for artifact in shared["artifacts"]:
-        assert "note" not in artifact
-        assert "artifact_ids" not in artifact
+        for internal in ("artifact_refs", "proposal_ref", "source_url", "publish_ref", "check_detail"):
+            assert internal not in artifact, artifact
     for learner in shared["learners"]:
         assert "user_id" not in learner
         assert "note" not in learner

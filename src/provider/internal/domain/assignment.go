@@ -42,8 +42,6 @@ type Submission struct {
 	LearnerName    string `json:"learner_name,omitempty"`
 	URL            string `json:"url,omitempty"`
 	Note           string `json:"note,omitempty"`
-	ReviewState    string `json:"review_state"`
-	ReviewNote     string `json:"review_note,omitempty"`
 	Source         string `json:"source,omitempty"`
 	RecordedBy     string `json:"recorded_by,omitempty"`
 	RecordedByName string `json:"recorded_by_name,omitempty"`

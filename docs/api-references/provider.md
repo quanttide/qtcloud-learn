@@ -506,7 +506,7 @@
 
 以下条目按 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) 跟踪；尚未合入路由的端点不可调用。
 
-- v0.2.0-alpha.1 已删除上一代 `/memberships`、`/me/memberships` 权限接口（404）；v0.2.0-alpha.2 已删除提交评审（`/submissions/{id}/review`）、课时完成度（`/enrollments/{enrollmentId}/progress`）与自助登记学籍（`POST /classes/{id}/enrollments`），`Class.course` 与展示投影字段同时退出。
+- v0.2.0-alpha.1 已删除上一代 `/memberships`、`/me/memberships` 权限接口（404）；v0.2.0-alpha.2 已删除提交评审（`/submissions/{id}/review`）、课时完成度（`/enrollments/{enrollmentId}/progress`）与自助登记学籍（`POST /classes/{id}/enrollments`），`Class.course` 与展示投影字段同时退出；v0.2.0-beta.2 已删除提交记录上的评审字段 `review_state` / `review_note`。
 - 巡检调度器、离线批量巡检与聚合统计不属于 v0.2.0 正式版必需项，另见后续版本规划。
 
 ## 相关文档

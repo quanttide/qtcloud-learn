@@ -20,20 +20,17 @@ const (
 	codeCheckLinksInProgress   = "check_links_in_progress"
 	codeCheckContentInProgress = "check_content_in_progress"
 
-	codeIDRequired            = "id_required"
-	codeCourseRequired        = "course_required"
-	codeNameRequired          = "name_required"
-	codeTitleRequired         = "title_required"
-	codeNoteRequired          = "note_required"
-	codeStateRequired         = "state_required"
-	codeURLRequired           = "url_required"
-	codeLearnerIDRequired     = "learner_id_required"
-	codeClassIDRequired       = "class_id_required"
-	codeLessonSlugRequired    = "lesson_slug_required"
-	codeLearnerOrUserNeeded   = "learner_or_user_id_required"
-	codeInvalidStatus         = "invalid_status"
-	codeInvalidTransition     = "invalid_status_transition"
-	codeInvalidProgressStatus = "invalid_progress_status"
+	codeIDRequired          = "id_required"
+	codeNameRequired        = "name_required"
+	codeTitleRequired       = "title_required"
+	codeNoteRequired        = "note_required"
+	codeStateRequired       = "state_required"
+	codeURLRequired         = "url_required"
+	codeLearnerIDRequired   = "learner_id_required"
+	codeClassIDRequired     = "class_id_required"
+	codeLearnerOrUserNeeded = "learner_or_user_id_required"
+	codeInvalidStatus       = "invalid_status"
+	codeInvalidTransition   = "invalid_status_transition"
 
 	codeClassNotFound      = "class_not_found"
 	codeClassAlreadyExists = "class_already_exists"
@@ -54,7 +51,6 @@ const (
 	codeEnrollmentNotFound = "enrollment_not_found"
 	codeEnrollmentNotSaved = "enrollment_not_saved"
 	codeNotEnrollmentOwner = "not_enrollment_owner"
-	codeProgressNotSaved   = "progress_not_saved"
 
 	codeLearnerNotFound       = "learner_not_found"
 	codeLearnerAlreadyExists  = "learner_already_exists"
@@ -82,7 +78,6 @@ const (
 	codeAssignmentAlreadyExists    = "assignment_already_exists"
 	codeAssignmentNotSaved         = "assignment_not_saved"
 	codeSubmissionNotFound         = "submission_not_found"
-	codeInvalidReviewState         = "invalid_review_state"
 	codeInvalidExceptionResolution = "invalid_exception_resolution"
 	codeExceptionNotFound          = "exception_not_found"
 	codeExceptionNotSaved          = "exception_not_saved"
@@ -91,7 +86,6 @@ const (
 // validationCodes 把 crud 校验文案映射到稳定错误码；未登记文案落到 invalid_request。
 var validationCodes = map[string]string{
 	"id is required":                              codeIDRequired,
-	"course is required":                          codeCourseRequired,
 	"name is required":                            codeNameRequired,
 	"title is required":                           codeTitleRequired,
 	"note is required":                            codeNoteRequired,
@@ -99,7 +93,6 @@ var validationCodes = map[string]string{
 	"url is required":                             codeURLRequired,
 	"learner_id is required":                      codeLearnerIDRequired,
 	"class_id is required":                        codeClassIDRequired,
-	"lesson_slug is required":                     codeLessonSlugRequired,
 	"artifact learner not found":                  codeArtifactLearnerMissing,
 	"artifact class not found":                    codeArtifactClassMissing,
 	"artifact_refs must not contain empty values": codeInvalidArtifactRef,
