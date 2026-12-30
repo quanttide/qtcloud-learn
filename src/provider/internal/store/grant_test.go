@@ -60,3 +60,29 @@ func TestGrantStore_GrantRevokeAndRegrant(t *testing.T) {
 		t.Fatalf("all records for c1 = %d, want 3 (含已收回)", got)
 	}
 }
+
+func TestConvertLegacyMemberships(t *testing.T) {
+	raw := []byte(`{"data":{
+	  "mem-1":{"id":"mem-1","class_id":"c1","learner_id":"l1","role":"monitor","status":"active","appointed_by":"admin-sub","created_at":"2026-01-01T00:00:00Z"},
+	  "mem-2":{"id":"mem-2","class_id":"c1","learner_id":"l2","role":"member","status":"active"},
+	  "mem-3":{"id":"mem-3","class_id":"c1","learner_id":"l3","role":"admin","status":"ended"}
+	}}`)
+	gs := NewGrantStore()
+	n, err := ConvertLegacyMemberships(gs, raw)
+	if err != nil {
+		t.Fatalf("convert: %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("converted = %d, want 1（仅当前在任管理角色）", n)
+	}
+	if !gs.Authorize("l1", "c1") {
+		t.Fatalf("l1 should be active admin after conversion")
+	}
+	if gs.Authorize("l2", "c1") || gs.Authorize("l3", "c1") {
+		t.Fatalf("non-manager or ended membership must not be converted")
+	}
+	// 幂等：再转换一次不新建。
+	if n, _ := ConvertLegacyMemberships(gs, raw); n != 0 {
+		t.Fatalf("second convert = %d, want 0", n)
+	}
+}

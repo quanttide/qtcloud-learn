@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/json"
 	"errors"
 	"sort"
 	"strings"
@@ -153,4 +154,54 @@ func sortGrants(rows []*domain.ClassAdminGrant) {
 		}
 		return rows[i].ID < rows[j].ID
 	})
+}
+
+// legacyManagerRoles 是上一代 ClassMembership 中被视为班级管理员的角色枚举。
+var legacyManagerRoles = map[string]bool{
+	"admin": true, "monitor": true, "vice_monitor": true,
+	"study_committee": true, "committee": true, "assistant": true,
+}
+
+// ConvertLegacyMemberships 把上一代 membership.json 中当前在任的管理角色一次性转为授权记录；
+// 旧成员角色行不转，已存在有效授权的不重复创建。返回新建的授权条数。
+func ConvertLegacyMemberships(gs *GrantStore, raw []byte) (int, error) {
+	if gs == nil || len(raw) == 0 {
+		return 0, nil
+	}
+	rows, err := DecodeSnapshot(raw)
+	if err != nil {
+		return 0, err
+	}
+	created := 0
+	for id, item := range rows {
+		var m struct {
+			ClassID     string `json:"class_id"`
+			LearnerID   string `json:"learner_id"`
+			Role        string `json:"role"`
+			Status      string `json:"status"`
+			AppointedBy string `json:"appointed_by"`
+			CreatedAt   string `json:"created_at"`
+		}
+		if err := json.Unmarshal(item, &m); err != nil {
+			return created, err
+		}
+		if !legacyManagerRoles[m.Role] || (m.Status != "appointed" && m.Status != "active") {
+			continue
+		}
+		if m.ClassID == "" || m.LearnerID == "" {
+			continue
+		}
+		if _, err := gs.Create(&domain.ClassAdminGrant{
+			ClassID: m.ClassID, LearnerID: m.LearnerID,
+			GrantedBy: m.AppointedBy, GrantedAt: m.CreatedAt,
+		}); err != nil {
+			if errors.Is(err, ErrGrantExists) {
+				continue
+			}
+			return created, err
+		}
+		created++
+		_ = id
+	}
+	return created, nil
 }

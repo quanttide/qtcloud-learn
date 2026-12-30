@@ -29,6 +29,14 @@ func newRouter() *http.ServeMux {
 	progressStore := store.NewProgressStore(snap)
 	artifactStore := store.NewLearnArtifactStore(snap)
 	grantStore := store.NewGrantStore(snap)
+	if persister != nil {
+		// 上一代 membership.json 当前在任的管理角色一次性转为班级管理员授权；旧成员记录不再读。
+		if raw, err := persister.Load("membership.json"); err == nil && len(raw) > 0 {
+			if _, err := store.ConvertLegacyMemberships(grantStore, raw); err != nil {
+				panic(err)
+			}
+		}
+	}
 	assignmentStore := store.NewAssignmentStore(snap)
 	submissionStore := store.NewSubmissionStore(snap)
 	exceptionStore := store.NewExceptionStore(snap)
