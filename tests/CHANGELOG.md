@@ -13,6 +13,11 @@
 
 - 删除 `tests/accept-provider.sh`（bash 版验收脚本，由 pytest 套件取代）。
 
+### 发布记录（2026-12-30）
+
+- tag `tests/v0.2.0-alpha.1`（commit `5281c34`），GitHub Release 预发布；tests 无部署流水线——版本号在根 `pyproject.toml`，tag + Release 即发布。
+- 验证：仓库根 `pytest` 5 项全部通过（约 7 秒）。
+
 本文件记录 `tests` scope 的变更。`tests` 是独立 scope，走 `tests/*` tag 线发版本；版本号在根 `pyproject.toml`。
 
 ## [Unreleased]
