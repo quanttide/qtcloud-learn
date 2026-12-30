@@ -39,7 +39,8 @@
 
 - 班级：`GET /classes`、`GET /classes/{id}` 公开只读；`POST /classes`、`PUT` 或 `PATCH /classes/{id}`、`DELETE /classes/{id}` 需管理员。
 - 学籍：`POST /classes/{id}/enrollments` 由登录用户登记本人学籍；`GET /classes/{id}/enrollments` 本班班级管理员或平台管理员读学籍名单；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由平台管理员导入既有学籍。
-- 作业与提交：`GET /classes/{id}/assignments` 读本班作业、`POST /classes/{id}/assignments` 布置作业；`GET /assignments/{id}` 读单个作业；`GET /assignments/{id}/submissions` 读提交、`POST /assignments/{id}/submissions` 提交；`GET /assignments/{id}/reconcile` 学籍核对；`GET /assignments/{id}/exceptions` 读例外、`POST /assignments/{id}/exceptions/{learnerId}/handle` 处理例外；`GET /me/submissions` 读本人的提交。
+- 班级管理员授权：`GET /classes/{id}/admins` 平台管理员读本班授权记录（含已收回）；`POST /classes/{id}/admins` 平台管理员授予；`POST /admins/{id}/revoke` 平台管理员收回；`GET /me/admin-classes` 当前账号的有效班级管理员授权。
+- 作业与提交：`GET /classes/{id}/assignments` 读本班作业、`POST /classes/{id}/assignments` 布置作业；`GET /assignments/{id}` 读单个作业；`GET /assignments/{id}/submissions` 读提交、`POST /assignments/{id}/submissions` 学员本人提交、`POST /admin/assignments/{id}/submissions` 管理员补录（限本班学籍）；`GET /assignments/{id}/reconcile` 学籍核对；`GET /assignments/{id}/exceptions` 读例外、`POST /assignments/{id}/exceptions/{learnerId}/handle` 处理例外；`GET /me/submissions` 读本人的提交。
 - 遗留契约（v0.2.0 待退出，见文末）：`PATCH` 或 `POST /submissions/{id}/review` 写评审状态与备注；`POST /enrollments/{enrollmentId}/progress` 标记或撤销课时完成、`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限学籍本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
 - 学员作品：`GET /portfolios` 匿名安全作品集清单（支持 `class_id`/`learner_slug`/`limit`，带管理员身份返回全量）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员、班级与作业 `assignment_id` 筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
@@ -196,11 +197,31 @@
 
 相关错误码：`invalid_body`、`class_id_required`、`learner_or_user_id_required`、`class_not_found`、`learner_not_found`、`enrollment_not_saved`。
 
+## 班级管理员授权
+
+班级管理员授权（`ClassAdminGrant`）是平台管理员对某位学习者某个班级的授权；同一班可有多名有效管理员；同一学习者同班已有有效授权时再授予返回 409 `grant_already_exists`；收回后再次授予生成新的授权记录。
+
+| 字段 | 类型 | 必填 | 约束 |
+| :-- | :-- | :-- | :-- |
+| `id` | string | 否 | 服务端生成，形如 `grant-<n>` |
+| `class_id` | string | 是 | 目标班级 |
+| `learner_id` | string | 是 | 被授予的学习者；须已存在于学习者 |
+| `granted_by` / `granted_at` | string | 否 | 授予操作人与时间（服务端写入） |
+| `revoked_by` / `revoked_at` | string | 否 | 收回操作人与时间 |
+| `status` | string | 否 | `active` 有效 / `revoked` 已收回 |
+
+- **读本班授权**：`GET /classes/{id}/admins`，仅平台管理员；返回该班全部授权记录（含已收回），按授予时间排序；匿名 401，非平台管理员 403 `admin_required`，班级不存在 404。
+- **授予**：`POST /classes/{id}/admins`，请求体 `{"learner_id":"l-1"}`；仅平台管理员可写；学习者不存在 404 `learner_not_found`；缺 `learner_id` 400；成功 201 返回授权记录。
+- **收回**：`POST /admins/{id}/revoke`，仅平台管理员；成功 200 返回已收回记录；不存在 404 `grant_not_found`；已收回 409 `grant_already_revoked`。
+- **我的被授权班级**：`GET /me/admin-classes`，返回当前账号对应的学习者全部有效授权，未绑定学习者或没有授权时返回 `[]`（不是 `null`）。
+- 上一代 `/memberships`、`/me/memberships` 权限接口与班级成员角色模型已在 v0.2.0-alpha.1 删除，路径返回 404。
+
 ## 作业与提交
 
 - **作业列表与创建**：`GET /classes/{id}/assignments`、`GET /assignments/{id}` 对平台管理员、本班班级管理员与在本班有学籍的学员开放；未入班/未绑定 403，匿名 401。`POST /classes/{id}/assignments` 由平台管理员或本班班级管理员创建，`title` 必填，可写 `brief`、`due_at`、`status`；成功返回 201 与作业对象。
 - **提交列表**：`GET /assignments/{id}/submissions`，本班班级管理员或平台管理员可读，返回该作业下的提交数组。
-- **学员提交**：`POST /assignments/{id}/submissions`，必须已登录且在本班学籍内；服务端按登录身份确定提交人，非管理员提交忽略请求体中的 `learner_id` 与自填姓名（不允许自填学号）；可多次提交（保留历史，核对取最新）。未入班 403，匿名 401。班级管理员可代登记；v0.2.0 起拆为独立的管理员补录端点（见文末规划中），并记录来源与操作人。
+- **学员本人提交**：`POST /assignments/{id}/submissions`，必须已登录且在本班学籍内；服务端按登录身份确定提交人，忽略请求体中的 `learner_id` 与自填姓名；返回 `source=self` 与操作人；可多次提交（保留历史，核对取最新）。未绑定学习者或未入班 403，匿名 401。
+- **管理员补录提交**：`POST /admin/assignments/{id}/submissions`，平台管理员或本班有效班级管理员可写；请求体 `learner_id` 必填，目标须在本班学籍内（不在学籍 403）；返回 `source=admin`，记录 `recorded_by` / `recorded_by_name` 与时间；匿名 401，非本班管理员 403，学习者不存在 404。
 - **提交评审**：`PATCH` 或 `POST /submissions/{id}/review`，请求体 `review_state`（`pending` / `approved` / `changes_requested`）与可选 `review_note`；本班班级管理员或平台管理员可写。
 - **我的提交**：`GET /me/submissions`，登录学员读自己的提交，可按 `class_id` 过滤。
 - **学籍核对**：`GET /assignments/{id}/reconcile` 按本班学籍（`Enrollment`）与全部提交记录计算，返回 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`，以学籍为名单唯一权威、不接收请求体的 `roster` / `submissions`（定义见 [班级工作空间与领域模型](../dev-guide/class-workspace.md)）；只读；匿名 401，非本班班级管理员 403，作业不存在 404；同一学员多次提交按最新计并标 `duplicate`。旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile` 已下线（404）。
@@ -537,13 +558,11 @@
 - `Class.course` 与班级展示投影 `signup` / `note` / `sections`：v0.2.0 起班级不绑定课程，不存课时外键。
 - `POST /classes/{id}/enrollments` 由登录用户登记本人学籍：学籍由班级管理员与平台管理员以名单方式维护，口径见根 `CONTRIBUTING.md` 与 [班级工作空间与领域模型](../dev-guide/class-workspace.md)。
 
-## 规划中：v0.2.0 班级组织版接口（尚未实现）
+## 规划中与后续
 
-以下端点按 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) 计划，**尚未合入路由，不可调用**；实现并合入路由后再移入正式章节。
+以下条目按 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) 跟踪，尚未合入路由的端点不可调用；实现并合入路由后再移入正式章节。
 
-- 班级管理员授权：`GET /classes/{id}/admins`（平台管理员读本班有效授权）、`POST /classes/{id}/admins`（授予）、`POST /admins/{id}/revoke`（收回）、`GET /me/admin-classes`（当前账号的有效班级管理员授权）。授权资源为 `ClassAdminGrant`，字段与约束见 [班级工作空间与领域模型](../dev-guide/class-workspace.md)。
-- 管理员补录提交：`POST /admin/assignments/{id}/submissions`，平台管理员或本班有效班级管理员为学籍内学员补录离线提交（链接、可选备注）；记录来源、操作人与时间。
-- 旧权限接口 `/memberships`、`/me/memberships` 及上一代班级成员字段在 v0.2.0-alpha.1 删除，旧路径预期 404/410。
+- 旧权限接口 `/memberships`、`/me/memberships` 及上一代班级成员字段已在 v0.2.0-alpha.1 删除，旧路径返回 404。
 - 巡检调度器、离线批量巡检与聚合统计不属于 v0.2.0 正式版必需项，另见后续版本规划。
 
 ## 相关文档

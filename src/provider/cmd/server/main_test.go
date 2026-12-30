@@ -259,18 +259,41 @@ func TestRouter_AssignmentFlow(t *testing.T) {
 		t.Fatalf("native reconcile empty summary wrong: %s", rec.Body.String())
 	}
 
-	// 登记提交（admin 代 l2）。
-	req = httptest.NewRequest(http.MethodPost, "/assignments/"+asgID+"/submissions",
-		strings.NewReader(`{"learner_id":"l2","learner_name":"李四","url":"https://x/l2"}`))
+	// 学前准备：建学习者 l2 并加入 c1 学籍（管理员补录只限本班学籍）。
+	req = httptest.NewRequest(http.MethodPost, "/learners",
+		strings.NewReader(`{"id":"l2","name":"李四"}`))
 	req.Header.Set("Content-Type", "application/json")
 	auth(req)
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusCreated {
-		t.Fatalf("create submission = %d, want 201: %s", rec.Code, rec.Body.String())
+		t.Fatalf("create learner l2 = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+	req = httptest.NewRequest(http.MethodPost, "/admin/enrollments",
+		strings.NewReader(`{"class_id":"c1","learner_id":"l2","username":"lisi"}`))
+	req.Header.Set("Content-Type", "application/json")
+	auth(req)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("enroll l2 = %d, want 201: %s", rec.Code, rec.Body.String())
 	}
 
-	// 核对把无学籍的 l2 提交归到名单外。
+	// 管理员补录提交（admin 代学籍内 l2）。
+	req = httptest.NewRequest(http.MethodPost, "/admin/assignments/"+asgID+"/submissions",
+		strings.NewReader(`{"learner_id":"l2","url":"https://x/l2"}`))
+	req.Header.Set("Content-Type", "application/json")
+	auth(req)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("admin backfill = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+	if got := rec.Body.String(); !strings.Contains(got, `"source":"admin"`) {
+		t.Fatalf("admin backfill source missing: %s", got)
+	}
+
+	// 核对：名单 1 人、已交 1、名单外 0。
 	req = httptest.NewRequest(http.MethodGet, "/assignments/"+asgID+"/reconcile", nil)
 	auth(req)
 	rec = httptest.NewRecorder()
@@ -282,9 +305,9 @@ func TestRouter_AssignmentFlow(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &afterSummary); err != nil {
 		t.Fatal(err)
 	}
-	if afterSummary["total_roster"].(float64) != 0 || afterSummary["outside_roster"].(float64) != 1 ||
-		afterSummary["submitted"].(float64) != 0 {
-		t.Fatalf("native reconcile outside summary wrong: %s", rec.Body.String())
+	if afterSummary["total_roster"].(float64) != 1 || afterSummary["outside_roster"].(float64) != 0 ||
+		afterSummary["submitted"].(float64) != 1 {
+		t.Fatalf("native reconcile summary wrong: %s", rec.Body.String())
 	}
 
 	// 列出提交。

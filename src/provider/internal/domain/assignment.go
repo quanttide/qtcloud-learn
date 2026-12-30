@@ -13,7 +13,13 @@ const (
 	AssignmentClosed    = "closed"
 )
 
-// 提交评审状态。
+// 提交来源：学员本人提交 / 管理员补录。
+const (
+	SubmissionSourceSelf  = "self"
+	SubmissionSourceAdmin = "admin"
+)
+
+// 提交评审状态（现行遗留，v0.2.0 待退出）。
 const (
 	ReviewPending  = "pending"
 	ReviewApproved = "approved"
@@ -36,16 +42,19 @@ type Assignment struct {
 // Submission 是一名学员对一次作业的提交。同一学员可多次提交（保留记录），
 // 核对时以 LatestAt 最新一条为准。
 type Submission struct {
-	ID           string `json:"id"`
-	AssignmentID string `json:"assignment_id"`
-	ClassID      string `json:"class_id"`
-	LearnerID    string `json:"learner_id"`
-	LearnerName  string `json:"learner_name,omitempty"`
-	URL          string `json:"url,omitempty"`
-	Note         string `json:"note,omitempty"`
-	ReviewState  string `json:"review_state"`
-	ReviewNote   string `json:"review_note,omitempty"`
-	SubmittedAt  string `json:"submitted_at,omitempty"`
+	ID             string `json:"id"`
+	AssignmentID   string `json:"assignment_id"`
+	ClassID        string `json:"class_id"`
+	LearnerID      string `json:"learner_id"`
+	LearnerName    string `json:"learner_name,omitempty"`
+	URL            string `json:"url,omitempty"`
+	Note           string `json:"note,omitempty"`
+	ReviewState    string `json:"review_state"`
+	ReviewNote     string `json:"review_note,omitempty"`
+	Source         string `json:"source,omitempty"`
+	RecordedBy     string `json:"recorded_by,omitempty"`
+	RecordedByName string `json:"recorded_by_name,omitempty"`
+	SubmittedAt    string `json:"submitted_at,omitempty"`
 }
 
 // NormalizeName 归一化学员姓名用于名单核对：去首尾/内部多余空白、全角空格转半角、

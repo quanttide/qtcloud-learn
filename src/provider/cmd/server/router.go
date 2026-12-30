@@ -28,7 +28,7 @@ func newRouter() *http.ServeMux {
 	enrollmentStore := store.NewEnrollmentStore()
 	progressStore := store.NewProgressStore(snap)
 	artifactStore := store.NewLearnArtifactStore(snap)
-	membershipStore := store.NewMembershipStore(snap)
+	grantStore := store.NewGrantStore(snap)
 	assignmentStore := store.NewAssignmentStore(snap)
 	submissionStore := store.NewSubmissionStore(snap)
 	exceptionStore := store.NewExceptionStore(snap)
@@ -42,11 +42,11 @@ func newRouter() *http.ServeMux {
 
 	learnerh := handler.NewLearnerHandler(learnerStore, enrollmentStore, artifactStore, auth)
 	classh := handler.NewClassHandler(classStore, enrollmentStore, artifactStore, auth)
-	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, progressStore, membershipStore, auth)
+	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, progressStore, grantStore, auth)
 	artifacth := handler.NewArtifactHandler(artifactStore, learnerStore, classStore, auth)
-	membershiph := handler.NewMembershipHandler(membershipStore, classStore, learnerStore, auth)
+	granth := handler.NewAdminGrantHandler(grantStore, classStore, learnerStore, auth)
 	assignmenth := handler.NewAssignmentHandler(
-		assignmentStore, submissionStore, exceptionStore, classStore, learnerStore, enrollmentStore, membershiph, auth)
+		assignmentStore, submissionStore, exceptionStore, classStore, learnerStore, enrollmentStore, grantStore, auth)
 
 	mux := http.NewServeMux()
 
@@ -58,13 +58,11 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("PATCH /classes/{id}", classh.Update)
 	mux.HandleFunc("DELETE /classes/{id}", classh.Delete)
 
-	// Class memberships（班级角色/任期）：名单本班可见，任命/改角色需管理员。
-	mux.HandleFunc("GET /classes/{id}/memberships", membershiph.ListByClass)
-	mux.HandleFunc("POST /classes/{id}/memberships", membershiph.Create)
-	mux.HandleFunc("PATCH /memberships/{id}", membershiph.Update)
-	// FC HTTP 触发器拦截 PATCH 方法，提供 POST 动作别名供 Studio 经 FC 直连调用。
-	mux.HandleFunc("POST /memberships/{id}/update", membershiph.Update)
-	mux.HandleFunc("GET /me/memberships", membershiph.Me)
+	// Class admin grants（班级管理员授权）：读/授予/收回仅平台管理员，当前账号的有效授权自助读。
+	mux.HandleFunc("GET /classes/{id}/admins", granth.ListByClass)
+	mux.HandleFunc("POST /classes/{id}/admins", granth.Create)
+	mux.HandleFunc("POST /admins/{id}/revoke", granth.Revoke)
+	mux.HandleFunc("GET /me/admin-classes", granth.Me)
 
 	// Assignments / submissions（作业循环 + 名单核对）：班委按班级动作域授权。
 	mux.HandleFunc("GET /classes/{id}/assignments", assignmenth.ListByClass)
@@ -75,6 +73,7 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /assignments/{id}/exceptions/{learnerId}/handle", assignmenth.HandleException)
 	mux.HandleFunc("GET /assignments/{id}/submissions", assignmenth.ListSubmissions)
 	mux.HandleFunc("POST /assignments/{id}/submissions", assignmenth.CreateSubmission)
+	mux.HandleFunc("POST /admin/assignments/{id}/submissions", assignmenth.AdminCreateSubmission)
 	mux.HandleFunc("PATCH /submissions/{id}/review", assignmenth.ReviewSubmission)
 	// FC 拦截 PATCH：POST 别名承担评审动作。
 	mux.HandleFunc("POST /submissions/{id}/review", assignmenth.ReviewSubmission)

@@ -21,16 +21,16 @@ type AssignmentHandler struct {
 	Classes     *store.ClassStore
 	Learners    *store.LearnerStore
 	Enrollments *store.EnrollmentStore
-	Membership  *MembershipHandler
+	Grants      *store.GrantStore
 	Auth        *identity.Client
 }
 
 func NewAssignmentHandler(a *store.AssignmentStore, s *store.SubmissionStore,
 	e *store.ExceptionStore, c *store.ClassStore, l *store.LearnerStore,
-	en *store.EnrollmentStore, m *MembershipHandler, auth *identity.Client) *AssignmentHandler {
+	en *store.EnrollmentStore, g *store.GrantStore, auth *identity.Client) *AssignmentHandler {
 	return &AssignmentHandler{
 		Assignments: a, Submissions: s, Exceptions: e, Classes: c, Learners: l,
-		Enrollments: en, Membership: m, Auth: auth,
+		Enrollments: en, Grants: g, Auth: auth,
 	}
 }
 
@@ -84,8 +84,8 @@ func (h *AssignmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, codeClassNotFound, "class not found")
 		return
 	}
-	// 平台 admin 或本班有 assignment:manage 的班委可布置。
-	if !h.authorizeForClass(w, r, user, classID, domain.ActionAssignmentManage) {
+	// 平台 admin 或本班有效班级管理员可布置。
+	if !h.authorizeForClass(w, r, user, classID) {
 		return
 	}
 	if strings.TrimSpace(req.Title) == "" {
@@ -148,14 +148,15 @@ func (h *AssignmentHandler) ListSubmissions(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusNotFound, codeAssignmentNotFound, "assignment not found")
 		return
 	}
-	if !h.authorizeForClass(w, r, user, a.ClassID, domain.ActionSubmissionReview) {
+	if !h.authorizeForClass(w, r, user, a.ClassID) {
 		return
 	}
 	writeJSON(w, http.StatusOK, h.Submissions.ListByAssignment(id))
 }
 
-// CreateSubmission POST /assignments/{id}/submissions：
-// 有评审权限的班委可代登记；学员本人提交需匹配本人 learner（beta 先要求评审权限或本人）。
+// CreateSubmission POST /assignments/{id}/submissions：学员本人提交。
+// 提交人由登录会话映射到学习者并校验本班学籍；忽略请求体的 learner_id 与姓名。
+// 管理员补录走 POST /admin/assignments/{id}/submissions，来源区分本人提交与管理员补录。
 func (h *AssignmentHandler) CreateSubmission(w http.ResponseWriter, r *http.Request) {
 	user, ok := authenticate(w, r, h.Auth)
 	if !ok {
@@ -172,41 +173,79 @@ func (h *AssignmentHandler) CreateSubmission(w http.ResponseWriter, r *http.Requ
 		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
 		return
 	}
+	selfLearner, found := h.Learners.FindByUserID(user.Sub)
+	if !found {
+		writeError(w, http.StatusForbidden, codeClassForbidden, "learner profile not bound")
+		return
+	}
+	if !h.isEnrolled(selfLearner.ID, a.ClassID) {
+		writeError(w, http.StatusForbidden, codeClassForbidden, "not enrolled in this class")
+		return
+	}
+	sub, err := h.Submissions.Create(&domain.Submission{
+		AssignmentID:   id,
+		ClassID:        a.ClassID,
+		LearnerID:      selfLearner.ID,
+		LearnerName:    selfLearner.Name,
+		URL:            req.URL,
+		Note:           req.Note,
+		Source:         domain.SubmissionSourceSelf,
+		RecordedBy:     user.Sub,
+		RecordedByName: user.Username,
+	})
+	if err != nil {
+		h.writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, sub)
+}
+
+// AdminCreateSubmission POST /admin/assignments/{id}/submissions：
+// 平台管理员或本班有效班级管理员为学籍内学员补录离线提交（链接、可选备注）；
+// 服务端校验目标在本班学籍内，记录来源=管理员补录、操作人与时间。
+func (h *AssignmentHandler) AdminCreateSubmission(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticate(w, r, h.Auth)
+	if !ok {
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	a, exists := h.Assignments.Get(id)
+	if !exists {
+		writeError(w, http.StatusNotFound, codeAssignmentNotFound, "assignment not found")
+		return
+	}
+	if !h.authorizeForClass(w, r, user, a.ClassID) {
+		return
+	}
+	var req submissionRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
+		return
+	}
 	learnerID := strings.TrimSpace(req.LearnerID)
-	learnerName := strings.TrimSpace(req.LearnerName)
-
-	// 权限：班委有 submission:review 可代任意学员登记；否则只能以本人 learner 提交。
-	var selfLearner *domain.Learner
-	if l, found := h.Learners.FindByUserID(user.Sub); found {
-		selfLearner = l
-	}
-	canReview := isAdmin(user) || (selfLearner != nil &&
-		h.Membership.Store.Authorize(selfLearner.ID, a.ClassID, domain.ActionSubmissionReview, time.Now()))
-
-	if !canReview {
-		if selfLearner == nil {
-			writeError(w, http.StatusForbidden, codeClassForbidden, "learner profile not bound")
-			return
-		}
-		if !h.isEnrolled(selfLearner.ID, a.ClassID) {
-			writeError(w, http.StatusForbidden, codeClassForbidden, "not enrolled in this class")
-			return
-		}
-		// 学员本人：忽略请求里的 learner_id/姓名，强制用登录会话对应的本人。
-		learnerID = selfLearner.ID
-		learnerName = selfLearner.Name
-	}
 	if learnerID == "" {
 		writeError(w, http.StatusBadRequest, codeLearnerIDRequired, "learner_id required")
 		return
 	}
+	learner, found := h.Learners.Get(learnerID)
+	if !found {
+		writeError(w, http.StatusNotFound, codeLearnerNotFound, "learner not found")
+		return
+	}
+	if !h.isEnrolled(learnerID, a.ClassID) {
+		writeError(w, http.StatusForbidden, codeClassForbidden, "learner not enrolled in this class")
+		return
+	}
 	sub, err := h.Submissions.Create(&domain.Submission{
-		AssignmentID: id,
-		ClassID:      a.ClassID,
-		LearnerID:    learnerID,
-		LearnerName:  learnerName,
-		URL:          req.URL,
-		Note:         req.Note,
+		AssignmentID:   id,
+		ClassID:        a.ClassID,
+		LearnerID:      learnerID,
+		LearnerName:    learner.Name,
+		URL:            req.URL,
+		Note:           req.Note,
+		Source:         domain.SubmissionSourceAdmin,
+		RecordedBy:     user.Sub,
+		RecordedByName: user.Username,
 	})
 	if err != nil {
 		h.writeStoreError(w, err)
@@ -243,7 +282,7 @@ func (h *AssignmentHandler) ReviewSubmission(w http.ResponseWriter, r *http.Requ
 		writeError(w, http.StatusNotFound, codeSubmissionNotFound, "submission not found")
 		return
 	}
-	if !h.authorizeForClass(w, r, user, sub.ClassID, domain.ActionSubmissionReview) {
+	if !h.authorizeForClass(w, r, user, sub.ClassID) {
 		return
 	}
 	sub.ReviewState = state
@@ -271,7 +310,7 @@ func (h *AssignmentHandler) Reconcile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, codeAssignmentNotFound, "assignment not found")
 		return
 	}
-	if !h.authorizeForClass(w, r, user, a.ClassID, domain.ActionSubmissionReview) {
+	if !h.authorizeForClass(w, r, user, a.ClassID) {
 		return
 	}
 	writeJSON(w, http.StatusOK, h.nativeReconcile(a))
@@ -400,7 +439,7 @@ func (h *AssignmentHandler) ListExceptions(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusNotFound, codeAssignmentNotFound, "assignment not found")
 		return
 	}
-	if !h.authorizeForClass(w, r, user, a.ClassID, domain.ActionSubmissionReview) {
+	if !h.authorizeForClass(w, r, user, a.ClassID) {
 		return
 	}
 	writeJSON(w, http.StatusOK, exceptionListResponse{Exceptions: h.exceptionsFor(a)})
@@ -419,7 +458,7 @@ func (h *AssignmentHandler) HandleException(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusNotFound, codeAssignmentNotFound, "assignment not found")
 		return
 	}
-	if !h.authorizeForClass(w, r, user, a.ClassID, domain.ActionSubmissionReview) {
+	if !h.authorizeForClass(w, r, user, a.ClassID) {
 		return
 	}
 	learnerID := strings.TrimSpace(r.PathValue("learnerId"))
@@ -551,10 +590,8 @@ func (h *AssignmentHandler) canReadClass(user identity.User, classID string) boo
 	if !found {
 		return false
 	}
-	for _, m := range h.Membership.Store.CurrentForLearner(learner.ID, time.Now()) {
-		if m.ClassID == classID {
-			return true
-		}
+	if h.Grants != nil && h.Grants.Authorize(learner.ID, classID) {
+		return true
 	}
 	return h.isEnrolled(learner.ID, classID)
 }
@@ -572,10 +609,10 @@ func (h *AssignmentHandler) isEnrolled(learnerID, classID string) bool {
 	return false
 }
 
-// authorizeForClass 对已认证 user（可能是 admin 或班委）按班级+动作授权，
-// 用于路径里 classID 来自 body/path 而 AuthorizeClassAction 尚未拿到 class 的场景。
+// authorizeForClass 对已认证 user（平台管理员或本班有效班级管理员）授权，
+// 用于路径里 classID 来自 body/path 的场景。
 func (h *AssignmentHandler) authorizeForClass(w http.ResponseWriter, r *http.Request,
-	user identity.User, classID, action string) bool {
+	user identity.User, classID string) bool {
 	if isAdmin(user) {
 		return true
 	}
@@ -584,8 +621,8 @@ func (h *AssignmentHandler) authorizeForClass(w http.ResponseWriter, r *http.Req
 		writeError(w, http.StatusForbidden, codeClassForbidden, "learner profile not bound")
 		return false
 	}
-	if !h.Membership.Store.Authorize(learner.ID, classID, action, time.Now()) {
-		writeError(w, http.StatusForbidden, codeClassForbidden, "action not permitted in this class")
+	if h.Grants == nil || !h.Grants.Authorize(learner.ID, classID) {
+		writeError(w, http.StatusForbidden, codeClassForbidden, "not a class admin for this class")
 		return false
 	}
 	return true

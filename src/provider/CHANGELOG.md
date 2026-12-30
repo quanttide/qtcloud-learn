@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- v0.2.0-alpha.1：以班级管理员授权（`ClassAdminGrant`）取代上一代 `ClassMembership` 角色/任期模型，新增 `GET/POST /classes/{id}/admins`、`POST /admins/{id}/revoke`、`GET /me/admin-classes`；删除 `/memberships`、`/me/memberships` 及其存储。
+- 新增管理员补录提交 `POST /admin/assignments/{id}/submissions`（仅平台管理员或本班有效班级管理员，目标须在本班学籍内，记录来源=admin、操作人与时间）；`POST /assignments/{id}/submissions` 收为学员本人提交并写入 `source=self`。
+- 提交模型增加 `source` / `recorded_by` / `recorded_by_name` 字段。
+
 ## [0.1.4] - 2026-12-29（正式版）
 
 ### 发布记录（2026-12-29）

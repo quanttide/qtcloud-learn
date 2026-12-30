@@ -20,7 +20,7 @@ func TestEmptyListEndpointsReturnArrays(t *testing.T) {
 	assertStatus(t, w, http.StatusOK)
 	assertJSONArray(t, w)
 
-	w = adminRequest(t, mux, http.MethodGet, "/classes/empty-class/memberships", "")
+	w = adminRequest(t, mux, http.MethodGet, "/classes/empty-class/admins", "")
 	assertStatus(t, w, http.StatusOK)
 	assertJSONArray(t, w)
 

@@ -46,6 +46,11 @@ const (
 	codeMembershipStatusInvalid = "invalid_membership_status"
 	codeClassForbidden          = "class_forbidden"
 
+	codeGrantNotFound       = "grant_not_found"
+	codeGrantExists         = "grant_already_exists"
+	codeGrantAlreadyRevoked = "grant_already_revoked"
+	codeGrantNotSaved       = "grant_not_saved"
+
 	codeEnrollmentNotFound = "enrollment_not_found"
 	codeEnrollmentNotSaved = "enrollment_not_saved"
 	codeNotEnrollmentOwner = "not_enrollment_owner"

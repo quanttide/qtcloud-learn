@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
 	"github.com/quanttide/qtcloud-learn-provider/internal/store"
@@ -19,12 +18,12 @@ type EnrollmentHandler struct {
 	Learners    *store.LearnerStore
 	Enrollments *store.EnrollmentStore
 	Progress    *store.ProgressStore
-	Memberships *store.MembershipStore
+	Grants      *store.GrantStore
 	Auth        *identity.Client
 }
 
-func NewEnrollmentHandler(classes *store.ClassStore, learners *store.LearnerStore, enrollments *store.EnrollmentStore, progress *store.ProgressStore, memberships *store.MembershipStore, auth *identity.Client) *EnrollmentHandler {
-	return &EnrollmentHandler{Classes: classes, Learners: learners, Enrollments: enrollments, Progress: progress, Memberships: memberships, Auth: auth}
+func NewEnrollmentHandler(classes *store.ClassStore, learners *store.LearnerStore, enrollments *store.EnrollmentStore, progress *store.ProgressStore, grants *store.GrantStore, auth *identity.Client) *EnrollmentHandler {
+	return &EnrollmentHandler{Classes: classes, Learners: learners, Enrollments: enrollments, Progress: progress, Grants: grants, Auth: auth}
 }
 
 // enrollmentView 是报名的对外表示：在领域模型之外补一个对外标识 id
@@ -69,9 +68,7 @@ func (h *EnrollmentHandler) ListByClass(w http.ResponseWriter, r *http.Request) 
 			writeError(w, http.StatusForbidden, codeClassForbidden, "learner profile not bound")
 			return
 		}
-		authorized := h.Memberships != nil &&
-			(h.Memberships.Authorize(learner.ID, classID, domain.ActionAssignmentManage, time.Now()) ||
-				h.Memberships.Authorize(learner.ID, classID, domain.ActionSubmissionReview, time.Now()))
+		authorized := h.Grants != nil && h.Grants.Authorize(learner.ID, classID)
 		if !authorized {
 			writeError(w, http.StatusForbidden, codeClassForbidden, "action not permitted in this class")
 			return

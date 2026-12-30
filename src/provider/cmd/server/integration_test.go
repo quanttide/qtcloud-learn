@@ -99,9 +99,9 @@ func seedClassAndPeople(t *testing.T, mux http.Handler) {
 		`{"class_id":"c1","learner_id":"l-stu","username":"student"}`); rec.Code != http.StatusCreated {
 		t.Fatalf("enroll student l-stu: %d %s", rec.Code, rec.Body.String())
 	}
-	// 任命班长（study/monitor 含 assignment:manage + submission:review）。
-	if rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/memberships", "admin-token",
-		`{"learner_id":"l-mon","role":"monitor","status":"active"}`); rec.Code != http.StatusCreated {
+	// 授予 l-mon 本班班级管理员权限。
+	if rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/admins", "admin-token",
+		`{"learner_id":"l-mon"}`); rec.Code != http.StatusCreated {
 		t.Fatalf("appoint monitor: %d %s", rec.Code, rec.Body.String())
 	}
 }
@@ -144,19 +144,20 @@ func TestIntegration_CommitteeAssignmentLifecycle(t *testing.T) {
 		`{"class_id":"c1","learner_id":"l-mon","username":"monitor"}`); rec.Code != http.StatusCreated {
 		t.Fatalf("enroll monitor l-mon: %d %s", rec.Code, rec.Body.String())
 	}
-	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "admin-token",
-		`{"learner_id":"l-out","learner_name":"外班丙","url":"https://x/out"}`); rec.Code != http.StatusCreated {
-		t.Fatalf("admin outside submit = %d, want 201: %s", rec.Code, rec.Body.String())
+	// 管理员为非本班学籍学员补录必须被拒（403）。
+	if rec := reqJSON(t, mux, http.MethodPost, "/admin/assignments/"+asgID+"/submissions", "monitor-token",
+		`{"learner_id":"l-out","url":"https://x/out"}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("admin backfill outsider = %d, want 403: %s", rec.Code, rec.Body.String())
 	}
 
-	// 原生学籍核对：名单 2 人；l-stu 已交（重复 2 次）、l-mon 未交、l-out 名单外。
+	// 原生学籍核对：名单 2 人；l-stu 已交（重复 2 次）、l-mon 未交。
 	rec = reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/reconcile", "monitor-token", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("monitor reconcile = %d, want 200: %s", rec.Code, rec.Body.String())
 	}
 	sum := mustDecode(t, rec)
 	if sum["total_roster"].(float64) != 2 || sum["submitted"].(float64) != 1 ||
-		sum["missing"].(float64) != 1 || sum["outside_roster"].(float64) != 1 ||
+		sum["missing"].(float64) != 1 || sum["outside_roster"].(float64) != 0 ||
 		sum["duplicate_names"].(float64) != 1 {
 		t.Fatalf("native reconcile summary wrong: %s", rec.Body.String())
 	}
@@ -166,8 +167,7 @@ func TestIntegration_CommitteeAssignmentLifecycle(t *testing.T) {
 		row := raw.(map[string]any)
 		statusByLearner[row["learner_id"].(string)] = row["status"].(string)
 	}
-	if statusByLearner["l-stu"] != "submitted" || statusByLearner["l-mon"] != "missing" ||
-		statusByLearner["l-out"] != "outside_roster" {
+	if statusByLearner["l-stu"] != "submitted" || statusByLearner["l-mon"] != "missing" {
 		t.Fatalf("native reconcile rows wrong: %s", rec.Body.String())
 	}
 	// 旧粘贴核对端点必须下线。
@@ -215,13 +215,14 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 	mux := newRouter()
 	seedClassAndPeople(t, mux)
 
-	// 未登录：写作业、核对、评审、任命、成员列表均 401（不是 404，路由已注册）。
+	// 未登录：写作业、核对、评审、授权、我的授权列表均 401（不是 404，路由已注册）。
 	for _, tc := range []struct{ method, path, body string }{
 		{http.MethodPost, "/classes/c1/assignments", `{"title":"x"}`},
 		{http.MethodGet, "/assignments/nope/reconcile", ""},
 		{http.MethodPost, "/submissions/s1/review", `{"review_state":"approved"}`},
-		{http.MethodPost, "/classes/c1/memberships", `{"learner_id":"l-stu","role":"monitor"}`},
-		{http.MethodGet, "/classes/c1/memberships", ""},
+		{http.MethodPost, "/classes/c1/admins", `{"learner_id":"l-stu"}`},
+		{http.MethodGet, "/classes/c1/admins", ""},
+		{http.MethodGet, "/me/admin-classes", ""},
 	} {
 		rec := reqJSON(t, mux, tc.method, tc.path, "", tc.body)
 		if rec.Code != http.StatusUnauthorized {
@@ -245,7 +246,8 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 		{http.MethodPost, "/classes/c1/assignments", `{"title":"x"}`},
 		{http.MethodGet, "/assignments/" + authAsgID + "/reconcile", ""},
 		{http.MethodPost, "/submissions/" + authSubID + "/review", `{"review_state":"approved"}`},
-		{http.MethodGet, "/classes/c1/memberships", ""},
+		{http.MethodGet, "/classes/c1/admins", ""},
+		{http.MethodPost, "/classes/c1/admins", `{"learner_id":"l-stu"}`},
 	} {
 		rec := reqJSON(t, mux, tc.method, tc.path, "student-token", tc.body)
 		if rec.Code != http.StatusForbidden {
@@ -259,39 +261,55 @@ func TestIntegration_AuthorizationMatrix(t *testing.T) {
 		t.Fatalf("outsider reconcile = %d, want 403", rec.Code)
 	}
 
-	// 班委不能任命他人（仅平台 admin）。
-	rec = reqJSON(t, mux, http.MethodPost, "/classes/c1/memberships", "monitor-token",
-		`{"learner_id":"l-stu","role":"monitor","status":"active"}`)
+	// 班级管理员不能授予他人（仅平台 admin）。
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c1/admins", "monitor-token",
+		`{"learner_id":"l-stu"}`)
 	if rec.Code != http.StatusForbidden {
-		t.Fatalf("monitor appoint = %d, want 403", rec.Code)
+		t.Fatalf("monitor grant = %d, want 403", rec.Code)
 	}
 
-	// admin 用 POST 别名结束班长任期。
-	var mid string
-	rec = reqJSON(t, mux, http.MethodGet, "/classes/c1/memberships", "admin-token", "")
-	var members []map[string]any
-	if err := json.Unmarshal(rec.Body.Bytes(), &members); err != nil {
+	// admin 读本班授权并收回 l-mon 的授权。
+	var gid string
+	rec = reqJSON(t, mux, http.MethodGet, "/classes/c1/admins", "admin-token", "")
+	var grants []map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &grants); err != nil {
 		t.Fatal(err)
 	}
-	for _, m := range members {
-		if m["learner_id"] == "l-mon" {
-			mid = m["id"].(string)
+	for _, g := range grants {
+		if g["learner_id"] == "l-mon" && g["status"] == "active" {
+			gid = g["id"].(string)
 		}
 	}
-	if mid == "" {
-		t.Fatalf("monitor membership id missing: %s", rec.Body.String())
+	if gid == "" {
+		t.Fatalf("monitor grant id missing: %s", rec.Body.String())
 	}
-	rec = reqJSON(t, mux, http.MethodPost, "/memberships/"+mid+"/update", "admin-token",
-		`{"status":"ended"}`)
+	rec = reqJSON(t, mux, http.MethodPost, "/admins/"+gid+"/revoke", "admin-token", "")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("POST membership update = %d, want 200: %s", rec.Code, rec.Body.String())
+		t.Fatalf("revoke grant = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	if got := mustDecode(t, rec)["status"]; got != "revoked" {
+		t.Fatalf("revoked status = %v, want revoked", got)
 	}
 
-	// 任期结束后，原班长再布置作业 -> 403（授权随任期即时失效）。
+	// 收回后，原班级管理员再布置作业 -> 403；同一学习者再次授予生成新记录。
 	rec = reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments", "monitor-token",
-		`{"title":"换届后越权"}`)
+		`{"title":"收回后越权"}`)
 	if rec.Code != http.StatusForbidden {
-		t.Fatalf("ended monitor create assignment = %d, want 403: %s", rec.Code, rec.Body.String())
+		t.Fatalf("revoked monitor create assignment = %d, want 403: %s", rec.Code, rec.Body.String())
+	}
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c1/admins", "admin-token",
+		`{"learner_id":"l-mon"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("regrant monitor = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+	regrant := mustDecode(t, rec)
+	if regrant["id"] == gid || regrant["status"] != "active" {
+		t.Fatalf("regrant = %s, want new active record", rec.Body.String())
+	}
+	// 同班已有有效授权再授予 -> 409。
+	if rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/admins", "admin-token",
+		`{"learner_id":"l-mon"}`); rec.Code != http.StatusConflict {
+		t.Fatalf("duplicate active grant = %d, want 409: %s", rec.Code, rec.Body.String())
 	}
 }
 
@@ -394,11 +412,6 @@ func TestIntegration_ExceptionHandling(t *testing.T) {
 		t.Fatalf("create assignment = %d: %s", asgRec.Code, asgRec.Body.String())
 	}
 	asgID := mustDecode(t, asgRec)["id"].(string)
-	// 名单外：admin 代不在 c1 学籍的 l-out 提交。
-	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "admin-token",
-		`{"learner_id":"l-out","learner_name":"外班丙","url":"https://x/out"}`); rec.Code != http.StatusCreated {
-		t.Fatalf("outside submit = %d: %s", rec.Code, rec.Body.String())
-	}
 
 	// 权限：匿名 401、学员 403、外班 403。
 	if rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/exceptions", "", ""); rec.Code != http.StatusUnauthorized {
@@ -411,7 +424,7 @@ func TestIntegration_ExceptionHandling(t *testing.T) {
 		t.Fatalf("outsider exceptions = %d, want 403: %s", rec.Code, rec.Body.String())
 	}
 
-	// 班长读到三类例外：l-stu 未交、l-unbound 未绑定、l-out 名单外。
+	// 班长读到两类例外：l-stu 未交、l-unbound 未绑定。
 	rec := reqJSON(t, mux, http.MethodGet, "/assignments/"+asgID+"/exceptions", "monitor-token", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("monitor exceptions = %d, want 200: %s", rec.Code, rec.Body.String())
@@ -422,8 +435,8 @@ func TestIntegration_ExceptionHandling(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
 		t.Fatal(err)
 	}
-	if len(list.Exceptions) != 3 {
-		t.Fatalf("exceptions = %s, want 3", rec.Body.String())
+	if len(list.Exceptions) != 2 {
+		t.Fatalf("exceptions = %s, want 2", rec.Body.String())
 	}
 	kinds := map[string]string{}
 	for _, item := range list.Exceptions {
@@ -432,7 +445,7 @@ func TestIntegration_ExceptionHandling(t *testing.T) {
 			t.Fatalf("initial exception status = %v, want open: %s", item["status"], rec.Body.String())
 		}
 	}
-	if kinds["l-stu"] != "missing" || kinds["l-unbound"] != "unbound" || kinds["l-out"] != "outside_roster" {
+	if kinds["l-stu"] != "missing" || kinds["l-unbound"] != "unbound" {
 		t.Fatalf("exception kinds wrong: %s", rec.Body.String())
 	}
 
@@ -484,13 +497,13 @@ func TestIntegration_ExceptionHandling(t *testing.T) {
 }
 
 // TestIntegration_MeEndpointsAlwaysArrays 回归线上白屏：
-// admin-sub 未绑定 Learner 时，/me/memberships 与 /me/submissions 曾返回字面 null，
+// admin-sub 未绑定 Learner 时，/me/admin-classes 与 /me/submissions 曾返回字面 null，
 // Studio 按 List 解析崩溃。必须返回 []。
 func TestIntegration_MeEndpointsAlwaysArrays(t *testing.T) {
 	startIdentityDirectory(t)
 	mux := newRouter()
 
-	for _, path := range []string{"/me/memberships", "/me/submissions"} {
+	for _, path := range []string{"/me/admin-classes", "/me/submissions"} {
 		rec := reqJSON(t, mux, http.MethodGet, path, "admin-token", "")
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET %s = %d, want 200: %s", path, rec.Code, rec.Body.String())
