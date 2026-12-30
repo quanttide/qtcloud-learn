@@ -88,6 +88,52 @@ class AssignmentApi {
     );
   }
 
+  /// 本作业的提交记录（含来源：本人提交 / 管理员补录）。GET /assignments/{id}/submissions。
+  Future<List<SubmissionRecord>> listSubmissions(String assignmentId) async {
+    final resp = await _client
+        .get(
+          Uri.parse('$baseUrl/assignments/$assignmentId/submissions'),
+          headers: _headers,
+        )
+        .timeout(const Duration(seconds: 20));
+    if (resp.statusCode != 200) {
+      throw AssignmentApiException(_error(resp), resp.statusCode);
+    }
+    final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+    if (decoded is! List) return const [];
+    return decoded
+        .whereType<Map<String, dynamic>>()
+        .map(SubmissionRecord.fromJson)
+        .toList();
+  }
+
+  /// 管理员为本班学籍内学员补录离线提交。POST /admin/assignments/{id}/submissions。
+  /// 服务端校验学籍并记录来源=管理员补录与操作人；不传学员身份外的任何自填字段。
+  Future<SubmissionRecord> adminCreateSubmission({
+    required String assignmentId,
+    required String learnerId,
+    required String url,
+    String note = '',
+  }) async {
+    final resp = await _client
+        .post(
+          Uri.parse('$baseUrl/admin/assignments/$assignmentId/submissions'),
+          headers: _headers,
+          body: jsonEncode({
+            'learner_id': learnerId,
+            'url': url,
+            if (note.isNotEmpty) 'note': note,
+          }),
+        )
+        .timeout(const Duration(seconds: 20));
+    if (resp.statusCode != 201 && resp.statusCode != 200) {
+      throw AssignmentApiException(_error(resp), resp.statusCode);
+    }
+    return SubmissionRecord.fromJson(
+      jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>,
+    );
+  }
+
   Future<List<ReconcileException>> listExceptions(String assignmentId) async {
     final resp = await _client
         .get(

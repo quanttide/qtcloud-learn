@@ -1,5 +1,5 @@
 // LMS 管理后台入口（独立构建目标：flutter build web --target=lib/main_admin.dart）。
-// 生产：AdminEntry（登录 → 角色分流：平台 admin 进 AdminShell，班委进 CommitteeBoard）。
+// 生产：AdminEntry（登录 → 权限分流：平台管理员与班级管理员进班级工作空间 AdminShell，其余无权限）。
 // 测试可直接 pump AdminApp（跳过登录，保持既有后台测试稳定）。
 
 import 'package:flutter/material.dart';

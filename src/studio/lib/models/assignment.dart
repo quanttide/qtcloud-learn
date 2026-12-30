@@ -39,6 +39,9 @@ class SubmissionRecord {
     this.note = '',
     this.reviewState = 'pending',
     this.submittedAt = '',
+    this.source = '',
+    this.recordedBy = '',
+    this.recordedByName = '',
   });
 
   final String id;
@@ -51,6 +54,27 @@ class SubmissionRecord {
   final String reviewState;
   final String submittedAt;
 
+  /// 提交来源：`self` 学员本人提交，`admin` 管理员补录。
+  final String source;
+  final String recordedBy;
+  final String recordedByName;
+
+  String get sourceLabel => source == 'admin' ? '管理员补录' : '本人提交';
+
+  String get operatorLabel =>
+      recordedByName.isNotEmpty ? recordedByName : recordedBy;
+
+  /// 来源与操作人一句话，如「管理员补录（操作人 zhangsan）」。
+  String get sourceSummary {
+    final operator = operatorLabel;
+    if (source == 'admin' && operator.isNotEmpty) {
+      return '$sourceLabel（操作人 $operator）';
+    }
+    if (source == 'admin') return '$sourceLabel（操作人未记录）';
+    if (operator.isNotEmpty) return '$sourceLabel（账号 $operator）';
+    return sourceLabel;
+  }
+
   factory SubmissionRecord.fromJson(Map<String, dynamic> j) => SubmissionRecord(
     id: (j['id'] ?? '').toString(),
     assignmentId: (j['assignment_id'] ?? '').toString(),
@@ -61,10 +85,13 @@ class SubmissionRecord {
     note: (j['note'] ?? '').toString(),
     reviewState: (j['review_state'] ?? 'pending').toString(),
     submittedAt: (j['submitted_at'] ?? '').toString(),
+    source: (j['source'] ?? '').toString(),
+    recordedBy: (j['recorded_by'] ?? '').toString(),
+    recordedByName: (j['recorded_by_name'] ?? '').toString(),
   );
 }
 
-/// 核对后需要班委处理的例外（未交/未绑定/名单外）及处理留痕。
+/// 核对后需要处理的例外（未交/未绑定/名单外）及处理留痕。
 class ReconcileException {
   const ReconcileException({
     required this.assignmentId,

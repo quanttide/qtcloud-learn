@@ -1,10 +1,12 @@
-// 作业循环工作台：选班级 → 布置作业 → 选一份作业查看原生学籍核对结果。
+// 作业循环工作台：选班级 → 布置作业 → 查看原生学籍核对结果 → 处理例外 → 补录离线提交。
 // 核对由 provider 按本班学籍名单（Enrollment）与提交记录计算，不粘贴名单/提交。
+// 提交记录标出来源（本人提交 / 管理员补录）；补录从本班学籍名单选学员，不提供自填身份。
 
 import 'package:flutter/material.dart';
 
 import '../../models/assignment.dart';
 import '../../models/artifact.dart';
+import '../../models/class_enrollment.dart';
 import '../admin_api.dart';
 import '../assignment_api.dart';
 
@@ -33,7 +35,9 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
   String? _error;
   ReconcileSummary? _summary;
   String? _summaryTitle;
+  String? _summaryAssignmentId;
   List<ReconcileException> _exceptions = const [];
+  List<SubmissionRecord> _submissions = const [];
   String? _reconcilingId;
   List<Assignment> _assignments = const [];
   bool _loadingAssignments = false;
@@ -57,7 +61,9 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
   void _resetClassState() {
     _summary = null;
     _summaryTitle = null;
+    _summaryAssignmentId = null;
     _exceptions = const [];
+    _submissions = const [];
     _error = null;
     _assignments = const [];
     _artifactsByAssignment.clear();
@@ -146,11 +152,14 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
     try {
       final s = await widget.api.reconcile(assignment.id);
       final exceptions = await widget.api.listExceptions(assignment.id);
+      final submissions = await widget.api.listSubmissions(assignment.id);
       if (mounted) {
         setState(() {
           _summary = s;
           _summaryTitle = assignment.title;
+          _summaryAssignmentId = assignment.id;
           _exceptions = exceptions;
+          _submissions = submissions;
         });
       }
     } catch (e) {
@@ -158,7 +167,9 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
         setState(() {
           _summary = null;
           _summaryTitle = null;
+          _summaryAssignmentId = null;
           _exceptions = const [];
+          _submissions = const [];
           _error = '$e';
         });
       }
@@ -188,6 +199,40 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
       );
     } catch (e) {
       if (mounted) _snack('处理失败：$e');
+    }
+  }
+
+  /// 管理员补录：从本班学籍名单选学员，填链接与可选备注。
+  Future<void> _backfill(Assignment assignment) async {
+    final adminApi = widget.adminApi;
+    if (adminApi == null) {
+      _snack('未配置学籍接口');
+      return;
+    }
+    List<ClassEnrollment> roster;
+    try {
+      roster = await adminApi.fetchClassEnrollments(widget.classId);
+    } catch (e) {
+      _snack('学籍名单加载失败：$e');
+      return;
+    }
+    if (!mounted) return;
+    final input = await showDialog<_BackfillInput>(
+      context: context,
+      builder: (_) => _BackfillDialog(assignment: assignment, roster: roster),
+    );
+    if (input == null || !mounted) return;
+    try {
+      await widget.api.adminCreateSubmission(
+        assignmentId: assignment.id,
+        learnerId: input.learnerId,
+        url: input.url,
+        note: input.note,
+      );
+      _snack('已补录：${input.learnerName}');
+      if (_summaryAssignmentId == assignment.id) await _reconcile(assignment);
+    } catch (e) {
+      if (mounted) _snack('补录失败：$e');
     }
   }
 
@@ -265,6 +310,13 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
               const Text('本作业没有需要处理的例外')
             else
               for (final item in _exceptions) _exceptionTile(item),
+            const SizedBox(height: 20),
+            Text('提交记录', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            if (_submissions.isEmpty)
+              const Text('本作业还没有提交记录')
+            else
+              for (final sub in _submissions) _submissionTile(sub),
           ],
           const SizedBox(height: 24),
         ],
@@ -333,6 +385,32 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
     );
   }
 
+  Widget _submissionTile(SubmissionRecord sub) {
+    final name = sub.learnerName.isEmpty ? sub.learnerId : sub.learnerName;
+    final details = [
+      sub.sourceSummary,
+      if (sub.note.isNotEmpty) '备注：${sub.note}',
+      if (sub.submittedAt.isNotEmpty) '时间：${sub.submittedAt}',
+    ];
+    return ListTile(
+      key: Key('submission-${sub.id}'),
+      dense: true,
+      leading: Icon(
+        sub.source == 'admin' ? Icons.edit_note : Icons.person_outline,
+      ),
+      title: Text(name),
+      subtitle: Text(details.join('　')),
+      trailing: sub.url.isEmpty
+          ? null
+          : Text(
+              sub.url,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+    );
+  }
+
   Widget _buildAssignmentList() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,6 +452,14 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
                         ? null
                         : () => _manageArtifacts(a),
                     child: const Text('作品'),
+                  ),
+                  const SizedBox(width: 4),
+                  TextButton(
+                    key: Key('backfill-${a.id}'),
+                    onPressed: widget.adminApi == null
+                        ? null
+                        : () => _backfill(a),
+                    child: const Text('补录提交'),
                   ),
                   const SizedBox(width: 4),
                   OutlinedButton(
@@ -723,6 +809,146 @@ class _ArtifactsDialogState extends State<_ArtifactsDialog> {
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('关闭'),
+        ),
+      ],
+    );
+  }
+}
+
+class _BackfillInput {
+  const _BackfillInput({
+    required this.learnerId,
+    required this.learnerName,
+    required this.url,
+    required this.note,
+  });
+  final String learnerId;
+  final String learnerName;
+  final String url;
+  final String note;
+}
+
+/// 补录提交对话框：只能从本班学籍名单里选学员（不提供自填身份）。
+class _BackfillDialog extends StatefulWidget {
+  const _BackfillDialog({required this.assignment, required this.roster});
+  final Assignment assignment;
+  final List<ClassEnrollment> roster;
+
+  @override
+  State<_BackfillDialog> createState() => _BackfillDialogState();
+}
+
+class _BackfillDialogState extends State<_BackfillDialog> {
+  final _urlCtrl = TextEditingController();
+  final _noteCtrl = TextEditingController();
+  String? _learnerId;
+  String? _hint;
+
+  @override
+  void dispose() {
+    _urlCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_learnerId == null) {
+      setState(() => _hint = '请从本班学籍名单选择学员');
+      return;
+    }
+    final url = _urlCtrl.text.trim();
+    if (url.isEmpty) {
+      setState(() => _hint = '请填写提交链接');
+      return;
+    }
+    final chosen = widget.roster.firstWhere((e) => e.learnerId == _learnerId);
+    final name = chosen.name.isEmpty ? chosen.learnerId : chosen.name;
+    Navigator.of(context).pop(
+      _BackfillInput(
+        learnerId: chosen.learnerId,
+        learnerName: name,
+        url: url,
+        note: _noteCtrl.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final roster = widget.roster;
+    return AlertDialog(
+      title: Text('补录提交 · ${widget.assignment.title}'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('为离线交作业的本班学员补录提交记录，来源记为「管理员补录」。'),
+              const SizedBox(height: 12),
+              if (roster.isEmpty)
+                const Text('本班还没有学籍名单，无法补录')
+              else
+                DropdownButtonFormField<String>(
+                  key: const Key('backfill-learner-picker'),
+                  initialValue: _learnerId,
+                  decoration: const InputDecoration(
+                    labelText: '学员（来自本班学籍名单）',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final e in roster)
+                      DropdownMenuItem(
+                        value: e.learnerId,
+                        child: Text(
+                          e.name.isEmpty ? e.learnerId : e.name,
+                          key: Key('backfill-learner-${e.learnerId}'),
+                        ),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _learnerId = v;
+                    _hint = null;
+                  }),
+                ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('backfill-url'),
+                controller: _urlCtrl,
+                decoration: const InputDecoration(
+                  labelText: '提交链接',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('backfill-note'),
+                controller: _noteCtrl,
+                decoration: const InputDecoration(
+                  labelText: '备注（选填，如：纸质作业已收）',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (_hint != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _hint!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const Key('backfill-submit'),
+          onPressed: roster.isEmpty ? null : _submit,
+          child: const Text('补录'),
         ),
       ],
     );

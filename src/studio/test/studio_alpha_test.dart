@@ -1,4 +1,4 @@
-// Studio v0.1.2-alpha.1：角色分流纯函数 + AdminEntry 登录后分流 widget 测试。
+// Studio v0.2.0-alpha.1：班级工作空间分流（纯函数）+ AdminEntry 登录后分流 + 授权页授予/收回。
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -6,101 +6,147 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:qtcloud_learn_studio/admin/admin_api.dart';
 import 'package:qtcloud_learn_studio/admin/admin_entry.dart';
+import 'package:qtcloud_learn_studio/admin/admin_shell.dart';
 import 'package:qtcloud_learn_studio/admin/auth_api.dart';
 import 'package:qtcloud_learn_studio/admin/auth_store.dart';
-import 'package:qtcloud_learn_studio/admin/membership_api.dart';
+import 'package:qtcloud_learn_studio/admin/grant_api.dart';
 import 'package:qtcloud_learn_studio/admin/role_router.dart';
-import 'package:qtcloud_learn_studio/admin/student_api.dart';
-import 'package:qtcloud_learn_studio/models/membership.dart';
-import 'package:qtcloud_learn_studio/models/student_enrollment.dart';
+import 'package:qtcloud_learn_studio/models/admin_grant.dart';
+
+http.Response _json(Object body, [int status = 200]) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
 
 void main() {
   group('decideHome', () {
-    const m = ClassMembership(
-      id: 'mem-1',
-      classId: 'c1',
-      learnerId: 'l1',
-      role: 'admin',
-    );
+    const grant = ClassAdminGrant(id: 'g1', classId: 'c1', learnerId: 'l1');
 
-    test('平台 admin 进后台，即使无班级角色', () {
-      final d = decideHome(platformAdmin: true, memberships: const []);
+    test('平台管理员进班级工作空间（全部班级）', () {
+      final d = decideHome(platformAdmin: true, grants: const []);
       expect(d.kind, HomeKind.adminShell);
+      expect(d.platformAdmin, isTrue);
     });
 
-    test('有在任角色的学员进班委工作台', () {
-      final d = decideHome(platformAdmin: false, memberships: const [m]);
-      expect(d.kind, HomeKind.committeeBoard);
-      expect(d.memberships.single.roleLabel, '班级管理员');
+    test('有有效授权的学习者进班级工作空间（仅被授权班）', () {
+      final d = decideHome(platformAdmin: false, grants: const [grant]);
+      expect(d.kind, HomeKind.adminShell);
+      expect(d.platformAdmin, isFalse);
+      expect(d.grants.single.classId, 'c1');
     });
 
-    test('只有已结束任期的学员无权限', () {
-      const ended = ClassMembership(
-        id: 'mem-2',
+    test('只有已收回的授权无权限', () {
+      const revoked = ClassAdminGrant(
+        id: 'g2',
         classId: 'c1',
         learnerId: 'l1',
-        role: 'monitor',
-        status: 'ended',
+        status: 'revoked',
       );
-      final d = decideHome(platformAdmin: false, memberships: const [ended]);
+      final d = decideHome(platformAdmin: false, grants: const [revoked]);
       expect(d.kind, HomeKind.noAccess);
     });
 
-    test('无任何角色无权限', () {
-      final d = decideHome(platformAdmin: false, memberships: const []);
+    test('无任何授权无权限（不再有学员入口）', () {
+      final d = decideHome(platformAdmin: false, grants: const []);
       expect(d.kind, HomeKind.noAccess);
-    });
-
-    test('无班委角色但有学籍进学员提交视图', () {
-      const e = StudentEnrollment(id: 'c1:l1', classId: 'c1', learnerId: 'l1');
-      final d = decideHome(
-        platformAdmin: false,
-        memberships: const [],
-        enrollments: const [e],
-      );
-      expect(d.kind, HomeKind.studentHome);
-      expect(d.enrollments.single.classId, 'c1');
     });
   });
 
-  testWidgets('AdminEntry 班委登录后进入工作台并显示班级与角色', (tester) async {
-    final auth = AuthStore(token: 'pat-test', username: 'xuewei');
-
-    final authClient = MockClient((req) async {
-      if (req.url.path.endsWith('/userinfo')) {
-        return http.Response(
-          jsonEncode({'sub': 'sub-1', 'role': ''}),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
+  testWidgets('平台管理员登录后进入班级工作空间，含管理员授权页', (tester) async {
+    final auth = AuthStore(token: 'adm-token');
+    final authApi = AuthApi(
+      authBaseUrl: 'http://auth.test',
+      client: MockClient((req) async {
+        if (req.url.path.endsWith('/userinfo')) {
+          return _json({
+            'sub': 'u-admin',
+            'username': 'admin',
+            'role': 'admin',
+          });
+        }
+        return http.Response('not found', 404);
+      }),
+    );
+    final client = MockClient((req) async {
+      if (req.url.path == '/me/admin-classes') return _json(const []);
+      if (req.url.path == '/classes') {
+        return _json([
+          {'id': 'c1', 'name': '甲班', 'status': 'running'},
+        ]);
       }
-      return http.Response('{}', 404);
-    });
-    final authApi = AuthApi(client: authClient, authBaseUrl: 'http://auth');
-
-    final learnClient = MockClient((req) async {
-      if (req.url.path == '/me/memberships') {
-        return http.Response(
-          jsonEncode([
-            {
-              'id': 'mem-1',
-              'class_id': 'production-internship',
-              'learner_id': 'learner-1',
-              'role': 'admin',
-              'status': 'active',
-            },
-          ]),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
+      if (req.url.path == '/classes/c1/admins') return _json(const []);
+      if (req.url.path == '/classes/c1/enrollments') {
+        return _json({'enrollments': const []});
       }
-      return http.Response('{}', 404);
+      return _json(const []);
     });
-    final membershipApi = MembershipApi(
-      client: learnClient,
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdminEntry(
+          auth: auth,
+          authApi: authApi,
+          grantApi: GrantApi(auth: auth, baseUrl: 'http://learn.test', client: client),
+          adminApi: AdminApi(auth: auth, baseUrl: 'http://learn.test', client: client),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('班级工作空间'), findsWidgets);
+    expect(find.text('甲班'), findsWidgets);
+    // 平台管理员宽屏侧栏有「管理员授权」
+    expect(find.text('管理员授权'), findsWidgets);
+  });
+
+  testWidgets('班级管理员登录后只看到被授权班级，且没有管理员授权页', (tester) async {
+    final auth = AuthStore(token: 'mon-token');
+    final authApi = AuthApi(
+      authBaseUrl: 'http://auth.test',
+      client: MockClient((req) async {
+        if (req.url.path.endsWith('/userinfo')) {
+          return _json({'sub': 'u-mon', 'username': 'mon', 'role': 'user'});
+        }
+        return http.Response('not found', 404);
+      }),
+    );
+    final client = MockClient((req) async {
+      if (req.url.path == '/me/admin-classes') {
+        return _json([
+          {
+            'id': 'g1',
+            'class_id': 'c1',
+            'learner_id': 'l1',
+            'status': 'active',
+          },
+        ]);
+      }
+      if (req.url.path == '/classes') {
+        return _json([
+          {'id': 'c1', 'name': '甲班', 'status': 'running'},
+          {'id': 'c2', 'name': '乙班', 'status': 'running'},
+        ]);
+      }
+      if (req.url.path == '/classes/c1/enrollments') {
+        return _json({'enrollments': const []});
+      }
+      if (req.url.path == '/learners' || req.url.path == '/artifacts') {
+        return _json(const []);
+      }
+      return _json(const []);
+    });
+    final grantApi = GrantApi(
       auth: auth,
-      baseUrl: 'http://learn',
+      baseUrl: 'http://learn.test',
+      client: client,
+    );
+    final adminApi = AdminApi(
+      auth: auth,
+      baseUrl: 'http://learn.test',
+      client: client,
     );
 
     await tester.pumpWidget(
@@ -108,77 +154,156 @@ void main() {
         home: AdminEntry(
           auth: auth,
           authApi: authApi,
-          membershipApi: membershipApi,
+          grantApi: grantApi,
+          adminApi: adminApi,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('班委工作台'), findsOneWidget);
-    expect(find.text('production-internship'), findsOneWidget);
-    expect(find.text('班级管理员'), findsOneWidget);
-    // 占位入口明确标待接入，不放假功能。
-    expect(find.text('待接入'), findsWidgets);
+    expect(find.textContaining('班级工作空间'), findsOneWidget);
+    expect(find.text('甲班'), findsWidgets);
+    // 未被授权的乙班不进入切换器选项
+    await tester.tap(find.text('甲班').first);
+    await tester.pumpAndSettle();
+    expect(find.text('乙班'), findsNothing);
+    // 班级管理员看不到管理员授权
+    expect(find.text('管理员授权'), findsNothing);
+    expect(find.byIcon(Icons.verified_user_outlined), findsNothing);
+    expect(find.byIcon(Icons.verified_user), findsNothing);
   });
 
-  testWidgets('AdminEntry 无角色账号显示无权限并可退出', (tester) async {
-    final auth = AuthStore(token: 'pat-test', username: 'guest');
-
-    final authClient = MockClient((req) async {
-      if (req.url.path.endsWith('/userinfo')) {
-        return http.Response(
-          jsonEncode({'sub': 'sub-9', 'role': ''}),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      }
-      return http.Response('{}', 404);
-    });
-    final authApi = AuthApi(client: authClient, authBaseUrl: 'http://auth');
-
-    final learnClient = MockClient((req) async {
-      if (req.url.path == '/me/memberships') {
-        return http.Response(
-          jsonEncode([]),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      }
-      if (req.url.path == '/enrollments') {
-        return http.Response(
-          jsonEncode({'enrollments': []}),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      }
-      return http.Response('{}', 404);
-    });
-    final membershipApi = MembershipApi(
-      client: learnClient,
+  testWidgets('无授权账号显示无权限并可退出', (tester) async {
+    final auth = AuthStore(token: 'none-token');
+    final authApi = AuthApi(
+      authBaseUrl: 'http://auth.test',
+      client: MockClient((req) async {
+        if (req.url.path.endsWith('/userinfo')) {
+          return _json({'sub': 'u-none', 'username': 'none', 'role': 'user'});
+        }
+        return http.Response('not found', 404);
+      }),
+    );
+    final grantApi = GrantApi(
       auth: auth,
-      baseUrl: 'http://learn',
+      baseUrl: 'http://learn.test',
+      client: MockClient((req) async => _json(const [])),
     );
 
     await tester.pumpWidget(
       MaterialApp(
-        home: AdminEntry(
-          auth: auth,
-          authApi: authApi,
-          membershipApi: membershipApi,
-          studentApi: StudentApi(
-            client: learnClient,
-            auth: auth,
-            baseUrl: 'http://learn',
-          ),
-        ),
+        home: AdminEntry(auth: auth, authApi: authApi, grantApi: grantApi),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('当前账号没有班级管理角色'), findsOneWidget);
+    expect(find.text('当前账号没有班级管理权限'), findsOneWidget);
     await tester.tap(find.text('退出登录'));
     await tester.pumpAndSettle();
-    // 回到登录页（未注入 AuthApi.login，仅校验登录表单出现）。
-    expect(find.text('班委与教师登录'), findsOneWidget);
+    expect(find.text('退出登录'), findsNothing);
+    expect(auth.isLoggedIn, isFalse);
+  });
+
+  testWidgets('管理员授权页：授予与收回', (tester) async {
+    var grants = <Map<String, dynamic>>[];
+    final auth = AuthStore(token: 'adm-token');
+    final grantApi = GrantApi(
+      auth: auth,
+      baseUrl: 'http://learn.test',
+      client: MockClient((req) async {
+        if (req.url.path == '/classes/c1/admins' && req.method == 'GET') {
+          return _json(grants);
+        }
+        if (req.url.path == '/classes/c1/admins' && req.method == 'POST') {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          final g = {
+            'id': 'g-${grants.length + 1}',
+            'class_id': 'c1',
+            'learner_id': body['learner_id'],
+            'granted_by': 'u-admin',
+            'granted_at': '2026-12-30T10:00:00Z',
+            'status': 'active',
+          };
+          grants = [...grants, g];
+          return _json(g, 201);
+        }
+        if (req.url.path.startsWith('/admins/') && req.url.path.endsWith('/revoke')) {
+          final id = req.url.path.split('/')[2];
+          final idx = grants.indexWhere((g) => g['id'] == id);
+          final revoked = {
+            ...grants[idx],
+            'status': 'revoked',
+            'revoked_by': 'u-admin',
+            'revoked_at': '2026-12-30T11:00:00Z',
+          };
+          grants = [...grants]..[idx] = revoked;
+          return _json(revoked);
+        }
+        if (req.url.path == '/learners') {
+          return _json([
+            {'id': 'l1', 'user_id': 'u1', 'name': '张三'},
+          ]);
+        }
+        if (req.url.path == '/classes') {
+          return _json([
+            {'id': 'c1', 'name': '甲班', 'status': 'running'},
+          ]);
+        }
+        return _json(const []);
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdminShell(
+          api: AdminApi(
+            auth: auth,
+            baseUrl: 'http://learn.test',
+            client: MockClient((req) async {
+              if (req.url.path == '/classes') {
+                return _json([
+                  {'id': 'c1', 'name': '甲班', 'status': 'running'},
+                ]);
+              }
+              if (req.url.path == '/classes/c1/enrollments') {
+                return _json({'enrollments': const []});
+              }
+              if (req.url.path == '/learners') {
+                return _json([
+                  {'id': 'l1', 'user_id': 'u1', 'name': '张三'},
+                ]);
+              }
+              return _json(const []);
+            }),
+          ),
+          grantApi: grantApi,
+          platformAdmin: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 桌面宽屏：切到管理员授权页（导航栏用图标定位，未选中项在紧凑栏不显示文字）
+    await tester.tap(find.byIcon(Icons.verified_user_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('本班还没有班级管理员授权'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('grant-open-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('grant-learner-l1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('grant-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('张三'), findsWidgets);
+    expect(find.textContaining('有效'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('grant-revoke-g-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('grant-revoke-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('已收回'), findsWidgets);
+    expect(find.byKey(const Key('grant-revoke-g-1')), findsNothing);
   });
 }

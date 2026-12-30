@@ -1,5 +1,7 @@
 // 管理壳：班级工作空间（ClassWorkspace）。
-// 顶部班级切换器决定当前班级；空间内一级导航固定为 概览 / 学员 / 作业。
+// 平台管理员与班级管理员共用此壳：平台管理员可切换全部班级并管理班级管理员授权；
+// 班级管理员只在被授权班级之间切换，看不到管理员授权页。
+// 顶部班级切换器决定当前班级；一级导航为 概览 / 学员 / 作业（平台管理员另有 管理员授权）。
 // 宽屏固定侧边栏；窄屏汉堡抽屉 + 顶部紧凑切换器，不使用底部导航。
 
 import 'package:flutter/material.dart';
@@ -7,6 +9,8 @@ import 'package:flutter/material.dart';
 import '../models/admin_class.dart';
 import 'admin_api.dart';
 import 'assignment_api.dart';
+import 'grant_api.dart';
+import 'pages/admins_page.dart';
 import 'pages/assignment_board_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/learners_page.dart';
@@ -16,13 +20,21 @@ class AdminShell extends StatefulWidget {
   const AdminShell({
     super.key,
     required this.api,
+    this.grantApi,
     this.assignmentApi,
     this.initialClassId,
+    this.platformAdmin = true,
+    this.allowedClassIds = const [],
   });
 
   final AdminApi api;
+  final GrantApi? grantApi;
   final AssignmentApi? assignmentApi;
   final String? initialClassId;
+
+  /// 平台管理员看全部班级并能管理班级管理员授权；班级管理员只看被授权班级。
+  final bool platformAdmin;
+  final List<String> allowedClassIds;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -30,6 +42,8 @@ class AdminShell extends StatefulWidget {
 
 class _AdminShellState extends State<AdminShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  late final GrantApi _grantApi =
+      widget.grantApi ?? GrantApi(auth: widget.api.auth);
   int _index = 0;
   List<AdminClass> _classes = const [];
   String? _selectedClassId;
@@ -54,6 +68,17 @@ class _AdminShellState extends State<AdminShell> {
     ),
   ];
 
+  static const _grantDestination = _AdminDestination(
+    label: '管理员授权',
+    icon: Icons.verified_user_outlined,
+    selectedIcon: Icons.verified_user,
+  );
+
+  List<_AdminDestination> get _tabs => [
+    ..._destinations,
+    if (widget.platformAdmin) _grantDestination,
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -67,7 +92,12 @@ class _AdminShellState extends State<AdminShell> {
       _classesError = null;
     });
     try {
-      final classes = await widget.api.fetchClasses();
+      final all = await widget.api.fetchClasses();
+      final classes = widget.platformAdmin
+          ? all
+          : all
+                .where((c) => widget.allowedClassIds.contains(c.id))
+                .toList();
       if (!mounted) return;
       String? selected = _selectedClassId;
       if (selected == null || !classes.any((c) => c.id == selected)) {
@@ -129,6 +159,13 @@ class _AdminShellState extends State<AdminShell> {
           classId: classId,
           adminApi: widget.api,
         ),
+      if (widget.platformAdmin)
+        AdminsPage(
+          api: widget.api,
+          grantApi: _grantApi,
+          classId: classId,
+          classes: _classes,
+        ),
     ];
 
     return Scaffold(
@@ -155,15 +192,15 @@ class _AdminShellState extends State<AdminShell> {
                     Expanded(
                       child: ListView(
                         children: [
-                          for (var i = 0; i < _destinations.length; i++)
+                          for (var i = 0; i < _tabs.length; i++)
                             ListTile(
-                              key: Key('drawer-nav-${_destinations[i].label}'),
+                              key: Key('drawer-nav-${_tabs[i].label}'),
                               leading: Icon(
                                 i == _index
-                                    ? _destinations[i].selectedIcon
-                                    : _destinations[i].icon,
+                                    ? _tabs[i].selectedIcon
+                                    : _tabs[i].icon,
                               ),
-                              title: Text(_destinations[i].label),
+                              title: Text(_tabs[i].label),
                               selected: i == _index,
                               onTap: () => _selectIndex(i),
                             ),
@@ -203,7 +240,7 @@ class _AdminShellState extends State<AdminShell> {
                               ? NavigationRailLabelType.selected
                               : NavigationRailLabelType.all,
                           destinations: [
-                            for (final d in _destinations)
+                            for (final d in _tabs)
                               NavigationRailDestination(
                                 icon: Icon(d.icon),
                                 selectedIcon: Icon(d.selectedIcon),
@@ -276,7 +313,7 @@ class _WorkspaceHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              Text('v0.1', style: Theme.of(context).textTheme.bodySmall),
+              Text('v0.2', style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
           const SizedBox(height: 8),

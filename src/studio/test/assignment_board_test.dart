@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:qtcloud_learn_studio/admin/admin_api.dart';
 import 'package:qtcloud_learn_studio/admin/assignment_api.dart';
 import 'package:qtcloud_learn_studio/admin/auth_store.dart';
 import 'package:qtcloud_learn_studio/admin/pages/assignment_board_page.dart';
@@ -99,6 +100,60 @@ MockClient _boardClient({int reconcileStatus = 200}) {
         headers: {'content-type': 'application/json'},
       );
     }
+    if (request.method == 'GET' && path == '/assignments/a1/submissions') {
+      return http.Response(
+        jsonEncode([
+          {
+            'id': 's1',
+            'assignment_id': 'a1',
+            'class_id': 'c1',
+            'learner_id': 'l1',
+            'learner_name': '张三',
+            'url': 'https://x/2',
+            'source': 'self',
+            'recorded_by': 'u-student',
+            'recorded_by_name': 'zhangsan',
+            'submitted_at': '2026-12-29T10:00:00Z',
+          },
+          {
+            'id': 's2',
+            'assignment_id': 'a1',
+            'class_id': 'c1',
+            'learner_id': 'l2',
+            'learner_name': '李四',
+            'url': 'https://x/4',
+            'note': '纸质作业已收',
+            'source': 'admin',
+            'recorded_by': 'u-monitor',
+            'recorded_by_name': 'monitor',
+            'submitted_at': '2026-12-29T11:00:00Z',
+          },
+        ]),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    }
+    if (request.method == 'POST' &&
+        path == '/admin/assignments/a1/submissions') {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      return http.Response(
+        jsonEncode({
+          'id': 's3',
+          'assignment_id': 'a1',
+          'class_id': 'c1',
+          'learner_id': body['learner_id'],
+          'learner_name': '王五',
+          'url': body['url'],
+          'note': body['note'],
+          'source': 'admin',
+          'recorded_by': 'u-monitor',
+          'recorded_by_name': 'monitor',
+          'submitted_at': '2026-12-29T12:00:00Z',
+        }),
+        201,
+        headers: {'content-type': 'application/json'},
+      );
+    }
     if (request.method == 'GET' && path == '/assignments/a1/exceptions') {
       return http.Response(
         jsonEncode({'exceptions': exceptions}),
@@ -186,13 +241,17 @@ void main() {
     expect(find.text('名单外 1'), findsOneWidget);
     expect(find.text('重复 1'), findsOneWidget);
 
-    expect(find.text('张三'), findsOneWidget);
+    expect(find.text('张三'), findsWidgets);
     expect(find.text('李四'), findsWidgets);
-    expect(find.text('王五'), findsOneWidget);
+    expect(find.text('王五'), findsWidgets);
     expect(find.text('赵六'), findsWidgets);
     expect(find.textContaining('重复 2 次'), findsOneWidget);
     expect(find.text('例外处理'), findsOneWidget);
     expect(find.textContaining('待处理'), findsWidgets);
+    // 提交记录标出来源：本人提交 / 管理员补录（含操作人）
+    expect(find.text('提交记录'), findsOneWidget);
+    expect(find.textContaining('本人提交'), findsWidgets);
+    expect(find.textContaining('管理员补录（操作人 monitor）'), findsWidgets);
   });
 
   testWidgets('班委逐条处理例外：选择结论+备注后保存并显示留痕', (tester) async {
@@ -285,5 +344,72 @@ void main() {
     await tester.tap(find.text('知道了'));
     await tester.pumpAndSettle();
     expect(find.text('作业核对怎么用'), findsNothing);
+  });
+
+  testWidgets('管理员补录提交：从本班学籍名单选学员，填链接与备注后出现补录记录', (tester) async {
+    _useTallSurface(tester);
+    final auth = AuthStore()..token = 'monitor-token';
+    final assignmentApi = AssignmentApi(
+      client: _boardClient(),
+      auth: auth,
+      baseUrl: 'http://fake',
+    );
+    final adminApi = AdminApi(
+      auth: auth,
+      baseUrl: 'http://fake',
+      client: MockClient((request) async {
+        if (request.url.path == '/classes/c1/enrollments') {
+          return http.Response(
+            jsonEncode({
+              'enrollments': [
+                {'id': 'c1:l3', 'learner_id': 'l3', 'name': '王五'},
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path == '/artifacts') {
+          return http.Response(
+            '[]',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('{"error":"not found"}', 404);
+      }),
+    );
+
+    await tester.pumpWidget(
+      _wrap(
+        AssignmentBoardPage(
+          api: assignmentApi,
+          classId: 'c1',
+          adminApi: adminApi,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('backfill-a1')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('补录提交 · 第1周 · Issue'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('backfill-learner-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('王五').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('backfill-url')),
+      'https://x/paper',
+    );
+    await tester.enterText(
+      find.byKey(const Key('backfill-note')),
+      '纸质作业已收',
+    );
+    await tester.tap(find.byKey(const Key('backfill-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('已补录：王五'), findsOneWidget);
   });
 }
