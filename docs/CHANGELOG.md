@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-30：文档收尾对齐：根 README/ROADMAP 与 provider ROADMAP 的“提交登记”改为“查看本人提交与补录”、操作留“操作人/时间”；用户指南学员分享进度动作标注入口与字段待定；端位功能分工表去掉现状细节改链 STATUS；docs README/TODO 描述与已发布批次、ROADMAP 发布措辞对齐，`docs/CONTRIBUTING.md` 补文档站发布闸门与 CHANGELOG 切条目规则，`docs/TODO.md` beta.1 判据改为待定项显式标注不阻塞发布、任务描述不逐词列举禁词，provider/tests TODO 的 alpha.2 点名提交评审、课时完成度、`Class.course` 与自助登记学籍四项退出。
+
+
 ## [0.1.0-alpha.2] - 2026-12-30
 
 ### Changed

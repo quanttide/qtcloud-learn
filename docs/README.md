@@ -15,7 +15,7 @@
 
 - [README.md](README.md)（本页）— 分区索引与读者边界
 - [ROADMAP.md](ROADMAP.md) — 正式版规划与读者价值
-- [TODO.md](TODO.md) — 随应用预发布同步的文档任务
+- [TODO.md](TODO.md) — 文档站版本线与随应用交付的文档任务
 - [CHANGELOG.md](CHANGELOG.md) — 文档内容变更
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 文档维护规则
 

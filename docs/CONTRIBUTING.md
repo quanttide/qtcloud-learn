@@ -40,4 +40,8 @@
 
 ## 10. 变动要过 CHANGELOG
 
-每轮文档变更在 [CHANGELOG.md](CHANGELOG.md) 的 `Unreleased` 段记一条，写明改了哪些文档与口径；不把计划写成已完成。
+每轮文档变更在 [CHANGELOG.md](CHANGELOG.md) 的 `Unreleased` 段记一条，写明改了哪些文档与口径；不把计划写成已完成。发布时把 `Unreleased` 条目切到版本条目（如 `[0.1.0-alpha.2] - 日期`），并回填 tag、run 与线上回读。
+
+## 11. 文档站发布闸门
+
+文档站走 `docs/*` tag 线，发布按顺序执行：本地 `cd docs && myst build --html` 通过；全库相对链接自检与术语扫描通过（已发布历史 CHANGELOG 不计）；`docs/CHANGELOG.md` 的 `Unreleased` 切出版本条目；提交并推送 main 后再推 `docs/v<版本>` tag（tag 指向远端已有的提交，已发 tag 不移动）；盯 Deploy Docs run 逐 job 到 success；回读线上站点（首页、`/contributing/`、四个分区返回 200 且新文案命中、旧文案消失）；同轮回填根 `STATUS.md` 的 Docs 行、`docs/TODO.md` 批次状态与 `docs/CHANGELOG.md` 的发布证据。
