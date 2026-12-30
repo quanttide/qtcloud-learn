@@ -2,6 +2,11 @@
 
 ## [0.2.0-alpha.3] - 2026-12-30（预发布）
 
+### 发布记录（2026-12-30）
+
+- tag `provider/v0.2.0-alpha.3`（commit `6968f87`），Deploy Provider run `52732341553` success（Build & Push Image、Terraform Apply）。
+- 线上回读：`/healthz`=200；`GET /classes/{id}/shared` 与 `GET /me/submissions` 经公网网关匿名 401（路由已通）；网关登记见 `quanttide-platform` commit `38cba51`。
+
 ### Added
 
 - 新增本班共享资源读取 `GET /classes/{id}/shared`：本班学籍成员、本班有效班级管理员与平台管理员可读本班学员作品（公开投影）与学员公开档案（公开学员卡）；非本班 403 `class_forbidden`，匿名 401，班级不存在 404；提交记录与内部字段不在共享范围。
