@@ -52,7 +52,7 @@ func newRouter() *http.ServeMux {
 	enrollh := handler.NewEnrollmentHandler(classStore, learnerStore, enrollmentStore, grantStore, auth)
 	artifacth := handler.NewArtifactHandler(artifactStore, learnerStore, classStore, auth)
 	granth := handler.NewAdminGrantHandler(grantStore, classStore, learnerStore, auth)
-	sharedh := handler.NewSharedHandler(classStore, enrollmentStore, artifactStore, learnerStore, grantStore, auth)
+	sharedh := handler.NewSharedHandler(classStore, enrollmentStore, artifactStore, learnerStore, assignmentStore, submissionStore, grantStore, auth)
 	assignmenth := handler.NewAssignmentHandler(
 		assignmentStore, submissionStore, exceptionStore, classStore, learnerStore, enrollmentStore, grantStore, auth)
 

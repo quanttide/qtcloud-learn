@@ -609,4 +609,57 @@ func TestIntegration_ClassSharedResources(t *testing.T) {
 	if !foundShare {
 		t.Fatalf("shared learners missing l-share: %s", rec.Body.String())
 	}
+
+	// 班级进度：本班作业的已交学员（多交只算一次，补录也算已交），不含提交内容与来源。
+	asgRec := reqJSON(t, mux, http.MethodPost, "/classes/c1/assignments", "monitor-token", `{"title":"进度作业"}`)
+	if asgRec.Code != http.StatusCreated {
+		t.Fatalf("seed assignment = %d: %s", asgRec.Code, asgRec.Body.String())
+	}
+	asgID := mustDecode(t, asgRec)["id"].(string)
+	if rec := reqJSON(t, mux, http.MethodPost, "/assignments/"+asgID+"/submissions", "student-token",
+		`{"url":"https://x/s1","note":"我的说明"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("self submit = %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec := reqJSON(t, mux, http.MethodPost, "/admin/assignments/"+asgID+"/submissions", "monitor-token",
+		`{"learner_id":"l-share","url":"https://x/s2"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("admin backfill = %d: %s", rec.Code, rec.Body.String())
+	}
+
+	rec = reqJSON(t, mux, http.MethodGet, "/classes/c1/shared", "student-token", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("member shared = %d: %s", rec.Code, rec.Body.String())
+	}
+	var withProgress struct {
+		Progress []struct {
+			AssignmentID   string           `json:"assignment_id"`
+			Title          string           `json:"title"`
+			Submitted      []map[string]any `json:"submitted"`
+			SubmittedCount int              `json:"submitted_count"`
+			RosterCount    int              `json:"roster_count"`
+		} `json:"progress"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &withProgress); err != nil {
+		t.Fatal(err)
+	}
+	if len(withProgress.Progress) != 1 {
+		t.Fatalf("progress = %s, want 1 item", rec.Body.String())
+	}
+	item := withProgress.Progress[0]
+	if item.AssignmentID != asgID || item.SubmittedCount != 2 || item.RosterCount != 2 {
+		t.Fatalf("progress item = %+v", item)
+	}
+	submittedIDs := map[string]bool{}
+	for _, s := range item.Submitted {
+		submittedIDs[s["learner_id"].(string)] = true
+	}
+	if !submittedIDs["l-stu"] || !submittedIDs["l-share"] {
+		t.Fatalf("progress submitted = %v", item.Submitted)
+	}
+	for _, s := range item.Submitted {
+		for _, hidden := range []string{"url", "note", "source", "recorded_by"} {
+			if _, leaked := s[hidden]; leaked {
+				t.Fatalf("progress leaked %s: %v", hidden, s)
+			}
+		}
+	}
 }

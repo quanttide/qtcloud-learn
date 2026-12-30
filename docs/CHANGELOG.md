@@ -6,6 +6,10 @@
 
 ### Changed
 
+- 2026-12-30：班级进度改用已有事实定义，不再新造「进度」实体：本班共享资源里的进度就是本班每件作业谁交了（由作业与提交事实推出，不含提交链接、备注、来源与处理记录）；根 CONTRIBUTING 规则 15 与用户指南、开发指南、API 参考、各端规划同步去掉「学员向本班分享自己的学习进度」的待定项；API 参考的本班共享资源一节补 `progress` 字段；provider v0.2.0-alpha.4 实现并发布。
+
+### Changed
+
 - 2026-12-30：口径更正为登录身份与学习者的对应由学习云自己保存（`Learner.user_id`），不依赖 qtclass 关系契约：根 CONTRIBUTING 第 8 条、README、ROADMAP、TODO、产品介绍三篇、用户指南、开发指南、API 参考与各端规划同步改写；API 参考随 provider v0.2.0-alpha.3 新增「本班共享资源」一节（`GET /classes/{id}/shared`），并删除已下线的自助登记学籍小节。
 
 ### Changed

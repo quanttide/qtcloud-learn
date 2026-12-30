@@ -16,21 +16,41 @@ type SharedHandler struct {
 	Enrollments *store.EnrollmentStore
 	Artifacts   *store.LearnArtifactStore
 	Learners    *store.LearnerStore
+	Assignments *store.AssignmentStore
+	Submissions *store.SubmissionStore
 	Grants      *store.GrantStore
 	Auth        *identity.Client
 }
 
 func NewSharedHandler(classes *store.ClassStore, enrollments *store.EnrollmentStore,
 	artifacts *store.LearnArtifactStore, learners *store.LearnerStore,
+	assignments *store.AssignmentStore, submissions *store.SubmissionStore,
 	grants *store.GrantStore, auth *identity.Client) *SharedHandler {
 	return &SharedHandler{Classes: classes, Enrollments: enrollments, Artifacts: artifacts,
-		Learners: learners, Grants: grants, Auth: auth}
+		Learners: learners, Assignments: assignments, Submissions: submissions,
+		Grants: grants, Auth: auth}
+}
+
+// progressItem 是一般学员可见的班级进度：某件作业谁交了、交了几人。
+// 只含已交学员标识与姓名，不含提交链接、备注、来源与处理记录。
+type progressItem struct {
+	AssignmentID   string        `json:"assignment_id"`
+	Title          string        `json:"title"`
+	Submitted      []submittedBy `json:"submitted"`
+	SubmittedCount int           `json:"submitted_count"`
+	RosterCount    int           `json:"roster_count"`
+}
+
+type submittedBy struct {
+	LearnerID string `json:"learner_id"`
+	Name      string `json:"name,omitempty"`
 }
 
 type sharedResources struct {
-	ClassID   string `json:"class_id"`
-	Artifacts []any  `json:"artifacts"`
-	Learners  []any  `json:"learners"`
+	ClassID   string         `json:"class_id"`
+	Artifacts []any          `json:"artifacts"`
+	Learners  []any          `json:"learners"`
+	Progress  []progressItem `json:"progress"`
 }
 
 // ByClass GET /classes/{id}/shared：本班共享资源（作品与学员公开档案）。
@@ -71,7 +91,7 @@ func (h *SharedHandler) ByClass(w http.ResponseWriter, r *http.Request) {
 			learnerViews = append(learnerViews, learnerView(learner, false))
 		}
 	}
-	writeJSON(w, http.StatusOK, sharedResources{ClassID: classID, Artifacts: artifactViews, Learners: learnerViews})
+	writeJSON(w, http.StatusOK, sharedResources{ClassID: classID, Artifacts: artifactViews, Learners: learnerViews, Progress: h.progressFor(classID, seen)})
 }
 
 // canReadShared 判定当前用户能否读本班共享资源：
@@ -93,4 +113,52 @@ func (h *SharedHandler) canReadShared(user identity.User, classID string) bool {
 		}
 	}
 	return false
+}
+
+// progressFor 用本班作业与本班提交事实推出班级进度：每件作业的已交学员与计数。
+// 同一学员多次提交只算一次；补录与本人提交一样算已交；不暴露提交内容与来源。
+func (h *SharedHandler) progressFor(classID string, rosterIDs map[string]bool) []progressItem {
+	items := make([]progressItem, 0)
+	if h.Assignments == nil || h.Submissions == nil {
+		return items
+	}
+	rosterCount := len(rosterIDs)
+	for _, a := range h.Assignments.ListByClass(classID) {
+		submittedIDs := map[string]bool{}
+		for _, sub := range h.Submissions.ListByAssignment(a.ID) {
+			if rosterIDs[sub.LearnerID] && !submittedIDs[sub.LearnerID] {
+				submittedIDs[sub.LearnerID] = true
+			}
+		}
+		names := h.learnerNames(classID)
+		list := make([]submittedBy, 0, len(submittedIDs))
+		for _, e := range h.Enrollments.List(classID) {
+			if !submittedIDs[e.LearnerID] {
+				continue
+			}
+			name := names[e.LearnerID]
+			if name == "" {
+				name = e.Username
+			}
+			list = append(list, submittedBy{LearnerID: e.LearnerID, Name: name})
+		}
+		items = append(items, progressItem{
+			AssignmentID:   a.ID,
+			Title:          a.Title,
+			Submitted:      list,
+			SubmittedCount: len(list),
+			RosterCount:    rosterCount,
+		})
+	}
+	return items
+}
+
+func (h *SharedHandler) learnerNames(classID string) map[string]string {
+	names := map[string]string{}
+	for _, e := range h.Enrollments.List(classID) {
+		if learner, found := h.Learners.Get(e.LearnerID); found {
+			names[e.LearnerID] = learner.Name
+		}
+	}
+	return names
 }
