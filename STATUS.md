@@ -10,7 +10,7 @@
 
 | Scope | 当前版本 | 状态 | 最近部署与回读 |
 | :-- | :-- | :-- | :-- |
-| Provider (`src/provider`) | `v0.2.0-alpha.3`（预发布） | tag `provider/v0.2.0-alpha.3`；`internal/version/version.go` = `0.2.0-alpha.3`；新增本班共享资源读取，登录映射由学习云自己保存 | Deploy Provider run `52732341553` success；线上回读 `/healthz`=200、`/classes/{id}/shared` 与 `/me/submissions` 经网关匿名 401（路由已通）；网关登记见 `quanttide-platform` commit `38cba51`（2026-12-30） |
+| Provider (`src/provider`) | `v0.2.0-alpha.4`（预发布） | tag `provider/v0.2.0-alpha.4`；`internal/version/version.go` = `0.2.0-alpha.4`；本班共享资源含班级进度（每件作业已交学员与计数） | Deploy Provider run `52733642563` success；线上回读 `/healthz`=200、`/classes/{id}/shared` 经网关匿名 401（2026-12-30） |
 | Studio (`src/studio`) | `v0.1.4` | 已发布正式版；tag `studio/v0.1.4`；`pubspec.yaml` = `0.1.4+1` | Deploy Studio run `52554676084` success；`version.json=0.1.4`、受保护端点匿名 401、浏览器渲染登录页正常 |
 | Lite (`src/lite`) | `v0.1.0` | 已发布正式版；tag `lite/v0.1.0`；`package.json` = `0.1.0` | 部署 `lite.learn.cloud.quanttide.com`；当前为底部三 Tab：班级 / 作品 / 我的，「我的」是本机身份选择，不是登录班级成员访问 |
 | CLI (`src/cli`) | `0.0.1` 骨架 | 无正式 tag、无发布流水线；当前只有 `version` + `learner` 命令组 | 尚未线上部署 |
@@ -19,7 +19,7 @@
 
 ## 在飞预发布
 
-- `provider/v0.2.0-alpha.3` 已发布（预发布）；`v0.2.0` 四端列车其余端未启动，下一批为 provider `v0.2.0-beta.1`。
+- `provider/v0.2.0-alpha.4` 已发布（预发布）；`v0.2.0` 四端列车其余端未启动，下一批为 provider `v0.2.0-beta.1` 验收。
 
 ## 线上数据事实（2026-12-30 核对）
 

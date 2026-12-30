@@ -2,6 +2,11 @@
 
 ## [0.2.0-alpha.4] - 2026-12-30（预发布）
 
+### 发布记录（2026-12-30）
+
+- tag `provider/v0.2.0-alpha.4`（commit `d94e134`），Deploy Provider run `52733642563` success（Build & Push Image、Terraform Apply）。
+- 线上回读：`/healthz`=200；`GET /classes/{id}/shared` 经网关匿名 401（路由已通，进度随同共享资源返回）。
+
 ### Added
 
 - 本班共享资源新增 `progress`：本班每件作业的已交学员（`learner_id` 与姓名）与计数（`submitted_count` / `roster_count`），由作业与本班提交事实推出；同一学员多次提交只算一次，管理员补录也计为已交；不含提交链接、备注、来源与处理记录。班级进度由此定义，不再新造「进度」实体。
