@@ -4,11 +4,11 @@
 
 ## 定位
 
-学习云主要服务内部班级管理：班级管理员在 Studio 里独立管理班级、作业、提交/作品、学籍对账与例外；平台管理员/教师负责任命、跨班与规则外裁决。普通学员的日常学习入口归 [量潮课堂（qtclass）](../qtclass)；账号绑定、学员—班级等业务主数据关系由 qtclass provider 管理，学习云不提供绑定入口。
+学习云主要服务内部班级管理：用班级工作空间保存班级的权威记录，班级管理员在 Studio 里管理作业、提交登记、学籍对账、例外与作品；平台管理员授予或收回班级管理员权限、处理跨班与规则外裁决。普通学员的学习活动归 [量潮课堂（qtclass）](../qtclass)；学习云不提供学员个人学习入口，账号—学习者对应关系由 qtclass provider 提供。
 
 - 班级与学籍（Enrollment）
-- 班级管理员角色与班级工作空间
-- 作业、提交与作品关联
+- 班级管理员授权与班级工作空间
+- 作业、提交登记与作品关联
 - 学籍对账与例外处理
 - 公开作品档案（Lite 公开橱窗）
 
@@ -19,7 +19,7 @@ src/
 ├── provider/  # 服务端（Go）
 ├── studio/    # 客户端（Flutter）
 ├── cli/       # 命令行工具（Rust）
-└── lite/      # 学习者公开档案站（React + Vite 静态站）
+└── lite/      # 公开作品橱窗（React + Vite 静态站）
 ```
 
 ## 版本规划
@@ -32,7 +32,7 @@ src/
 ## 文档
 
 - [产品介绍](docs/intro/index.md) — 历史产品介绍（定位与现状以根 [ROADMAP.md](ROADMAP.md) 为准）
-- [用户指南](docs/user-guide/index.md) — 外部观众 / 学员 / 教师运营怎么用
+- [用户指南](docs/user-guide/index.md) — 暂为旧版，随 v0.2.0 按班级工作空间模型重写
 - [开发指南](docs/dev-guide/index.md) — 本地开发、契约约定与重点设计
 - [API 参考](docs/api-references/provider.md) — provider 现行 HTTP 接口
 - 重点方案：[作品托管与公开档案](docs/dev-guide/portfolio-hosting.md)（两级 URL、快照托管、外链巡检，规划中能力已显式标注）
