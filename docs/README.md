@@ -1,0 +1,18 @@
+# 学习云文档
+
+本目录是量潮学习云（`qtcloud-learn`）的文档集合，按读者和要回答的问题分四个分区。文档只写各自范围内的内容，规划与现状不混在正文里。
+
+| 分区 | 回答什么 | 主要读者 | 入口 |
+| :-- | :-- | :-- | :-- |
+| 产品介绍 `intro/` | 为什么要有学习云、它替谁承担哪一段、边界在哪 | 决策者、新参与者 | [intro/index.md](intro/index.md) |
+| 用户指南 `user-guide/` | 平台管理员、班级管理员、学员与访客怎么把事情做完 | 使用者 | [user-guide/index.md](user-guide/index.md) |
+| 开发指南 `dev-guide/` | 为什么这样分领域、权限与端位边界，实现约束是什么 | 开发者与 agent | [dev-guide/index.md](dev-guide/index.md) |
+| API 参考 `api-references/` | provider 的 HTTP 接口契约 | 集成方 | [api-references/provider.md](api-references/provider.md) |
+
+## 其他口径
+
+- 正式版业务定位与规划见根 [ROADMAP.md](../ROADMAP.md)，预发布计划见 [TODO.md](../TODO.md)。
+- 当前版本、部署与线上事实只写在 [STATUS.md](../STATUS.md)。
+- 长期固定规则见 [CONTRIBUTING.md](../CONTRIBUTING.md)；AI 维护特殊文件的规则见 [AGENTS.md](../AGENTS.md)。
+- 已发布变更见各端 `CHANGELOG.md`。
+- 文档若描述尚未上线的目标设计，在开头写明状态；API 参考中尚未合入路由的端点单列「规划中」，不得当作可调用契约。

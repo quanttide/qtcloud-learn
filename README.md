@@ -32,13 +32,14 @@ src/
 
 ## 文档
 
-- [产品介绍](docs/intro/index.md) — 历史产品介绍（定位以根 [ROADMAP.md](ROADMAP.md) 为准，现状以根 [STATUS.md](STATUS.md) 为准）
+- [文档分区与索引](docs/README.md) — 四个分区各写什么
+- [产品介绍](docs/intro/index.md) — 班级工作空间定位、价值与四端分工
+- [用户指南](docs/user-guide/index.md) — 平台管理员、班级管理员、学员与访客的操作线（v0.2.0 班级组织版目标）
+- [开发指南](docs/dev-guide/index.md) — 架构、领域模型、端位边界、作品托管与开发约定
+- [API 参考](docs/api-references/provider.md) — provider HTTP 接口与规划中端点
+- 重点设计：[班级工作空间与领域模型](docs/dev-guide/class-workspace.md) · [四端边界与数据访问](docs/dev-guide/scope-boundaries.md) · [作品托管与公开档案](docs/dev-guide/portfolio-hosting.md)
 - [状态报告](STATUS.md) — 各端当前版本、部署与线上事实
 - [AI 维护规则](AGENTS.md) — STATUS / ROADMAP / TODO / CHANGELOG 的维护边界
-- [用户指南](docs/user-guide/index.md) — 暂为旧版，随 v0.2.0 按班级工作空间模型重写
-- [开发指南](docs/dev-guide/index.md) — 本地开发、契约约定与重点设计
-- [API 参考](docs/api-references/provider.md) — provider 现行 HTTP 接口
-- 重点方案：[作品托管与公开档案](docs/dev-guide/portfolio-hosting.md)（两级 URL、快照托管、外链巡检，规划中能力已显式标注）
 
 ## 开发
 

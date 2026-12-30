@@ -1,55 +1,72 @@
 # 开发指南
 
-量潮学习云（`qtcloud-learn`）的开发指引。面向在本仓做 provider / lite / studio / cli 开发与联调的工程师和 agent。
+量潮学习云（`qtcloud-learn`）的开发指引。面向在 provider / studio / lite / cli 做开发、联调与验收的工程师和 agent。
+
+> 状态说明：本页与 `class-workspace.md`、`scope-boundaries.md` 描述 **v0.2.0「班级组织版」的目标架构与契约**；当前已上线实现可能仍是前一版本，以 [STATUS.md](../../STATUS.md) 为准。目标业务结果见 [ROADMAP.md](../../ROADMAP.md)，落地批次见 [TODO.md](../../TODO.md)；实现与本文不一致时，先把差异记进 TODO，再改实现或文档，不能把目标设计当现状去排查。
 
 ## 文档分区
 
 | 分区 | 内容 | 入口 |
 | :-- | :-- | :-- |
-| 产品介绍 `docs/intro/` | 产品定位、解决的问题、产品构成、领域模型与边界 | [intro/index.md](../intro/index.md) |
-| 用户指南 `docs/user-guide/` | 外部观众、学员、教师/运营三类角色的使用说明 | [user-guide/index.md](../user-guide/index.md) |
-| 开发指南 `docs/dev-guide/` | 仓库结构、本地开发、档案/班级/Lite 边界、作品托管方案 | 本页 |
-| API 参考 `docs/api-references/` | provider 当前已实现的 HTTP 接口契约与错误码 | [api-references/provider.md](../api-references/provider.md) |
+| 产品介绍 `docs/intro/` | 定位、价值、产品构成、边界 | [intro/index.md](../intro/index.md) |
+| 用户指南 `docs/user-guide/` | 四类使用者怎么走完一轮 | [user-guide/index.md](../user-guide/index.md) |
+| 开发指南 `docs/dev-guide/` | 架构、领域模型、端位边界、作品托管与实现约定 | 本页 |
+| API 参考 `docs/api-references/` | provider 接口契约、错误码与未实现规划 | [api-references/provider.md](../api-references/provider.md) |
+
+文档目录说明见 [docs/README.md](../README.md)。
 
 ## 仓库结构
 
 ```
 src/
-├── provider/  # 服务端（Go，HTTP API + 持久化 + cmd/migrate）
-├── studio/    # 管理端（Flutter）
-├── cli/       # 命令行工具（Rust，按路线图推进）
-└── lite/      # 学习者公开档案站（React + Vite 静态站，部署到 lite.learn.cloud.quanttide.com）
+├── provider/  # 服务端（Go，HTTP API、持久化、Gitea 只读作品内容）
+├── studio/    # 内部班级工作空间（Flutter）
+├── lite/      # 公开成果橱窗、班级成员访问与本人提交端（React + Vite）
+└── cli/       # 内部管理命令行（Rust）
 scripts/
-└── import-lite-learners.py  # seed 快照 → 学习云的幂等导入（默认 dry-run）
-manifests/terraform/         # 学习云基础设施（含 lite 站点桶/CDN）
+└── import-lite-learners.py  # 历史静态快照导入（默认 dry-run）
+manifests/terraform/         # 学习云基础设施
+docs/                        # 四分区文档
 ```
 
-## 入门命令
+## 开发入口
 
 | 子项目 | 技术栈 | 常用命令（目录以各子项目为准） |
-|--------|--------|--------------------------------|
-| provider | Go | `cd src/provider && go test ./...` / `go run ./cmd/server`；迁移 `go run ./cmd/migrate ...` |
-| lite | React + Vite | `cd src/lite && npm ci && npm test && npm run build` |
-| studio | Flutter | `cd src/studio && flutter analyze && flutter test` |
-| cli | Rust | `cd src/cli && cargo test && cargo run -- --help` |
+| :-- | :-- | :-- |
+| provider | Go | `go test ./...` / `go vet ./...` / `go run ./cmd/server`；迁移 `go run ./cmd/migrate ...` |
+| studio | Flutter | `flutter analyze` / `flutter test` / `flutter build web --release --target=lib/main_admin.dart` |
+| lite | React + Vite | `npm ci` / `npm run lint` / `npm test` / `npm run build`（脚本以 `package.json` 为准） |
+| cli | Rust | `cargo fmt --check` / `cargo clippy --all-targets -- -D warnings` / `cargo test` / `cargo run -- --help` |
 
-provider 本地运行可用 `DATA_DIR` 指向本地 JSON 持久化目录；`OSS_BUCKET` 非空时切换 OSS 整表快照后端。配置项见 [API 参考 · 运行与配置](../api-references/provider.md#运行与配置)。
+provider 本地运行可用 `DATA_DIR` 指向本地 JSON 持久化目录；`OSS_BUCKET` 非空时切换 OSS 整表快照后端。运行配置与接口契约见 [API 参考](../api-references/provider.md)。
 
-## 开发时的事实源约定
+## 事实源与契约约定
 
-- 领域模型以学习管理标准（域仓 `quanttide-learn/docs/specification/`）与 `quanttide-learn-toolkit` 为单一事实源；provider 用 type alias 对齐，不在本仓复制一套分叉模型。
-- 匿名公开读按公开投影裁剪：学习者只下发 `id / name / badge / bio`，作品不下发 `artifact_refs`；`note`、`user_id` 仅管理员可见。
-- `LearnArtifact.state` 是自由文案的管理状态，不是枚举、不是公开授权开关；公开授权走独立的发布控制（规划中的 `LearnerProfile`，见 Lite/Studio 边界文档）。
-- 文档必须区分「已实现」与「规划中」：新增端点未合入路由前，只写在方案文档并标注未实现，不改进 API 参考的现行契约。
+- 领域模型以学习管理标准（域仓 `quanttide-learn/docs/specification/`）与 `quanttide-learn-toolkit` 为单一事实源；provider 用类型别名对齐，不在本仓复制一套分叉模型。
+- **班级工作空间**拥有 `Class`、`Enrollment`、`Learner`、`LearnArtifact`、`Assignment`、`Submission`、例外记录与班级管理员授权；课程内容、课时与课堂活动归 qtclass，账号—学习者对应关系由 qtclass provider 提供只读契约。
+- `Enrollment` 同时是学籍与班级成员身份；它决定本班共享资源（本班学员作品与学员公开档案）的读取资格，以及学籍核对的事实来源。提交记录与内部管理字段不因同班关系开放。
+- 班级管理员是 `ClassAdminGrant`（按班授予的有效授权）；上一代班级成员模型在 v0.2.0-alpha.1 删除，不在新代码里继续引用。
+- 学员提交的身份来自登录会话；请求体中的学习者标识、姓名不参与决定提交人。管理员补录必须校验目标在本班学籍内，并记录来源与操作人。
+- 匿名公开读按公开投影裁剪；作品公开投影字段与内部字段的边界见 [scope-boundaries.md](scope-boundaries.md) 与 [API 参考](../api-references/provider.md)。
+- 新增端点未合入路由前，只写在文档的「规划中」并标注尚未实现；不能写进现行契约或直接调用。
 
 ## 重点设计文档
 
-- [作品托管与公开档案](portfolio-hosting.md) — **当前实验主线**：两级 URL（`/learners/<slug>/portfolios/<slug>`）、作品快照托管、provider 托管字段与外链巡检、CDN 深链 fallback、分步落地与验收。
-- [Lite 与 Studio 职责划分](lite-studio-split.md) — 只读公开档案 vs 管理端；发布授权模型；迁移阶段与实施进展。
-- [学习管理档案设计](learning-profile.md) — 轨迹 / 考核 / 产出 / 画像四区信息架构。
-- [学习云承接班级与学习管理规划](class-management.md) — Class / Enrollment / Learner / LearnArtifact 模型与 qtclass 集成边界（状态：已完成承接）。
+- [班级工作空间与领域模型](class-workspace.md) — 领域实体、学籍即成员身份、班级管理员授权、提交来源与对账。
+- [四端边界与数据访问](scope-boundaries.md) — provider/studio/lite/cli 职责、公开/本班/本人/管理员四层可见性、qtclass 边界。
+- [作品托管与公开档案](portfolio-hosting.md) — 两级公开地址、按请求从 Gitea 读取作品内容、托管字段与巡检。
+- [API 参考](../api-references/provider.md) — HTTP 接口契约与 v0.2.0 规划中端点。
 
-## 相关路线图
+## 现行设计的变更记录
 
-- provider 产品路线图：`GET https://api.quanttide.com/qtcloud-devops/repos/qtcloud-learn/scopes/root/plans`（devops 调度中心持有版本规划；以实际可用端点为准）
-- 各 scope（`lite` / `provider` / `cli` / `studio`）详细计划在 qtcloud-devops 中按 `(repo, scope, version)` 查询。
+- **班级工作空间为权威事实源**：班级是组织单元，班级底账归班；管理员变化只做授权收回与授予，底账不随个人移动。原因：避免把班级事实绑定到个人，也避免把班级记录误读为个人材料。
+- **学籍即成员身份**：`Enrollment` 同时定义名单与班级共享访问资格；退出学籍即失去本班访问，不再额外维护第二套成员关系。
+- **Lite 的范围**：公开成果橱窗 + 本班共享资源访问 + 学员本人作业提交；不设个人学习工作台、不承担班级管理。原因是课堂学习活动归 qtclass，Lite 只做“看”和本人提交这一种写。
+- **提交主路径回到学员本人**：学员通过 Lite 提交表单产生提交，班级管理员只做补录并留下来源与操作人；不能只有管理员录入而没有学员入口。
+- **管理员授权取代上一代成员模型**：v0.2.0 只保留按班的班级管理员授权，不再在授权模型里表达层级或历史成员状态；旧接口在预发布中退出。
+- **作品内容不由学习云复制**：provider 按请求从 Gitea 只读读取作品文件，不建作品静态 OSS/CDN；公开页用 `<iframe srcdoc>` / blob 渲染。原因是作品是网站数据，静态复制会与源工程分叉。
+
+## 相关规划与状态
+
+- [ROADMAP.md](../../ROADMAP.md) · [TODO.md](../../TODO.md) · [STATUS.md](../../STATUS.md) · [CONTRIBUTING.md](../../CONTRIBUTING.md)
+- 发布历史见各端 `CHANGELOG.md`。

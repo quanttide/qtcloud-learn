@@ -1,45 +1,48 @@
 # 学习云 Provider API
 
-本文描述学习云服务端（`qtcloud-learn-provider`）当前实现对外提供的 HTTP 接口。接口无版本前缀，资源直挂根路径，核心模型为班级、报名、学习者与学生作品。
+> 本文描述学习云服务端（`qtcloud-learn-provider`）对外提供的 HTTP 接口。接口无版本前缀，资源直挂根路径，核心模型为班级、学籍（Enrollment）、学习者、学员作品、作业与提交。
+>
+> 本文的接口与权限口径按 **v0.2.0「班级组织版」** 整理；已上线实现可能仍是上一版，以 [STATUS.md](../../STATUS.md) 为准；接口切换计划见 [provider TODO](../../src/provider/TODO.md)。尚未合入路由的端点只在文末「规划中」列出，不可调用。
 
 ## 通用约定
 
 ### 基址与传输
 
-服务默认监听 `:8080`，`PORT` 环境变量可覆盖。响应统一为 `application/json; charset=utf-8`，健康检查除外。请求体按 JSON 解析并拒绝未定义字段；学习者与学生作品的局部更新例外，未定义字段被忽略；报名自己接口不读取请求体。
+服务默认监听 `:8080`，`PORT` 环境变量可覆盖。响应统一为 `application/json; charset=utf-8`，健康检查除外。请求体按 JSON 解析并拒绝未定义字段；学习者与学员作品的局部更新例外，未定义字段被忽略；本人学籍接口不读取请求体。
 
 局部更新同时提供 `PUT` 与 `PATCH`，两者语义相同：仅覆盖请求体出现的字段，未出现的字段保持原值。
 
 ### 鉴权
 
-写接口在 provider 边界校验 Bearer token：请求带 `Authorization: Bearer <token>`，服务端向身份云 `/userinfo` 核对身份。身份云基址取自 `QTCLOUD_LEARN_API_BASE_URL`，缺省 `https://api.quanttide.com`。
+写接口在 provider 边界校验 Bearer token：请求带 `Authorization: Bearer <token>`；provider 以该 token 调身份云 `GET /userinfo` 核对身份。身份云基址取自 `QTCLOUD_LEARN_API_BASE_URL`，缺省 `https://api.quanttide.com`。
 
-班级、学习者与学生作品的查询接口公开；报名名单与课时完成度要求登录，其中课时完成度只对报名本人开放，管理员可在报名名单中按班级查看名单与计数。
+班级、学习者与学员作品的查询接口公开；学籍名单与课时完成度要求登录，其中课时完成度只对学籍本人开放，管理员可在学籍名单中按班级查看名单与计数。
 
 管理员操作要求身份云返回 `role=admin`，否则 403 `admin_required`。凭据缺失或无效返回 401，令牌过期与撤销分别返回 `token_expired` 与 `token_revoked`，身份云不可达返回 502 `auth_upstream_unavailable`；这类响应附 `WWW-Authenticate` 头。
 
-学习者与学生作品的匿名公开读按公开投影裁剪，带管理员身份读取时返回全量模型；公开读遇到无效凭据按匿名处理，不返回 401。这两类响应带 `Vary: Authorization`，网关或 CDN 缓存需按该头区分。
+学习者与学员作品的匿名公开读按公开投影裁剪，带管理员身份读取时返回全量模型；公开读遇到无效凭据按匿名处理，不返回 401。这两类响应带 `Vary: Authorization`，网关或 CDN 缓存需按该头区分。
 
 ### 错误响应
 
 错误体统一为 `{"error":{"code","message"}}`。`code` 是稳定机器标识，不随文案变化；`message` 是供人阅读的信息。状态冲突信息写入 `message`，不再另附顶层字段。
 
-状态码含义如下：400 请求体或字段非法，401 未登录或凭据无效，403 需要管理员或非报名本人，404 资源不存在，409 状态或关联冲突，500 保存失败，502 身份云不可达，503 服务未就绪。
+状态码含义如下：400 请求体或字段非法，401 未登录或凭据无效，403 需要管理员或非学籍本人，404 资源不存在，409 状态或关联冲突，500 保存失败，502 身份云不可达，503 服务未就绪。
 
 ### 标识与时间
 
-- 班级、学习者、学生作品的 `id` 由调用方提供，学习者在省略时由服务端生成 `lea-<n>`。
+- 班级、学习者、学员作品的 `id` 由调用方提供，学习者在省略时由服务端生成 `lea-<n>`。
 - 学习者对外 URL slug：优先使用 `slug` 字段；未显式设置时，存量 `learner-<序号>-<slug>` 派生为 `<slug>`（如 `learner-01-lijiehan` → `lijiehan`）。内部 id 不作为 URL slug。
-- 报名对外标识 `enrollmentId` 形如 `{class_id}:{learner_id}`，课时完成度接口按它寻址。
+- 学籍对外标识 `enrollmentId` 形如 `{class_id}:{learner_id}`，课时完成度接口按它寻址。
 - 时间字段为 RFC3339 格式的 UTC 字符串。
 
 ## 接口索引
 
 - 班级：`GET /classes`、`GET /classes/{id}` 公开只读；`POST /classes`、`PUT` 或 `PATCH /classes/{id}`、`DELETE /classes/{id}` 需管理员。
-- 报名：`POST /classes/{id}/enrollments` 由登录用户报名自己；`GET /classes/{id}/enrollments` 本班班委/管理员读学籍名单；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由管理员导入既有报名。
-- 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限报名本人。
+- 学籍：`POST /classes/{id}/enrollments` 由登录用户登记本人学籍；`GET /classes/{id}/enrollments` 本班班级管理员或平台管理员读学籍名单；`GET /enrollments` 学员看自己的、管理员看名单与计数；`POST /admin/enrollments` 由平台管理员导入既有学籍。
+- 作业与提交：`GET /classes/{id}/assignments` 读本班作业、`POST /classes/{id}/assignments` 布置作业；`GET /assignments/{id}` 读单个作业；`GET /assignments/{id}/submissions` 读提交、`POST /assignments/{id}/submissions` 提交；`GET /assignments/{id}/reconcile` 学籍对账；`GET /assignments/{id}/exceptions` 读例外、`POST /assignments/{id}/exceptions/{learnerId}/handle` 处理例外；`PATCH` 或 `POST /submissions/{id}/review` 写评审状态与备注；`GET /me/submissions` 读本人的提交。
+- 课时完成度：`POST /enrollments/{enrollmentId}/progress` 标记或撤销完成，`GET /enrollments/{enrollmentId}/progress` 读已完成课时，均限学籍本人。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
-- 学生作品：`GET /portfolios` 匿名作品集清单（支持 `class_id`/`learner_slug`/`limit`，带学员身份）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员、班级与作业 `assignment_id` 筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
+- 学员作品：`GET /portfolios` 匿名安全作品集清单（支持 `class_id`/`learner_slug`/`limit`，带管理员身份返回全量）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员、班级与作业 `assignment_id` 筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
 - 作品托管管理：`POST /admin/artifacts/{id}/archive` 管理员登记快照坐标；`POST /admin/artifacts/check-links` 管理员触发外链巡检；`GET /admin/artifacts/health` 管理员读取托管健康台账。
 - 作品托管管理：`POST /admin/artifacts/check-content` 管理员巡检仓内作品依赖完整性（入口 + HTML/JS/CSS 相对依赖），回写可选字段 `content_check`。
 - Gitea 只读接入与作品对齐（管理员）：`GET /admin/artifacts/gitea/health` 核对只读接入；`POST /admin/artifacts/align-gitea` 把 `proposal_ref` 对齐为 `quanttide-class/<repo>`。
@@ -47,7 +50,7 @@
 
 ## 班级
 
-班级是组织教学与报名的顶层实体。课程内容属于课程云，展示投影（`signup` / `note` / `sections`）随班级保存在学习云。
+班级是组织教学与学籍工作的顶层实体。课程内容属于课程云，展示投影（`signup` / `note` / `sections`）随班级保存在学习云。
 
 | 字段 | 类型 | 必填 | 约束 |
 | :-- | :-- | :-- | :-- |
@@ -115,23 +118,23 @@
 
 ### DELETE /classes/{id}
 
-管理员删除班级。班级被报名或学生作品引用时拒绝删除，返回 409 `resource_in_use`，`message` 给出引用数量；课时完成度随报名存在，由报名覆盖。无依赖的班级成功返回 204；班级不存在返回 404 `class_not_found`。
+管理员删除班级。班级被学籍或学员作品引用时拒绝删除，返回 409 `resource_in_use`，`message` 给出引用数量；课时完成度随学籍存在，由学籍覆盖。无依赖的班级成功返回 204；班级不存在返回 404 `class_not_found`。
 
-## 报名
+## 学籍（Enrollment）
 
-报名记录某位学习者属于某个班级。同一班级与同一学员的组合唯一，仅 `recruiting` 状态的班级接受新报名。报名是不可随意删除的事实记录，不提供删除接口。
+学籍记录某位学习者属于某个班级，同时也是本班成员身份。同一班级与同一学员的组合唯一，仅 `recruiting` 状态的班级接受新学籍登记。学籍是不可随意删除的事实记录，不提供删除接口。
 
 | 字段 | 类型 | 取值 |
 | :-- | :-- | :-- |
 | `id` | string | 对外标识，值为 `{class_id}:{learner_id}` |
 | `class_id` | string | 班级标识 |
 | `learner_id` | string | 学习者标识 |
-| `username` | string | 报名时身份云返回的用户名，可为空 |
-| `created_at` | string | 报名时间 |
+| `username` | string | 学籍登记时身份云返回的用户名，可为空 |
+| `created_at` | string | 学籍登记时间 |
 
 ### POST /classes/{id}/enrollments
 
-登录用户报名自己，不需要请求体，请求体内容不会被读取。服务端按 Bearer 的 `sub` 解析学习者，尚未建档时自动生成。
+登录用户登记本人学籍，不需要请求体，请求体内容不会被读取。服务端按 Bearer 的 `sub` 解析学习者，尚未建档时自动生成。
 
 班级不存在返回 404 `class_not_found`；班级状态不是 `recruiting` 返回 409 `class_not_open_for_enrollment`，当前状态写入 `message`：
 
@@ -139,7 +142,7 @@
 {"error": {"code": "class_not_open_for_enrollment", "message": "class is running, not open for enrollment"}}
 ```
 
-接口幂等：新报名返回 201 且 `created` 为 `true`，重复报名返回 200 且 `created` 为 `false`，首次报名的 `username` 快照不再刷新。
+接口幂等：新学籍返回 201 且 `created` 为 `true`，重复登记返回 200 且 `created` 为 `false`，首次登记的 `username` 快照不再刷新。
 
 ```json
 {
@@ -156,9 +159,9 @@
 
 ### GET /enrollments
 
-需登录。管理员可按查询参数 `class_id` 过滤名单，响应同时返回 `counts`（班级 id 到报名数的映射），无报名时 `counts` 为空对象。普通用户只返回自己的报名，未建档时为空数组。
+需登录。管理员可按查询参数 `class_id` 过滤名单，响应同时返回 `counts`（班级 id 到学籍数的映射），无学籍时 `counts` 为空对象。普通用户只返回自己的学籍，未建档时为空数组。
 
-名单按报名时间排序，时间相同再按 `class_id`、`learner_id` 排序。
+名单按学籍登记时间排序，时间相同再按 `class_id`、`learner_id` 排序。
 
 管理员响应示例：
 
@@ -173,7 +176,7 @@
 
 ### GET /classes/{id}/enrollments
 
-需登录。本班有 `assignment:manage` 或 `submission:review` 动作域的班委（在任期内）与平台管理员可读该班学籍名单（Enrollment 是名单唯一权威）。匿名 401，非本班/普通学员 403，班级不存在 404。
+需登录。本班班级管理员与平台管理员可读该班学籍名单（Enrollment 是名单唯一权威）。匿名 401，非本班/普通学员 403，班级不存在 404。
 
 返回字段：`id`（`{class_id}:{learner_id}`）、`learner_id`、`name`（学习者姓名，可空）、`username`、`created_at`；不返回 `user_id` 等内部标识。响应形如：
 
@@ -187,28 +190,31 @@
 
 ### POST /admin/enrollments
 
-管理员导入既有报名，用于迁移。接口幂等，且不受班级招生状态限制。请求体字段为 `class_id`、`user_id` 或 `learner_id`（二者至少提供一个）、`username`（可选）。
+管理员导入既有学籍，用于迁移。接口幂等，且不受班级招生状态限制。请求体字段为 `class_id`、`user_id` 或 `learner_id`（二者至少提供一个）、`username`（可选）。
 
-给出 `learner_id` 时直接引用既有学习者（对应无身份账号的历史学员），给出 `user_id` 时按身份云 `sub` 解析或新建学习者。响应与报名接口一致，新导入返回 201，已存在返回 200。
+给出 `learner_id` 时直接引用既有学习者（对应无身份账号的历史学员），给出 `user_id` 时按身份云 `sub` 解析或新建学习者。响应与学籍接口一致，新导入返回 201，已存在返回 200。
 
 相关错误码：`invalid_body`、`class_id_required`、`learner_or_user_id_required`、`class_not_found`、`learner_not_found`、`enrollment_not_saved`。
 
-## 作业与提交（v0.1.4-alpha.2 起）
+## 作业与提交
 
-- 作业读取：`GET /classes/{id}/assignments`、`GET /assignments/{id}` 对平台 admin、本班在任班级角色成员、本班有 Enrollment 的学员开放；未入班/未绑定 403，匿名 401。
-- 学员提交：`POST /assignments/{id}/submissions` 必须已登录且该学员在本班学籍名单内；服务端按登录 token 的 `sub → Learner` 确定提交人，忽略/拒绝请求体中的 `learner_id` 与自填姓名（不允许自填学号）；未入班 403，匿名 401。班委 `submission:review` 的代登记能力保留。
-- 学籍对账：`GET /assignments/{id}/reconcile` 按本班学籍名单（Enrollment）+ 本作业提交记录计算，返回 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`；只读，不接收请求体的 `roster`/`submissions`。匿名 401，非本班 `submission:review` 403，作业不存在 404；同一学员多次提交按最新计并标 `duplicate`。
-- 学籍是名单唯一权威：对账/名单展示以 `Enrollment` 为准，不接收粘贴名单。旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile` 已于 v0.1.4-alpha.2 下线（404）。
-- 例外列表：`GET /assignments/{id}/exceptions` 返回该作业非已交行（`kind`: `missing` 未交 / `unbound` 未绑定账号 / `outside_roster` 名单外）及处理状态（`status`: `open` / `handled`）、`resolution`、`note`、`handled_by`、`handled_by_name`、`handled_at`、`latest_url`；匿名 401，非本班 `submission:review` 403。
-- 例外处理：`POST /assignments/{id}/exceptions/{learnerId}/handle`，请求体 `resolution`（`confirmed` 已确认 / `waived` 豁免 / `noted` 仅备注）与可选 `note`；服务端写入操作者身份与时间并追加留痕记录（同一例外可重复处理，列表取最新）；非法结论 400，未知例外 404。v0.1.4-alpha.3 起。
+- **作业列表与创建**：`GET /classes/{id}/assignments`、`GET /assignments/{id}` 对平台管理员、本班班级管理员与在本班有学籍的学员开放；未入班/未绑定 403，匿名 401。`POST /classes/{id}/assignments` 由平台管理员或本班班级管理员创建，`title` 必填，可写 `brief`、`due_at`、`status`；成功返回 201 与作业对象。
+- **提交列表**：`GET /assignments/{id}/submissions`，本班班级管理员或平台管理员可读，返回该作业下的提交数组。
+- **学员提交**：`POST /assignments/{id}/submissions`，必须已登录且在本班学籍内；服务端按登录身份确定提交人，非管理员提交忽略请求体中的 `learner_id` 与自填姓名（不允许自填学号）；可多次提交（保留历史，核对取最新）。未入班 403，匿名 401。班级管理员可代登记；v0.2.0 起拆为独立的管理员补录端点（见文末规划中），并记录来源与操作人。
+- **提交评审**：`PATCH` 或 `POST /submissions/{id}/review`，请求体 `review_state`（`pending` / `approved` / `changes_requested`）与可选 `review_note`；本班班级管理员或平台管理员可写。
+- **我的提交**：`GET /me/submissions`，登录学员读自己的提交，可按 `class_id` 过滤。
+- **学籍对账**：`GET /assignments/{id}/reconcile` 按本班学籍名单（Enrollment）与全部提交记录计算，返回 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`；只读，不接收请求体的 `roster` / `submissions`。匿名 401，非本班班级管理员 403，作业不存在 404；同一学员多次提交按最新计并标 `duplicate`。
+- **学籍是名单唯一权威**：对账与名单展示以 `Enrollment` 为准，不接收粘贴名单。旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile` 已下线（404）。
+- **例外列表**：`GET /assignments/{id}/exceptions` 返回该作业非已交行（`kind`: `missing` 未交 / `unbound` 未绑定账号 / `outside_roster` 名单外）及处理状态（`status`: `open` / `handled`）、`resolution`、`note`、`handled_by`、`handled_by_name`、`handled_at`、`latest_url`；匿名 401，非本班班级管理员 403。
+- **例外处理**：`POST /assignments/{id}/exceptions/{learnerId}/handle`，请求体 `resolution`（`confirmed` 已确认 / `waived` 豁免 / `noted` 仅备注）与可选 `note`；服务端写入操作者身份与时间并追加留痕记录（同一例外可重复处理，列表取最新）；非法结论 400，未知例外 404。
 
 ## 课时完成度
 
-课时完成度以报名为单位记录，只对报名本人开放读写。一条记录对应一个已完成课时，撤销完成即删除该记录。
+课时完成度以学籍为单位记录，只对学籍本人开放读写。一条记录对应一个已完成课时，撤销完成即删除该记录。
 
 ### POST /enrollments/{enrollmentId}/progress
 
-报名本人标记或撤销课时完成。`enrollmentId` 为 `{class_id}:{learner_id}`。请求体 `lesson_slug` 必填，`status` 取 `done`（缺省）或 `undo`。
+学籍本人标记或撤销课时完成。`enrollmentId` 为 `{class_id}:{learner_id}`。请求体 `lesson_slug` 必填，`status` 取 `done`（缺省）或 `undo`。
 
 `status=done` 标记完成，幂等：新写入返回 201 与 `created` 为 `true`，重复标记返回 200 与 `created` 为 `false`。
 
@@ -234,7 +240,7 @@
 
 ### GET /enrollments/{enrollmentId}/progress
 
-报名本人读取已完成课时，按写入先后排序。鉴权与寻址规则同上。
+学籍本人读取已完成课时，按写入先后排序。鉴权与寻址规则同上。
 
 ```json
 {"enrollment_id": "bootcamp-2027-01:lea-3", "lessons": ["lesson-01", "lesson-02"]}
@@ -280,17 +286,18 @@
 
 ### DELETE /learners/{id}
 
-管理员删除学习者。学习者被报名或学生作品引用时拒绝删除，返回 409 `resource_in_use`，`message` 给出引用数量。无依赖时成功返回 204；不存在返回 404 `learner_not_found`。
+管理员删除学习者。学习者被学籍或学员作品引用时拒绝删除，返回 409 `resource_in_use`，`message` 给出引用数量。无依赖时成功返回 204；不存在返回 404 `learner_not_found`。
 
-## 学生作品
+## 学员作品
 
-学生作品记录学员在班级中产出的作品，通过 `artifact_refs` 引用办公云的作品实体而不复制该实体。
+学员作品记录学员在班级中产出的作品，通过 `artifact_refs` 引用办公云的作品实体而不复制该实体；可用 `assignment_id` 关联到班级作业。
 
 | 字段 | 类型 | 必填 | 约束 |
 | :-- | :-- | :-- | :-- |
 | `id` | string | 是 | 作品标识，调用方提供 |
 | `learner_id` | string | 是 | 作者学习者标识，必须指向存在的学习者 |
 | `class_id` | string | 是 | 所属班级标识，必须指向存在的班级 |
+| `assignment_id` | string | 否 | 关联的作业标识；可按作业筛选公开作品集 |
 | `class_name` | string | 否 | 班级展示名，作品合集在隐藏班级 id 时使用 |
 | `title` | string | 是 | 作品标题 |
 | `note` | string | 是 | 作品说明 |
@@ -518,20 +525,22 @@
 
 存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）、初始 `link_status=unknown` 与 `source_url=url` 镜像（已有非空值不覆盖；字段为空或旧快照安全兼容），`gitea-refs` 读取 `GITEA_API_BASE` / `GITEA_TOKEN` 所列组织仓库并把作品 `proposal_ref` 对齐为 `quanttide-class/<repo>`（缺省演练，`-apply` 写回；已有非空值保留；仓库缺失/未映射在报告中计数），`content-refs` 读取 Gitea 仓库树并回填 `content_kind`/`entry_path`/`hosted_url`（需 `CONTENT_BASE_URL`，缺省演练），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
 
-## 可渲染作品合同（已随 provider/v0.1.1-alpha.6 发布）
+## 作品内容合同
 
 - `LearnArtifact.content_kind`（`html`/`image`/`video`/`link`）与 `entry_path`；`hosted_url` 指向 provider 内容端点。
 - 内容端点 `GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}` 按请求从 Gitea 读取文件返回，不复制/不落 OSS/CDN；详见上文正式章节。
 
-## 规划中：后续巡检增强
+## 规划中：v0.2.0 班级组织版接口（尚未实现）
 
-`POST /admin/artifacts/check-links` 已随 `provider/v0.1.1-alpha.5` 发布；`POST /admin/artifacts/check-content` 已随 `provider/v0.1.1-beta.2` 发布（见上文正式章节）。巡检调度器、`cmd/migrate check-content` 离线批量巡检与「每日巡检/连续 3 次」聚合属后续 rc/正式版工作。
+以下端点按 [provider TODO](../../src/provider/TODO.md) 计划，**尚未合入路由，不可调用**；实现并合入路由后再移入正式章节。
+
+- 班级管理员授权：`GET /classes/{id}/admins`（平台管理员读本班有效授权）、`POST /classes/{id}/admins`（授予）、`POST /admins/{id}/revoke`（收回）、`GET /me/admin-classes`（当前账号的有效班级管理员授权）。授权资源为 `ClassAdminGrant`，字段与约束见 [班级工作空间与领域模型](../dev-guide/class-workspace.md)。
+- 管理员补录提交：`POST /admin/assignments/{id}/submissions`，平台管理员或本班有效班级管理员为学籍内学员补录离线提交（链接、可选备注）；记录来源、操作人与时间。
+- 旧权限接口 `/memberships`、`/me/memberships` 及上一代班级成员字段在 v0.2.0-alpha.1 删除，旧路径预期 404/410。
+- 巡检调度器、离线批量巡检与聚合统计不属于 v0.2.0 正式版必需项，另见后续版本规划。
 
 ## 相关文档
 
-- [产品介绍](../intro/index.md)
-- [用户指南](../user-guide/index.md)
-- [开发指南 · 作品托管与公开档案](../dev-guide/portfolio-hosting.md)
-- [README.md](../../src/provider/README.md) — 服务端说明与目录结构
-- [CHANGELOG.md](../../src/provider/CHANGELOG.md) — 接口变更记录
-- [class-management.md](../dev-guide/class-management.md) — 班级与学习管理规划
+- [产品介绍](../intro/index.md) · [用户指南](../user-guide/index.md) · [开发指南](../dev-guide/index.md)
+- [班级工作空间与领域模型](../dev-guide/class-workspace.md) · [四端边界与数据访问](../dev-guide/scope-boundaries.md) · [作品托管与公开档案](../dev-guide/portfolio-hosting.md)
+- [provider README](../../src/provider/README.md) · [provider TODO](../../src/provider/TODO.md) · [CHANGELOG](../../src/provider/CHANGELOG.md)
