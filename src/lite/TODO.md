@@ -1,10 +1,6 @@
 # lite TODO（预发布版本规划）
 
-> 规则见 [CONTRIBUTING.md](../../CONTRIBUTING.md)；正式版规划见 [ROADMAP.md](ROADMAP.md)；已发布历史见 `CHANGELOG.md`。本文件只写预发布版本计划。
-
-## 当前正式版基线
-
-- `lite/v0.1.0` 已发布（`package.json` / `package-lock.json` = `0.1.0`，tag `lite/v0.1.0`）。
+> 规则见 [CONTRIBUTING.md](../../CONTRIBUTING.md)；正式版规划见 [ROADMAP.md](ROADMAP.md)；当前状态见 [STATUS.md](../../STATUS.md)，已发布历史见 `CHANGELOG.md`。本文件只写预发布版本计划。
 
 ## 下一正式版 v0.2.0（破坏性更新，待用户发令，属 0.2 列车）
 

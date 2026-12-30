@@ -25,14 +25,16 @@ src/
 
 ## 版本规划
 
-- 根索引：[ROADMAP.md](ROADMAP.md)（业务定位与正式版索引）· [TODO.md](TODO.md)（预发布版本索引）
+- 根索引：[ROADMAP.md](ROADMAP.md)（业务定位与正式版索引）· [TODO.md](TODO.md)（预发布版本索引）· [STATUS.md](STATUS.md)（当前状态）
 - 端位规划（正式版在 ROADMAP，预发布在 TODO）：[provider](src/provider/ROADMAP.md)（[TODO](src/provider/TODO.md)）· [lite](src/lite/ROADMAP.md)（[TODO](src/lite/TODO.md)）· [studio](src/studio/ROADMAP.md)（[TODO](src/studio/TODO.md)）· [cli](src/cli/ROADMAP.md)（[TODO](src/cli/TODO.md)）
-- 固定规则与文档分工见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 固定规则与文档分工见 [CONTRIBUTING.md](CONTRIBUTING.md)；AI 维护特殊文件的规则见 [AGENTS.md](AGENTS.md)。
 - 规划中的版本号均为建议，实际发版与 tag 由人工确认。
 
 ## 文档
 
-- [产品介绍](docs/intro/index.md) — 历史产品介绍（定位与现状以根 [ROADMAP.md](ROADMAP.md) 为准）
+- [产品介绍](docs/intro/index.md) — 历史产品介绍（定位以根 [ROADMAP.md](ROADMAP.md) 为准，现状以根 [STATUS.md](STATUS.md) 为准）
+- [状态报告](STATUS.md) — 各端当前版本、部署与线上事实
+- [AI 维护规则](AGENTS.md) — STATUS / ROADMAP / TODO / CHANGELOG 的维护边界
 - [用户指南](docs/user-guide/index.md) — 暂为旧版，随 v0.2.0 按班级工作空间模型重写
 - [开发指南](docs/dev-guide/index.md) — 本地开发、契约约定与重点设计
 - [API 参考](docs/api-references/provider.md) — provider 现行 HTTP 接口

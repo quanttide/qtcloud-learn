@@ -1,11 +1,8 @@
 # cli TODO（预发布版本规划）
 
-> 规则见 [CONTRIBUTING.md](../../CONTRIBUTING.md)；正式版规划见 [ROADMAP.md](ROADMAP.md)；已发布历史见 `CHANGELOG.md`。本文件只写预发布版本计划。
+> 规则见 [CONTRIBUTING.md](../../CONTRIBUTING.md)；正式版规划见 [ROADMAP.md](ROADMAP.md)；当前状态见 [STATUS.md](../../STATUS.md)，已发布历史见 `CHANGELOG.md`。本文件只写预发布版本计划。
 
-## 当前基线（事实）
-
-- `Cargo.toml`：crate `qtcloud-learn-cli`、bin `qtcloud-learn`、version `0.0.1`、edition 2021；当前仅为骨架（`version` + `learner`），尚无正式 tag 与发布流水线。
-- 原 `v0.1.0` 只读核心与 `v0.1.1` 运维命令计划并入 `cli/v0.2.0`，不单独发版。
+原 `v0.1.0` 只读核心与 `v0.1.1` 运维命令计划并入 `cli/v0.2.0`，不单独发版。
 
 ## 下一正式版 v0.2.0（破坏性更新，待用户发令，属 0.2 列车）
 

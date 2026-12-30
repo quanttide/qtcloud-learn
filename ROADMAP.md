@@ -1,6 +1,6 @@
 # qtcloud-learn ROADMAP（业务目标与正式版索引）
 
-> 文档分工与固定规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。本文件只写应用级业务定位与**正式版索引**；每个正式版的详细业务结果、验收与非目标在 `src/<端>/ROADMAP.md`，预发布版本在 `src/<端>/TODO.md`。根目录不复制端位版本细节。
+> 文档分工与固定规则见 [CONTRIBUTING.md](CONTRIBUTING.md)，AI 维护规则见 [AGENTS.md](AGENTS.md)。本文件只写应用级业务定位与**正式版索引**；每个正式版的详细业务结果、验收与非目标在 `src/<端>/ROADMAP.md`，预发布版本在 `src/<端>/TODO.md`。根目录不复制端位版本细节。
 
 ## 1. 一句话定位
 
@@ -41,7 +41,7 @@
 - [lite 正式版规划](src/lite/ROADMAP.md)
 - [cli 正式版规划](src/cli/ROADMAP.md)
 
-已发布正式版：**`provider/studio v0.1.4`**（内部班级管理基线）。
+当前正式基线、各端版本与线上事实见 [STATUS.md](STATUS.md)；发布历史见各端 `CHANGELOG.md`。
 
 当前下一正式版：**`v0.2.0`「班级组织版」**（破坏性）——四端共同交付：班级管理员通过统一的班级工作空间独立完成一轮收作业，平台管理员授予或收回班级管理员权限，学员经 Lite 登录访问本班共享资源、本人记录并在 Lite 提交本人作业，AI 经 CLI 覆盖全部内部管理读写；旧模式整体退出。业务结果与验收见 [provider ROADMAP](src/provider/ROADMAP.md)、[studio ROADMAP](src/studio/ROADMAP.md)、[lite ROADMAP](src/lite/ROADMAP.md) 与 [cli ROADMAP](src/cli/ROADMAP.md)，预发布节奏见 [TODO.md](TODO.md)。
 

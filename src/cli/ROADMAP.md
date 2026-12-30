@@ -3,9 +3,10 @@
 > **文件分工（2026-12-29 用户定）**
 > - 本 ROADMAP：CLI 为谁提供什么终端价值、业务边界与正式版规划。
 > - [TODO.md](TODO.md)：命令/参数/退出码实现、mock 测试、alpha 预发布任务与发布闸门。
+> - 当前版本、部署与线上事实见根 [STATUS.md](../../STATUS.md)；发布历史见 `CHANGELOG.md`。
 > - 全局业务版见根 [ROADMAP.md](../../ROADMAP.md)；全局技术列车见根 [TODO.md](../../TODO.md)。
 
-学习云命令行（`src/cli/`，Rust，crate `qtcloud-learn-cli`，bin `qtcloud-learn`；当前 `0.0.1` 骨架，无 release tag/流水线）。
+学习云命令行（`src/cli/`，Rust，crate `qtcloud-learn-cli`，bin `qtcloud-learn`）。
 
 ## 1. 业务定位：AI 的内部管理完整操作入口
 
@@ -21,9 +22,9 @@ CLI 服务于 **AI / 自动化**，并可供平台管理员、运营与班级管
 | **平台管理员 / 运营** | 批量查看与操作、跨班管理、授权与巡检；稳定的 `--json` 与退出码用于自动化 |
 | **班级管理员** | 在被授权班级内完成全部管理动作；权限范围与 Studio 一致 |
 
-## 3. 现状基线（事实）
+## 3. 版本记录
 
-当前仅为骨架：clap 提供 `version` 与 `learner` 命令组，API 客户端用 ureq；尚无正式 tag 与发布流水线。
+当前版本、部署与线上事实见根 [STATUS.md](../../STATUS.md)；版本与发布历史见 `CHANGELOG.md`。
 
 ## 4. 正式版规划（业务结果；版本号为建议，由用户拍板）
 

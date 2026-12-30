@@ -1,20 +1,6 @@
 # studio TODO（预发布版本规划）
 
-> 规则见 [CONTRIBUTING.md](../../CONTRIBUTING.md)；正式版规划见 [ROADMAP.md](ROADMAP.md)；已发布历史见 `CHANGELOG.md`。本文件只写预发布版本计划。
-
-## 当前状态
-
-- 正式基线：`studio/v0.1.4`（`pubspec.yaml` = `0.1.4+1`，tag `studio/v0.1.4`）；最新部署 run `52554676084` success。
-- `v0.1.4` 已正式发布（内部班级管理基线）；其上一代独立工作台与学员入口在 v0.2.0 统一为班级工作空间并移除。
-- 文档事实：现行指南与 `src/studio/doc` 旧原型仍是上一代模型；v0.2.0-alpha.2 统一重写或退役。
-- 预发布规则：alpha/beta 本地闸门绿后发布并回读；rc.1、正式 tag、生产环境变更、三层指针需用户发令。
-
-## v0.1.4 正式版
-
-- **当前状态**：已正式发布（用户指令“0.1.4 继续正常发”，跳过 rc.1）；tag `studio/v0.1.4`（commit `7911273`），Deploy Studio run `52554676084` success；线上 `version.json=0.1.4`、受保护端点匿名 401、浏览器渲染登录页正常。
-- **范围**：班级工作空间、独立作业管理、作品并入作业、学籍对账、例外处理、响应式抽屉。
-- **出口判据**：端到端测试、flutter analyze/test、Web 构建、线上回读；用户正式发令（本轮已发令）。
-- **非目标**：不新增账号—学习者关系维护入口（归 qtclass）；不关联课程云/课时；不做评审/公示/issue/PR 登记；不使用 `DataSpace` 命名。
+> 规则见 [CONTRIBUTING.md](../../CONTRIBUTING.md)；正式版规划见 [ROADMAP.md](ROADMAP.md)；当前状态见 [STATUS.md](../../STATUS.md)，已发布历史见 `CHANGELOG.md`。本文件只写预发布版本计划。
 
 ## 下一正式版 v0.2.0（破坏性更新，待用户发令启动预发布）
 
@@ -42,7 +28,3 @@
 ### 外部依赖
 
 - provider `v0.2.0-alpha.1` 的管理员授权与补录提交契约是 Studio alpha.1 的接口前置；学员本人提交数据随 provider alpha.3 上线，需联调显示来源。qtclass 的账号—学习者读取契约只影响 provider alpha.3，不阻断 Studio 起手。
-
-## v0.1.4 预发布历史（事实）
-
-- 已发布 `studio/v0.1.4-alpha.1` 至 `beta.4`（含学籍核对、例外、作品并入作业与响应式）；详情见 `CHANGELOG.md`。
