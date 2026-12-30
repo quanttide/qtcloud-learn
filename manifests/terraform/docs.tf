@@ -26,6 +26,9 @@ resource "alicloud_oss_bucket" "docs" {
   }
 
   # 静态网站托管：index.html 为入口，404.html 兜底
+  # （子目录首页 SupportSubDir 不在 provider schema 里，由 deploy-docs.yml 的
+  #   `ossutil website --method put manifests/oss/website-spa.xml` 设置；
+  #   桶被重建后必须重新跑一次部署，否则 /intro/ 等深链退回首页副本）
   website {
     index_document = "index.html"
     error_document = "404.html"
