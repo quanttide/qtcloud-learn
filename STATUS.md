@@ -19,7 +19,7 @@
 
 ## 在飞预发布
 
-- `provider/v0.2.0-alpha.4` 已发布（预发布）。Studio、Lite、CLI 与 tests 的 `v0.2.0` 批次均未启动；provider 的 `v0.2.0-beta.1` 需等三端 alpha 与跨端验收套件就位后才具备条件。
+- `provider/v0.2.0-alpha.4` 已发布（预发布）；Studio、Lite、CLI 与 tests 的 `v0.2.0` 批次未启动。下一批为 `cli/v0.2.0-alpha.1`（命令面，同时作为 provider beta 的验收接入）；provider 的 `v0.2.0-beta.1` 用 CLI 真实接入验收，不再等 Studio/Lite 页面。
 
 ## 线上数据事实（2026-12-30 核对）
 
