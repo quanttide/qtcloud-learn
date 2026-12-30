@@ -34,6 +34,7 @@
 - [ ] **内部登记提交**：作业工作台增加管理员为学籍学员登记提交的入口（选学员、提交链接、可选备注），调用 provider `POST /assignments/{id}/submissions` 管理侧语义，核对/例外仍只读对账结果。
 - [ ] **角色兼容清理**：删除旧细角色/`Duty` 展示兼容与旧角色枚举，UI 只识别 `admin` 与 `member`；旧角色写入按新契约失败；指南中 `monitor` / `vice_monitor` 等旧说法清空。
 - [ ] **入口/契约清理**：删除旧作品/学员入口、旧参数与迁移说明的残留路径；按 provider v0.2 单一契约切换，不保留双读/双写或兼容开关。
+- [ ] **清理已否决的换届交接占位**：移除 `CommitteeBoardPage`「即将接入」中的「换届交接」条目与相关注释/文案（班级底账归班，换届只换任期与权限，不做交接包），并改对应测试确认该占位不再出现。
 - [ ] **文档与测试**：应用内帮助、`src/studio/doc/guide/committee-assignment.md`、README 与用户指南明确学习云不承载普通学员、内部登记提交与 v0.2 规则；删除兼容用例，新增旧路由/旧角色失败用例；`flutter analyze` / `flutter test` / `flutter build web --release --target=lib/main_admin.dart` 全绿；发布并回读。
 
 ## v0.1.4 预发布历史（事实）
