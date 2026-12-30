@@ -1,5 +1,12 @@
 # tests CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- `tests/CONTRIBUTING.md`：tests 维护规则——只验跨端、被测链路必须真、主 scope 是 Python 项目（验收用 Python/pytest 写、仓库根一条命令跑）、用例与业务口径对齐、合成夹具与自备前置、跑法与闸门、版本与发布走 `tests/*` tag、链接与历史不改写。
+- 仓根 `CONTRIBUTING.md` 写明主 scope 是 Python 项目（根 `pyproject.toml` 项目名=仓库名、`version` 为 tests 版本、pytest 配置），并在工程闸门加入 tests 行；根 `README.md` 结构补 `pyproject.toml` 与跨端验收跑法。
+
 ## [0.2.0-alpha.1] - 2026-12-30（预发布）
 
 ### Added

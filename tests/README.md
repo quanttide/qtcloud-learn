@@ -28,6 +28,7 @@
 
 ## 文档
 
+- 维护规则：[CONTRIBUTING.md](CONTRIBUTING.md)
 - 正式版规划：[ROADMAP.md](ROADMAP.md)
 - 预发布批次：[TODO.md](TODO.md)
 - 变更记录：[CHANGELOG.md](CHANGELOG.md)

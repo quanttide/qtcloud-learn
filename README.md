@@ -23,6 +23,7 @@ src/
 └── lite/      # 公开成果橱窗、本班资源与本人作业提交（React + Vite 静态站）
 docs/          # 文档 scope（四分区：intro / user-guide / dev-guide / api-references）
 tests/         # 跨端验收 scope（跨 scope 的端到端与契约测试）
+pyproject.toml # 主 scope 的 Python 项目定义（项目名=仓库名、tests 版本、pytest 配置）
 ```
 
 ## 版本规划
@@ -49,3 +50,5 @@ tests/         # 跨端验收 scope（跨 scope 的端到端与契约测试）
 ## 开发
 
 见 [docs/dev-guide/index.md](docs/dev-guide/index.md)。
+
+跨端验收在仓库根跑 `pytest`（规则见 [tests/CONTRIBUTING.md](tests/CONTRIBUTING.md)）。
