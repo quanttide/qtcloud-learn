@@ -42,7 +42,7 @@ pyproject.toml # 主 scope 的 Python 项目定义（项目名=仓库名、tests
 - [用户指南](docs/user-guide/index.md) — 平台管理员、班级管理员、学员与访客的操作线
 - [开发指南](docs/dev-guide/index.md) — 架构、领域模型、端位边界、作品托管与开发约定
 - [API 参考](docs/api-references/provider.md) — provider HTTP 接口与规划中端点
-- 重点设计：[班级工作空间与领域模型](docs/dev-guide/class-workspace.md) · [四端边界与数据访问](docs/dev-guide/scope-boundaries.md) · [作品托管与公开档案](docs/dev-guide/portfolio-hosting.md)
+- 文档：[开发指南（端位分工）](docs/dev-guide/index.md) · [API 参考](docs/api-references/provider.md) · [产品介绍](docs/intro/index.md)；领域模型、可见性分层与作品托管机制属工程认识，由软件工程档案承载
 - [测试 scope](tests/README.md) — 跨端验收与测试分层
 - [状态报告](STATUS.md) — 各端当前版本、部署与线上事实
 - [AI 维护规则](AGENTS.md) — STATUS / ROADMAP / TODO / CHANGELOG 的维护边界
