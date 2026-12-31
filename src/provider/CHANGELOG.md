@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.2.0-beta.4] - 2026-12-31（预发布）
+
+### Added
+
+- 新增本人报名端点 `POST /classes/{id}/enrollments`：登录即报名入班，身份只取令牌里的账号标识与用户名，请求体只收空 JSON `{}`；首次报名建档学习者并记学籍返回 201，重复报名返回 200 幂等；非招生班 409 `class_not_open_for_enrollment`、未知班 404 `class_not_found`、带未定义字段 400 `invalid_body`、匿名 401。
+
+### 发布记录（2026-12-31）
+
+- tag `provider/v0.2.0-beta.4`；`gofmt -l .` 无输出、`go vet ./...` 干净、`go test ./... -count=1` 全绿。
+- 部署 run 与线上回读待 CI 完成后补写。
+
 ## [0.2.0-beta.3] - 2026-12-30（预发布）
 
 ### Fixed
