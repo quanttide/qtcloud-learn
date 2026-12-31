@@ -36,6 +36,7 @@
 
 - 版本名「班级组织版」与「班级是集体学习的载体」字面冲突，命名归用户；定名后统一替换文档、站点目录与后续 CHANGELOG 条目（历史条目不改写）。
 - 「学习档案记的是能力而不是分数」这句定位在数据里没有对应实体，去留待用户定。
+- 作品公开投影两处不一致：公开作品集（`GET /portfolios`）不带作品说明，本班共享资源里的作品带作品说明；作品说明到底算公开内容还是内部字段，口径待用户定，定了再在 provider 里统一。
 
 ## 各 scope 预发布规划
 
@@ -48,4 +49,4 @@
 | docs | [docs/TODO.md](docs/TODO.md) | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | tests | [tests/TODO.md](tests/TODO.md) | [tests/ROADMAP.md](tests/ROADMAP.md) |
 
-六条线同属 `v0.2.0` 列车，详见各 scope TODO；剩余批次与顺序以本文件上一节为准。
+六条线同属一次交付，详见各 scope TODO；其中 docs 的站点版本线独立（`docs/v0.1.0-…`）。剩余批次与顺序以本文件上一节为准。

@@ -34,24 +34,39 @@
 
 两条贯穿性支撑：**事实源分层**（课时与课程内容归上层量潮课堂，学习云独立存本班作业、提交、作品、学籍与过程记录；学习者与账号的对应关系由学习云自己保存；GitHub issue/PR 等原生对象另作引用）；**责任到权限**（班级日常管理归班级管理员，跨班、班级管理员权限与规则外裁决归平台管理员）。
 
-## 4. 正式版入口（版本详情只写在端位 ROADMAP，本文件只引用）
+## 4. 正式版版图
+
+正式版按**一个班的一段生命周期**推进，每个正式版只装一件使用者可感知的业务结果；版本号与批次名由用户拍板，本文件不预排未来版本号。
+
+| 业务阶段（见 §3） | 装在哪个正式版 | 这一版交出的业务结果 |
+| :-- | :-- | :-- |
+| **在班 engage（作业循环）** | **`v0.2.0`**（下一正式版，破坏性，待用户发令） | 班级管理员在同一个班级工作空间独立完成一轮收作业（布置、接收学员在 Lite 的本人提交、补录离线提交、学籍核对、例外处理、作品关联）；平台管理员授予或收回班级管理员权限；学员经 Lite 访问本班共享资源与本人记录并提交本人作业；AI 经 CLI 覆盖全部内部管理读写；旧权限模型与旧契约整体退出 |
+| **在班 engage（周节奏、评审与公示）** | 待排（`v0.2.0` 验收后由用户发令重排） | 周会纪要、待办闭环；评审、公示与反馈 |
+| **报名 enroll** | 待排 | 按成文门槛的报名初核、规则外个案上抛、报名状态与结论可查 |
+| **入班 onboard** | 待排 | 新学员第一天就拿到归属与入口（班级、班级管理员、作业与事实源位置、学习入口与指引） |
+| **出班 offboard** | 待排 | 晋升与清退按规则留痕；作品与姓名授权清晰；记录持续留在班级工作空间 |
+
+`v0.2.0` 的详细业务结果、验收与非目标只写在端位规划里，本文件只引用：
 
 - [provider 正式版规划](src/provider/ROADMAP.md)
 - [studio 正式版规划](src/studio/ROADMAP.md)
 - [lite 正式版规划](src/lite/ROADMAP.md)
 - [cli 正式版规划](src/cli/ROADMAP.md)
 
-支撑 scope（不单独发版，随应用交付）：
+支撑 scope（与 `src/<端>` 并列，各有自己的 tag 线）：
 
-- [docs scope 正式版规划](docs/ROADMAP.md)（[TODO](docs/TODO.md)）— 文档与用户路径
-- [tests scope 正式版规划](tests/ROADMAP.md)（[TODO](tests/TODO.md)）— 跨端验收与发布证据
+- [docs scope 正式版规划](docs/ROADMAP.md)（[TODO](docs/TODO.md)）— 文档站走 `docs/*` 版本线，文档内容随应用正式版写回
+- [tests scope 正式版规划](tests/ROADMAP.md)（[TODO](tests/TODO.md)）— 跨端验收走 `tests/*` 版本线，版本号随应用
 
-当前正式基线、各端版本与线上事实见 [STATUS.md](STATUS.md)；发布历史见各 scope `CHANGELOG.md`。
+### 版本线与发布规则
 
-当前下一正式版：**`v0.2.0`「班级组织版」**（破坏性）——四端共同交付：班级管理员通过统一的班级工作空间独立完成一轮收作业，平台管理员授予或收回班级管理员权限，学员经 Lite 登录访问本班共享资源、本人记录并在 Lite 提交本人作业，AI 经 CLI 覆盖全部内部管理读写；旧模式整体退出。业务结果与验收见 [provider ROADMAP](src/provider/ROADMAP.md)、[studio ROADMAP](src/studio/ROADMAP.md)、[lite ROADMAP](src/lite/ROADMAP.md) 与 [cli ROADMAP](src/cli/ROADMAP.md)，预发布节奏见 [TODO.md](TODO.md)。
+- **应用四端与 tests 共用一个版本号**：provider、studio、lite、cli 与 tests 五条线都按 `v0.2.0` 这一条版本号走各自的 tag 线（`provider/v0.2.0-…`、`studio/v0.2.0-…`、`tests/v0.2.0-…` 等），各自发布、各自回读，正式版由用户发令统一收口。
+- **docs 站点线独立**：文档站按 `docs/v0.1.0-…` 走自己的 tag 线，版本号只标站点发布；文档内容随应用正式版写回，不造「随应用 v0.2.0」这类交叉批次名。
+- **批次名只用版本号**：`<scope>/vX.Y.Z-<stage>.N`，不用 T1/T2 或自造阶段名；预发布与正式版都推 tag 并建 GitHub Release。
+- **每版完成即发布验收**：本地闸门绿 → 提交推送 main → 更新版本字段与 CHANGELOG → 打该端 tag → 盯部署 run 逐 job → 线上回读 → 同轮回填 CHANGELOG、TODO 与根 STATUS；正式版、不可逆操作与父仓/根仓指针由用户发令。
+- **当前正式基线、各端版本与线上事实**见 [STATUS.md](STATUS.md)；**预发布剩余批次与顺序**见 [TODO.md](TODO.md)；发布历史见各 scope `CHANGELOG.md`。
 
 > 正式版准入：业务结果在集成/端到端测试与用户指南中可验、契约冻结并线上回读、安全隐私边界通过、版本事实一致，且发布由用户发令。发布后的真实班级观察不属于发版前闸门。正式版号与发版由用户拍板；通用规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-
 
 ## 5. 端到端流程（v0.2.0 必须跑通）
 
