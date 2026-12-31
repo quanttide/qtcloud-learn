@@ -42,7 +42,7 @@
 
 - [x] **本人报名端点与测试**：`POST /classes/{id}/enrollments` 与集成测试覆盖匿名 401、未知班 404、非招生班 409（message 带当前状态）、未定义字段 400 `invalid_body`、首次 201 建档学习者与学籍、重复 200 幂等、同账号第二班只加学籍；`go test ./... -count=1` 全绿。
 - [x] **发布与回读**：tag `provider/v0.2.0-beta.4`，Deploy Provider run `52949136552` success；公网匿名 `POST /classes/vibe-coding/enrollments` 401（网关已登记），带真令牌打未知班 `probe-nonexistent-class` 404 `class_not_found`。
-- [ ] **真实招生班首次报名**：留待开班试跑（本次未打 vibe-coding / vibe-creating，避免产生不可删除的学籍）。
+- [x] **真实招生班首次报名（端到端测试模拟）**：由 tests 套件 `tests/test_provider_loop.py::test_self_enroll_recruiting_class_end_to_end` 在本地真栈（身份替身 + 真实 provider 与 CLI）模拟招生班首次报名：首次 201 建档学习者并记学籍、重复 200 幂等、同一账号报第二招生班只加学籍、非招生班 409、未知班 404、未定义字段 400、匿名 401，名单与学习页（本班共享资源）立刻可见；不往线上写数据。
 
 ### 外部依赖
 

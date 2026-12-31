@@ -101,6 +101,68 @@ def test_closed_loop_grant_assign_submit_backfill_reconcile_shared_revoke(stack:
     assert status == 400, body
 
 
+def test_self_enroll_recruiting_class_end_to_end(stack: Any) -> None:
+    """端到端模拟招生班首次报名（不往线上写数据）：
+    登录账号报名即入班——首次 201 建档学习者并记学籍，重复 200 幂等，
+    第二招生班只加学籍，非招生班 409、未知班 404、未定义字段 400、匿名 401；
+    名单与学习页（本班共享资源）立刻可见。
+    """
+    for class_id, name, status in [
+        ("open-class", "招生班", "recruiting"),
+        ("open-class-2", "第二招生班", "recruiting"),
+        ("run-class", "已开课班", "running"),
+    ]:
+        code, _, out = stack.cli(ADMIN, "--json", "class", "create", "--id", class_id, "--name", name, "--status", status)
+        assert code == 0, out
+
+    # 匿名 401；未知班 404；非招生班 409；未定义字段 400
+    status, body = stack.http("POST", "/classes/open-class/enrollments", None, {})
+    assert status == 401 and body["error"]["code"] == "authorization_required", body
+    status, body = stack.http("POST", "/classes/probe-nonexistent-class/enrollments", STUDENT, {})
+    assert status == 404 and body["error"]["code"] == "class_not_found", body
+    status, body = stack.http("POST", "/classes/run-class/enrollments", STUDENT, {})
+    assert status == 409 and body["error"]["code"] == "class_not_open_for_enrollment", body
+    assert "running" in body["error"]["message"], body
+    status, body = stack.http("POST", "/classes/open-class/enrollments", STUDENT, {"learner_id": "l-stu"})
+    assert status == 400 and body["error"]["code"] == "invalid_body", body
+
+    # 首次报名 201：建档学习者并记学籍
+    status, first = stack.http("POST", "/classes/open-class/enrollments", STUDENT, {})
+    assert status == 201 and first["created"] is True, first
+    enrollment = first["enrollment"]
+    learner_id = enrollment["learner_id"]
+    assert learner_id.startswith("lea-"), enrollment
+    assert enrollment["id"] == f"open-class:{learner_id}"
+    assert enrollment["username"] == "student"
+
+    # 同班重复报名 200 幂等，不新增学习者
+    status, again = stack.http("POST", "/classes/open-class/enrollments", STUDENT, {})
+    assert status == 200 and again["created"] is False, again
+    assert again["enrollment"]["id"] == enrollment["id"]
+
+    # 同一个账号报第二个招生班：只加学籍，学习者仍一条
+    status, second = stack.http("POST", "/classes/open-class-2/enrollments", STUDENT, {})
+    assert status == 201 and second["created"] is True, second
+    assert second["enrollment"]["learner_id"] == learner_id
+
+    status, learners = stack.http("GET", "/learners", ADMIN)
+    assert status == 200, learners
+    mine = [row for row in learners if row["user_id"] == "u-student"]
+    assert len(mine) == 1, mine
+    assert mine[0]["name"] == "student" and mine[0]["slug"] == "student", mine
+
+    # 本人学籍两条；班级名单与学习页（本班共享资源）立刻可见
+    status, my_enrollments = stack.http("GET", "/enrollments", STUDENT)
+    assert status == 200, my_enrollments
+    assert sorted(row["class_id"] for row in my_enrollments["enrollments"]) == ["open-class", "open-class-2"]
+    for class_id in ("open-class", "open-class-2"):
+        status, roster = stack.http("GET", f"/classes/{class_id}/enrollments", ADMIN)
+        assert status == 200 and any(row["learner_id"] == learner_id for row in roster["enrollments"]), roster
+        status, shared = stack.http("GET", f"/classes/{class_id}/shared", STUDENT)
+        assert status == 200, shared
+        assert any(row["id"] == learner_id for row in shared["learners"]), shared
+
+
 def test_backfill_rejects_learner_outside_roster(stack: Any) -> None:
     seed_class(stack)
     asn = create_assignment(stack)
