@@ -6,6 +6,10 @@
 
 ### Changed
 
+- 2026-12-30：版本计划收口——随应用 `v0.2.0` 的文档三批（原 alpha.1–alpha.3）并入一批 `v0.2.0-beta.1`；根 TODO 写明已走完的批次、剩余批次与顺序、取消与合并说明。
+
+### Changed
+
 - 2026-12-30：提交记录不再返回上一代评审字段 `review_state` / `review_note`（provider v0.2.0-beta.2，由 tests scope 旧契约退出用例发现）；API 参考的上一代契约退出说明同步补记。
 
 ### Changed

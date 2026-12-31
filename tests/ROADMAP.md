@@ -1,6 +1,6 @@
 # tests ROADMAP（跨端验收 scope 的正式版规划）
 
-> 本文件只写 `tests` scope 的定位与正式版规划；当前状态见根 [STATUS.md](../STATUS.md)，预发布计划见 [TODO.md](TODO.md)，变更历史见 [CHANGELOG.md](CHANGELOG.md)。tests 不单独打应用 tag，随应用版本交付。
+> 本文件只写 `tests` scope 的定位与正式版规划；当前状态见根 [STATUS.md](../STATUS.md)，预发布计划见 [TODO.md](TODO.md)，变更历史见 [CHANGELOG.md](CHANGELOG.md)。tests 走自己的 `tests/*` tag 线（版本号在根 `pyproject.toml`），与各端同属 `v0.2.0` 列车。
 
 ## 1. 定位
 
@@ -18,7 +18,7 @@
 
 ## 3. 正式版规划
 
-tests scope 不独立选择版本号，随应用正式版交付；这里的版本是应用版本。
+tests scope 按应用版本号走自己的预发布线（`tests/vX.Y.Z`），正式版与各端同版本号同批收口。
 
 | 应用正式版 | 交付的验收能力 | 正式版验收 |
 | :-- | :-- | :-- |
