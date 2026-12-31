@@ -40,6 +40,10 @@
 | :-- | :-- |
 | 本人报名端点 `POST /classes/{id}/enrollments`：登录学员在招生中的班报名即入班；身份只取令牌里的账号标识与用户名，请求体只收空 JSON `{}`；学籍写入沿用 `AdminImport` 那一段（学习者按登录身份建档、`Enroll` 记学籍幂等）；复用的错误码：匿名 401、未知班 404、非招生班 409、带未定义字段 400 | 匿名 401、未知班 404、已开课班 409 且 `message` 带当前状态、带 `learner_id` 等字段 400 `invalid_body`；首次报名 201 同时产生学习者与学籍（学习者的展示名与公开 slug 由账号名补齐，slug 被别人占用就留空）；同班二次报名 200 且不新增学习者；同一账号报第二个招生班只加学籍、学习者仍一条；`go test ./... -count=1` 全绿 |
 
+- [x] **本人报名端点与测试**：`POST /classes/{id}/enrollments` 与集成测试覆盖匿名 401、未知班 404、非招生班 409（message 带当前状态）、未定义字段 400 `invalid_body`、首次 201 建档学习者与学籍、重复 200 幂等、同账号第二班只加学籍；`go test ./... -count=1` 全绿。
+- [x] **发布与回读**：tag `provider/v0.2.0-beta.4`，Deploy Provider run `52949136552` success；公网匿名 `POST /classes/vibe-coding/enrollments` 401（网关已登记），带真令牌打未知班 `probe-nonexistent-class` 404 `class_not_found`。
+- [ ] **真实招生班首次报名**：留待开班试跑（本次未打 vibe-coding / vibe-creating，避免产生不可删除的学籍）。
+
 ### 外部依赖
 
 - 现无外部前置：学习者与账号的对应关系由学习云自己保存（`Learner.user_id`），学员本人访问不依赖 qtclass。

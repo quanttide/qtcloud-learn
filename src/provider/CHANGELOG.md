@@ -8,8 +8,8 @@
 
 ### 发布记录（2026-12-31）
 
-- tag `provider/v0.2.0-beta.4`；`gofmt -l .` 无输出、`go vet ./...` 干净、`go test ./... -count=1` 全绿。
-- 部署 run 与线上回读待 CI 完成后补写。
+- tag `provider/v0.2.0-beta.4`；`gofmt -l .` 无输出、`go vet ./...` 干净、`go test ./... -count=1` 全绿；Deploy Provider run `52949136552` success（Build & Push Image、Terraform Apply）。
+- 线上回读：公网匿名 `POST /classes/vibe-coding/enrollments` 401（网关已登记，路由已通）；带真令牌打未知班 `probe-nonexistent-class` 回 404 `class_not_found`（首次请求因容器冷启动身份云校验超时回 502 `auth_upstream_unavailable`，重试一次即 404）；真实招生班的首次报名留待开班试跑。
 
 ## [0.2.0-beta.3] - 2026-12-30（预发布）
 
