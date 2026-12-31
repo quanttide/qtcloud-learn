@@ -2,7 +2,7 @@
 
 > 本文描述学习云服务端（`qtcloud-learn-provider`）对外提供的 HTTP 接口。接口无版本前缀，资源直挂根路径，核心模型为班级、学籍（Enrollment）、学习者、学员作品、作业与提交。
 >
-> 本文的接口与权限口径按 **v0.2.0「班级组织版」** 整理；已上线实现可能仍是上一版，以 [STATUS.md](https://github.com/quanttide/qtcloud-learn/blob/main/STATUS.md) 为准；接口切换计划见 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md)。尚未合入路由的端点只在文末「规划中」列出，不可调用。
+> 本文的接口与权限口径按 **v0.2.0「班级组织版」** 整理；各端已上线版本与线上事实以 [STATUS.md](https://github.com/quanttide/qtcloud-learn/blob/main/STATUS.md) 为准，后续计划见 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md)。上一代已停用的接口与字段收在文末「已退出的上一代契约」，现行章节只写当前可调用的契约。
 
 ## 通用约定
 
@@ -16,7 +16,7 @@
 
 写接口在 provider 边界校验 Bearer token：请求带 `Authorization: Bearer <token>`；provider 以该 token 调身份云 `GET /userinfo` 核对身份。
 
-班级、学习者与学员作品的查询接口公开；学籍名单与课时完成度要求登录，其中课时完成度只对学籍本人开放；管理员可在学籍名单中按班级查看名单与计数。
+班级、学习者与学员作品的查询接口公开；学籍名单与本人提交要求登录：名单对本班班级管理员与平台管理员开放，本人学籍与本人提交只对登录者自己开放。
 
 管理员操作要求身份云返回 `role=admin`，否则 403 `admin_required`。凭据缺失或无效返回 401，令牌过期与撤销分别返回 `token_expired` 与 `token_revoked`，身份云不可达返回 502 `auth_upstream_unavailable`；这类响应附 `WWW-Authenticate` 头。
 
@@ -32,7 +32,7 @@
 
 - 班级、学习者、学员作品的 `id` 由调用方提供，学习者在省略时由服务端生成 `lea-<n>`。
 - 学习者对外 URL slug：优先使用 `slug` 字段；未显式设置时，存量 `learner-<序号>-<slug>` 派生为 `<slug>`（如 `learner-01-lijiehan` → `lijiehan`）。内部 id 不作为 URL slug。
-- 学籍对外标识 `enrollmentId` 形如 `{class_id}:{learner_id}`，课时完成度接口按它寻址。
+- 学籍对外标识形如 `{class_id}:{learner_id}`。
 - 时间字段为 RFC3339 格式的 UTC 字符串。
 
 ## 接口索引
@@ -43,7 +43,7 @@
 - 班级管理员授权：`GET /classes/{id}/admins` 平台管理员读本班授权记录（含已收回）；`POST /classes/{id}/admins` 平台管理员授予；`POST /admins/{id}/revoke` 平台管理员收回；`GET /me/admin-classes` 当前账号的有效班级管理员授权。
 - 作业与提交：`GET /classes/{id}/assignments` 读本班作业、`POST /classes/{id}/assignments` 布置作业；`GET /assignments/{id}` 读单个作业；`GET /assignments/{id}/submissions` 读提交、`POST /assignments/{id}/submissions` 学员本人提交、`POST /admin/assignments/{id}/submissions` 管理员补录（限本班学籍）；`GET /assignments/{id}/reconcile` 学籍核对；`GET /assignments/{id}/exceptions` 读例外、`POST /assignments/{id}/exceptions/{learnerId}/handle` 处理例外；`GET /me/submissions` 读本人的提交。
 - 学习者：`GET /learners`、`GET /learners/{id}` 公开只读；`POST /learners`、`PUT` 或 `PATCH /learners/{id}`、`DELETE /learners/{id}` 需管理员。
-- 学员作品：`GET /portfolios` 匿名安全作品集清单（支持 `class_id`/`learner_slug`/`limit`，带管理员身份返回全量）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（`/artifacts` 为兼容投影，列表支持按学员、班级与作业 `assignment_id` 筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；写接口需管理员。
+- 学员作品：`GET /portfolios` 匿名安全作品集清单（支持 `class_id`/`learner_slug`/`limit`，带管理员身份返回全量）、`GET /artifacts`、`GET /artifacts/{id}` 公开只读（列表支持按学员、班级与作业 `assignment_id` 筛选）；`GET /learners/{learnerSlug}/portfolios/{workSlug}` 按两级公开 slug 读取作品档案；公开只读路由带 CORS 与 OPTIONS 预检；建档与删除只归平台管理员，更新归平台管理员或本班班级管理员。
 - 作品托管管理：`POST /admin/artifacts/{id}/archive` 管理员登记快照坐标；`POST /admin/artifacts/check-links` 管理员触发外链巡检；`GET /admin/artifacts/health` 管理员读取托管健康台账。
 - 作品托管管理：`POST /admin/artifacts/check-content` 管理员巡检仓内作品依赖完整性（入口 + HTML/JS/CSS 相对依赖），回写可选字段 `content_check`。
 - Gitea 只读接入与作品对齐（管理员）：`GET /admin/artifacts/gitea/health` 核对只读接入；`POST /admin/artifacts/align-gitea` 把 `proposal_ref` 对齐为 `quanttide-class/<repo>`。
@@ -111,11 +111,11 @@
 
 ### DELETE /classes/{id}
 
-管理员删除班级。班级被学籍或学员作品引用时拒绝删除，返回 409 `resource_in_use`，`message` 给出引用数量；课时完成度随学籍存在，由学籍覆盖。无依赖的班级成功返回 204；班级不存在返回 404 `class_not_found`。
+管理员删除班级。班级被学籍或学员作品引用时拒绝删除，返回 409 `resource_in_use`，`message` 给出引用数量。无依赖的班级成功返回 204；班级不存在返回 404 `class_not_found`。
 
 ## 学籍（Enrollment）
 
-学籍记录某位学习者属于某个班级，同时也是本班成员身份。同一班级与同一学员的组合唯一；学籍由平台管理员或本班有效班级管理员按名单维护，学员不能自助登记；学籍是不可随意删除的事实记录，不提供删除接口。
+学籍记录某位学习者属于某个班级，同时也是本班成员身份。同一班级与同一学员的组合唯一；学籍只由平台管理员按名单导入（`POST /admin/enrollments`），本班班级管理员只读名单、不在页面或接口上增删学籍；学员不能自助登记；学籍是不可随意删除的事实记录，不提供删除接口。
 
 | 字段 | 类型 | 取值 |
 | :-- | :-- | :-- |
@@ -324,7 +324,7 @@
 
 ### PUT 或 PATCH /artifacts/{id}
 
-管理员局部更新，合并语义同学习者：仅覆盖出现字段，未定义字段被忽略，`id` 以路径为准。合并结果仍须满足全部必填字段非空，学习者与班级引用仍须存在，`artifact_refs` 仍按去重规则处理；托管字段（`slug`、`hosted_url`、`source_url`、`snapshot_at`、`version`、`link_status`、`last_checked_at`、`check_detail`、`proposal_ref`、`publish_ref`）同样可选读写。`slug` 格式非法返回 400 `invalid_slug`；`slug` 与同一 `learner_id` 下其他作品冲突（含 PATCH 修改 `learner_id` 后冲突）返回 409 `artifact_slug_conflict`；`source_url` 为空时写入 `url` 的值。作品不存在返回 404 `artifact_not_found`；成功返回 200 与更新后的作品。
+局部更新，合并语义同学习者。平台管理员可更新任意作品；本班被授权的班级管理员只能更新本班作品（用于把作品关联到作业或解除关联），不得把作品改到别的班级，也不得更新别的班作品；建档（`POST`）与删除（`DELETE`）只归平台管理员。以下规则对两类调用方一致：仅覆盖出现字段，未定义字段被忽略，`id` 以路径为准。合并结果仍须满足全部必填字段非空，学习者与班级引用仍须存在，`artifact_refs` 仍按去重规则处理；托管字段（`slug`、`hosted_url`、`source_url`、`snapshot_at`、`version`、`link_status`、`last_checked_at`、`check_detail`、`proposal_ref`、`publish_ref`）同样可选读写。`slug` 格式非法返回 400 `invalid_slug`；`slug` 与同一 `learner_id` 下其他作品冲突（含 PATCH 修改 `learner_id` 后冲突）返回 409 `artifact_slug_conflict`；`source_url` 为空时写入 `url` 的值。作品不存在返回 404 `artifact_not_found`；成功返回 200 与更新后的作品。
 
 ### DELETE /artifacts/{id}
 
@@ -487,12 +487,22 @@
 
 `LearnArtifact.content_kind`（`html`/`image`/`video`/`link`）与 `entry_path`；`hosted_url` 指向 provider 内容端点，`GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}` 按请求从 Gitea 读取文件返回，不复制、不落 OSS/CDN。字段与投影约束以本节字段定义为准。
 
-## 规划中与后续
+## 已退出的上一代契约
 
-以下条目按 [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) 跟踪；尚未合入路由的端点不可调用。
+上一代接口与字段已经停止服务，调用时按新契约明确失败，不再出现在现行章节：
 
-- v0.2.0-alpha.1 已删除上一代 `/memberships`、`/me/memberships` 权限接口（404）；v0.2.0-alpha.2 已删除提交评审（`/submissions/{id}/review`）、课时完成度（`/enrollments/{enrollmentId}/progress`）与自助登记学籍（`POST /classes/{id}/enrollments`），`Class.course` 与展示投影字段同时退出；v0.2.0-beta.2 已删除提交记录上的评审字段 `review_state` / `review_note`。
+- 权限：`GET /memberships`、`GET /me/memberships` 返回 404；班内权限只保留班级管理员授权（`/classes/{id}/admins`、`/admins/{id}/revoke`、`/me/admin-classes`）。
+- 提交评审：`/submissions/{id}/review` 返回 404 或 405；提交记录不再带 `review_state` / `review_note` 字段。
+- 课时完成度：`/enrollments/{enrollmentId}/progress` 返回 404 或 405。
+- 自助登记学籍：`POST /classes/{id}/enrollments` 返回 404 或 405，只有 `POST /admin/enrollments` 一条导入路径。
+- 粘贴核对：`POST /classes/{id}/assignments/reconcile` 返回 404 或 405，`GET /assignments/{id}/reconcile` 按学籍与提交事实计算。
+- 班级展示字段：`course`、`signup`、`note`、`sections`、`term`、`cohort_name` 不再是班级字段，建班或更新时传入返回 400。
+
+## 后续
+
 - 巡检调度器、离线批量巡检与聚合统计不属于 v0.2.0 正式版必需项，另见后续版本规划。
+- 作品说明（`note`）的公开投影目前两处不一致：`GET /artifacts` 匿名投影与本班共享资源里的作品带作品说明，`GET /portfolios` 不带；口径待定，定下后统一。
+- 待定的业务口径（版本名、作品说明是否公开）见根 [TODO](https://github.com/quanttide/qtcloud-learn/blob/main/TODO.md)。
 
 ## 相关文档
 
