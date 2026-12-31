@@ -67,13 +67,25 @@ def free_port() -> int:
 class _IdentityHandler(BaseHTTPRequestHandler):
     """本机身份云替身：/qtcloud-auth/userinfo 与 /qtcloud-auth/oauth/token。"""
 
+    def _cors(self) -> None:
+        # 浏览器里 Lite 与身份云不同源：身份替身同样要放行跨源读写与预检。
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "authorization, content-type")
+
     def _json(self, status: int, body: Any) -> None:
         raw = json.dumps(body).encode()
         self.send_response(status)
+        self._cors()
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        self.send_response(204)
+        self._cors()
+        self.end_headers()
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path != "/qtcloud-auth/userinfo":
@@ -108,6 +120,7 @@ class _IdentityHandler(BaseHTTPRequestHandler):
 @dataclass
 class Stack:
     base: str
+    auth_base: str
     cli_bin: Path
     workdir: Path
 
@@ -173,14 +186,20 @@ def cli_bin() -> Path:
     return ROOT / "src/cli/target/debug/qtcloud-learn"
 
 
+@pytest.fixture(scope="session")
+def stack_ports() -> dict[str, int]:
+    """会话级固定端口：前端产物按基址编译一次，各用例在同一端口上重启真栈。"""
+    return {"auth": free_port(), "api": free_port()}
+
+
 @pytest.fixture
-def stack(provider_bin: Path, cli_bin: Path, tmp_path: Path):
+def stack(provider_bin: Path, cli_bin: Path, tmp_path: Path, stack_ports: dict[str, int]):
     """一套全新的本地栈：身份替身 + 真实 provider（内存存储、随机端口）。"""
-    id_port = free_port()
+    id_port = stack_ports["auth"]
     identity = ThreadingHTTPServer(("127.0.0.1", id_port), _IdentityHandler)
     threading.Thread(target=identity.serve_forever, daemon=True).start()
 
-    api_port = free_port()
+    api_port = stack_ports["api"]
     env = {
         **os.environ,
         "QTCLOUD_LEARN_API_BASE_URL": f"http://127.0.0.1:{id_port}",
@@ -205,7 +224,7 @@ def stack(provider_bin: Path, cli_bin: Path, tmp_path: Path):
             raise RuntimeError(
                 "provider 未就绪：\n" + (tmp_path / "provider.log").read_text(errors="replace")
             )
-        yield Stack(base=base, cli_bin=cli_bin, workdir=tmp_path)
+        yield Stack(base=base, auth_base=f"http://127.0.0.1:{id_port}/qtcloud-auth", cli_bin=cli_bin, workdir=tmp_path)
     finally:
         proc.terminate()
         try:
@@ -215,3 +234,119 @@ def stack(provider_bin: Path, cli_bin: Path, tmp_path: Path):
         log.close()
         identity.shutdown()
         identity.server_close()
+
+
+@pytest.fixture(scope="session")
+def lite_dist(tmp_path_factory: pytest.TempPathFactory, stack_ports: dict[str, int]) -> Path:
+    """按本地栈基址编译 Lite 前端产物（一次编译，会话内复用）。"""
+    out = tmp_path_factory.mktemp("lite-web") / "dist"
+    env = {
+        **os.environ,
+        "VITE_QTCLOUD_LEARN_API_BASE_URL": f"http://127.0.0.1:{stack_ports['api']}",
+        "VITE_QTCLOUD_AUTH_API_BASE_URL": f"http://127.0.0.1:{stack_ports['auth']}/qtcloud-auth",
+    }
+    proc = subprocess.run(
+        ["npm", "run", "build", "--", "--outDir", str(out), "--emptyOutDir"],
+        cwd=ROOT / "src/lite",
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError("Lite 构建失败：\n" + proc.stdout + proc.stderr)
+    return out
+
+
+class _SiteHandler(BaseHTTPRequestHandler):
+    """静态站：托管前端产物，未知路径回退 index.html（单页应用路由）。"""
+
+    dist: Path = Path(".")
+
+    def do_GET(self) -> None:  # noqa: N802
+        path = urllib.parse.urlparse(self.path).path
+        target = self.dist / path.lstrip("/")
+        if path.endswith("/"):
+            target = target / "index.html"
+        if not target.is_file():
+            target = self.dist / "index.html"
+        raw = target.read_bytes()
+        ctype = "text/html"
+        suffix = target.suffix
+        if suffix == ".js":
+            ctype = "text/javascript"
+        elif suffix == ".css":
+            ctype = "text/css"
+        elif suffix == ".json":
+            ctype = "application/json"
+        elif suffix == ".svg":
+            ctype = "image/svg+xml"
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, *args: Any) -> None:
+        pass
+
+
+@pytest.fixture
+def lite_site(lite_dist: Path):
+    """在随机端口上托管 Lite 产物，返回站点根地址。"""
+    handler = type("_BoundSiteHandler", (_SiteHandler,), {"dist": lite_dist})
+    port = free_port()
+    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def _chromium_executable() -> Path | None:
+    """本机已装的无头 Chromium：优先 Playwright 缓存里任意一份可用产物。"""
+    cache = Path.home() / ".cache/ms-playwright"
+    candidates = sorted(cache.glob("chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"))
+    for path in reversed(candidates):
+        if path.is_file():
+            return path
+    chrome = Path("/usr/bin/google-chrome")
+    if chrome.is_file():
+        return chrome
+    return None
+
+
+@pytest.fixture
+def browser_page(stack: Stack, tmp_path: Path):
+    """真浏览器（无头 Chromium）；失败时留下截图与控制台日志，并报出浏览器不可用的原因。"""
+    sync_api = pytest.importorskip("playwright.sync_api", reason="未安装 playwright：浏览器验收无法运行")
+    exe = _chromium_executable()
+    if exe is None:
+        pytest.skip("本机没有可用的 Chromium（缺少 playwright install 的浏览器）：浏览器验收无法运行")
+    with sync_api.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch(executable_path=str(exe))
+        except Exception as err:  # noqa: BLE001
+            pytest.skip(f"无头 Chromium 启动失败，浏览器验收无法运行：{err}")
+        context = browser.new_context(viewport={"width": 1280, "height": 800})
+        page = context.new_page()
+        console: list[str] = []
+        page.on("console", lambda msg: console.append(f"{msg.type}: {msg.text}"))
+        page.on("pageerror", lambda err: console.append(f"pageerror: {err}"))
+        try:
+            yield page
+        except BaseException:
+            shot = tmp_path / "failure.png"
+            try:
+                page.screenshot(path=str(shot), full_page=True)
+            except Exception:  # noqa: BLE001
+                pass
+            print("\n浏览器截图：", shot)
+            print("控制台：", "\n".join(console) or "（无）")
+            print("页面文案：", page.inner_text("body")[:1200])
+            raise
+        finally:
+            context.close()
+            browser.close()

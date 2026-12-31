@@ -8,7 +8,7 @@
 | studio 组件/widget | `src/studio/test/*.dart` | `cd src/studio && flutter test` |
 | lite 组件/契约 | `src/lite/src/*.test.tsx` | `cd src/lite && npm test` |
 | cli 命令/契约 | `src/cli/tests/cli.rs` | `cd src/cli && cargo test` |
-| **跨端验收** | `tests/test_*.py`（pytest 套件，CLI 驱动真实 provider 闭环） | 仓库根 `pytest` |
+| **跨端验收** | `tests/test_*.py`（pytest 套件：CLI 驱动真实 provider 闭环 + 真浏览器页面链路） | 仓库根 `pytest` |
 
 ## 这个 scope 验什么
 
@@ -18,7 +18,7 @@
 
 ## 跑法与版本
 
-在仓库根跑 `pytest`（配置见根 `pyproject.toml`，依赖 `pytest`）；套件会自行编译并起本地 provider、身份替身与一次性临时目录，跑完清理。`tests` 是独立 scope：版本号在根 `pyproject.toml` 的 `version`，发布走 `tests/*` tag（`qtcloud-devops release publish -v tests/vX.Y.Z -y`），发布记录写在本目录 `CHANGELOG.md`。
+在仓库根跑 `pytest`（配置见根 `pyproject.toml`，依赖 `pytest` 与 `playwright`）；套件会自行编译 provider、CLI 与 Lite 产物，起本地 provider、身份替身与静态站，跑完清理。浏览器用例用本机已装的无头 Chromium（先找 Playwright 缓存里的 `chromium_headless_shell`，再退回 `/usr/bin/google-chrome`）；本机缺 Playwright 或没有可用浏览器时会明确跳过并说明原因，不会静默通过。`tests` 是独立 scope：版本号在根 `pyproject.toml` 的 `version`，发布走 `tests/*` tag（`qtcloud-devops release publish -v tests/vX.Y.Z -y`），发布记录写在本目录 `CHANGELOG.md`。
 
 ## 数据与环境
 
