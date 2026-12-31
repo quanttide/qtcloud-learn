@@ -166,3 +166,40 @@ def test_mobile_viewport_submit_flow(browser_page: Any, lite_site: str, stack: A
     status, rows = stack.http("GET", f"/assignments/{asn}/submissions", MONITOR)
     assert status == 200, rows
     assert [(r["learner_id"], r["url"]) for r in rows] == [("l-stu", "https://example.com/mobile-work")]
+
+
+def test_old_links_retired_and_deep_links_survive_refresh(
+    browser_page: Any, lite_site: str, stack: Any
+) -> None:
+    """旧链接按新契约收口：/works 改写到班级页，?learner= 旧档案入口退役；现行深链直接刷新可用。"""
+    seed_class(stack)
+    create_assignment(stack, title="第一次作业")
+    stack.http("PATCH", "/learners/l-stu", ADMIN, {"slug": "stu-jia"})
+    code, _, out = stack.cli(
+        ADMIN, "--json", "artifact", "create", "--id", "art-1", "--learner", "l-stu",
+        "--class", "accept-class", "--title", "作品甲", "--note", "作品说明",
+        "--state", "已完成", "--url", "https://example.com/art-1",
+    )
+    assert code == 0, out
+    status, body = stack.http("PATCH", "/artifacts/art-1", ADMIN, {"slug": "work-1"})
+    assert status == 200, body
+
+    page = browser_page
+
+    # 旧 /works 链接：地址改写到班级页，作品清单在班级页里
+    page.goto(lite_site + "/works/", wait_until="networkidle")
+    page.get_by_role("heading", name="选择班级看作品").wait_for(timeout=15000)
+    assert page.url.endswith("/classes/"), page.url
+
+    # 旧 ?learner= 档案入口退役：按现行路由落作业入口，不再出现旧档案页
+    page.goto(lite_site + "/?learner=l-stu", wait_until="networkidle")
+    page.get_by_role("heading", name="登录学习云").wait_for(timeout=15000)
+    assert "学习者公开档案" not in page.inner_text("body")
+
+    # 现行深链直接打开（不经站内跳转）也能渲染
+    page.goto(lite_site + "/classes/accept-class/", wait_until="networkidle")
+    page.get_by_role("heading", name="验收班").first.wait_for(timeout=15000)
+    page.goto(lite_site + "/learners/stu-jia/", wait_until="networkidle")
+    page.get_by_role("heading", name="学员甲").wait_for(timeout=15000)
+    page.goto(lite_site + "/learners/stu-jia/portfolios/work-1/", wait_until="networkidle")
+    page.get_by_role("heading", name="作品甲").wait_for(timeout=15000)

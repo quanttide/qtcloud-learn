@@ -195,26 +195,10 @@ export async function fetchAllWorks(signal?: AbortSignal): Promise<Work[]> {
   }
 }
 
-/**
- * 取单个学习者的公开档案。
- *
- * 未指定 learnerId 时，从学习者列表取第一位有公开 slug 的学员，保证旧链接仍有内容；
- * 指定时按 id 读取，对应地址参数 `?learner=<id>`。
- */
-export async function fetchProfile(learnerId: string | undefined, signal?: AbortSignal): Promise<PublicProfile> {
+/** 按学习者内部 id 取公开档案（档案页只走公开 slug 路径，id 由 slug 解析得到）。 */
+export async function fetchProfile(id: string, signal?: AbortSignal): Promise<PublicProfile> {
   const base = learnApiBase()
-  let id = learnerId
-  let learner: ApiLearner | undefined
-  if (!id) {
-    const learners = await getJSON<ApiLearner[]>(`${base}/learners`, '学习者', signal)
-    if (learners.length === 0) throw new Error('没有可展示的学习者')
-    const first = learners.find((item) => item.slug) ?? learners[0]
-    id = first.id
-    learner = first
-  }
-  if (!learner) {
-    learner = await getJSON<ApiLearner>(`${base}/learners/${encodeURIComponent(id)}`, '学习者', signal)
-  }
+  const learner = await getJSON<ApiLearner>(`${base}/learners/${encodeURIComponent(id)}`, '学习者', signal)
   const artifacts = await getJSON<ApiArtifact[]>(
     `${base}/artifacts?learner_id=${encodeURIComponent(id)}`,
     '作品',

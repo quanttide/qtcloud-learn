@@ -4,11 +4,15 @@ import { PortfolioPage } from './PortfolioPage'
 import { ClassDetailPage, ClassesPage } from './CatalogPages'
 import { AssignmentPage } from './AssignmentPage'
 import { MePage } from './MemberPages'
-import { LegacyProfileView, SlugProfileView } from './ProfileViews'
+import { SlugProfileView } from './ProfileViews'
 import { BottomNav } from './BottomNav'
 import './App.css'
 
-export default function App({ learnerId }: { learnerId?: string }) {
+export default function App() {
+  // 旧 /works 链接收口到班级页：先在地址栏改写，再按现行路由渲染。
+  if (window.location.pathname.replace(/\/+$/, '') === '/works') {
+    window.history.replaceState(null, '', '/classes/')
+  }
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.pathname))
 
   useEffect(() => {
@@ -19,20 +23,6 @@ export default function App({ learnerId }: { learnerId?: string }) {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
-
-  // 旧入口 ?learner=<id> 没有对应 Tab 路由：保留旧档案页，不展示底部主导航。
-  const hasLegacyLearnerQuery = new URLSearchParams(window.location.search).has('learner')
-  if (hasLegacyLearnerQuery && route.name === 'classes') {
-    return (
-      <main className="wrap">
-        <header>
-          <h1>学习者公开档案</h1>
-          <p className="sub">量潮学习云 · 只读展示，无需登录。</p>
-        </header>
-        <LegacyProfileView learnerId={learnerId} />
-      </main>
-    )
-  }
 
   if (route.name === 'portfolio') {
     return (

@@ -315,3 +315,34 @@ describe('学习云 Lite 导航与作业入口', () => {
     expect(window.localStorage.getItem('qtcloud-learn.lite.token')).toBeNull()
   })
 })
+
+describe('旧链接与兼容层退出', () => {
+  beforeEach(() => {
+    submissions.length = 0
+    vi.stubGlobal('fetch', mockFetch())
+    window.localStorage.clear()
+  })
+
+  afterEach(() => cleanup())
+
+  it('旧 /works 链接把地址改写到班级页，作品清单只在班级页出现', async () => {
+    setPath('/works/')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 2, name: '选择班级看作品' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/classes/')
+  })
+
+  it('旧 ?learner= 档案入口退役：按现行路由落作业入口，不再有旧档案页', async () => {
+    setPath('/', '?learner=learner-01')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 2, name: '登录学习云' })).toBeInTheDocument()
+    expect(screen.queryByText('学习者公开档案')).not.toBeInTheDocument()
+  })
+
+  it('学习者公开档案页的返回链接指向班级页', async () => {
+    setPath('/learners/lijiehan/')
+    render(<App />)
+    const back = await screen.findByRole('link', { name: '← 班级' })
+    expect(back).toHaveAttribute('href', '/classes/')
+  })
+})

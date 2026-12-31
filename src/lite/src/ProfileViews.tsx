@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { fetchProfile, fetchProfileBySlug, type PublicProfile } from './profile'
+import { fetchProfileBySlug, type PublicProfile } from './profile'
 import { WorkGrid } from './WorkCard'
 
 /** 学习档案的一个区：标题 + 内容，未接入时给空态 */
@@ -74,36 +74,6 @@ function ProfileLoadState({
   )
 }
 
-export function LegacyProfileView({ learnerId }: { learnerId?: string }) {
-  const [profile, setProfile] = useState<PublicProfile | null>(null)
-  const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const requested = learnerId ?? new URLSearchParams(window.location.search).get('learner') ?? undefined
-    fetchProfile(requested, controller.signal)
-      .then((row) => setProfile(row))
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return
-        setError(err instanceof Error ? err.message : '加载失败')
-      })
-    return () => controller.abort()
-  }, [learnerId, reloadKey])
-
-  return (
-    <ProfileLoadState
-      profile={profile}
-      error={error}
-      reload={() => {
-        setProfile(null)
-        setError('')
-        setReloadKey((k) => k + 1)
-      }}
-    />
-  )
-}
-
 export function SlugProfileView({ learnerSlug }: { learnerSlug: string }) {
   const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [error, setError] = useState('')
@@ -122,7 +92,7 @@ export function SlugProfileView({ learnerSlug }: { learnerSlug: string }) {
 
   return (
     <div className="pushPage">
-      <a className="backLink" href="/works/">← 作品集</a>
+      <a className="backLink" href="/classes/">← 班级</a>
       <ProfileLoadState
         profile={profile}
         error={error}

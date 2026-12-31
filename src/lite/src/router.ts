@@ -10,7 +10,8 @@ export type Route =
  * 解析 Lite 路由。
  * Tab：/assignments（作业，默认入口）、/classes、/me。
  * 压入页：/classes/<id>/、/learners/<slug>/、/learners/<slug>/portfolios/<work>/。
- * 根路径与未知路径落作业；旧 /works 归到班级（作品清单并入班级页）；旧 ?learner= 仍由 App 兼容。
+ * 根路径与未知路径落作业；旧 /works 由 App 改写地址后归到班级（作品清单并入班级页）；
+ * 旧 `?learner=` 查询参数不再有专门页面，按现行路由落到作业入口。
  */
 export function parseRoute(pathname: string): Route {
   const clean = pathname.replace(/\/+$/, '') || '/'
