@@ -10,16 +10,16 @@
 
 | Scope | 当前版本 | 状态 | 最近部署与回读 |
 | :-- | :-- | :-- | :-- |
-| Provider (`src/provider`) | `v0.2.0-beta.2`（预发布） | tag `provider/v0.2.0-beta.2`；`internal/version/version.go` = `0.2.0-beta.2`；提交记录不再返回上一代评审字段 `review_state` / `review_note`，并清掉上一代遗留的未用错误码 | Deploy Provider run `52744737984` success（Build & Push Image、Terraform Apply）；线上只读回读 `/healthz`=200、`/classes`=200 且不含上一代班级字段、`/classes/{id}/shared` 匿名 401、`/memberships` 与 `/me/memberships` 404；`go test ./... -count=1` 全绿（2026-12-30） |
-| Studio (`src/studio`) | `v0.2.0-alpha.2`（预发布） | tag `studio/v0.2.0-alpha.2`；`pubspec.yaml` = `0.2.0-alpha.2+1`；旧原型、旧模型与旧指南已退役，界面与文档为班级工作空间口径 | Deploy Studio run `52738927053` success；线上 `version.json=0.2.0-alpha.2`、首页 200、`main.dart.js` 200；本地 `flutter analyze` 无问题、`flutter test` 17 项通过、Web release 构建通过（2026-12-30） |
+| Provider (`src/provider`) | `v0.2.0-beta.3`（预发布） | tag `provider/v0.2.0-beta.3`；`internal/version/version.go` = `0.2.0-beta.3`；本班班级管理员可更新本班作品（关联/解除作业），不得改到别班、不得建档或删除 | Deploy Provider run `52911149267` success（Build & Push Image、Terraform Apply）；线上只读回读 `/healthz`=200、`/classes`=200、`/classes/{id}/shared` 匿名 401、`/memberships` 404；`go test ./... -count=1` 全绿（2026-12-31） |
+| Studio (`src/studio`) | `v0.2.0-beta.1`（预发布） | tag `studio/v0.2.0-beta.1`；`pubspec.yaml` = `0.2.0-beta.1+1`；作品对话框「解除」按该作品编号解除关联，界面与指南为班级工作空间口径 | Deploy Studio run `52911154446` success；线上 `version.json=0.2.0-beta.1`、首页 200、`main.dart.js` 200；本地 `flutter analyze` 无问题、`flutter test` 17 项通过、Web release 构建通过（2026-12-31） |
 | Lite (`src/lite`) | `v0.2.0-alpha.1`（预发布） | tag `lite/v0.2.0-alpha.1`；`package.json` = `0.2.0-alpha.1`；导航为 班级 / 作业 / 我的（作业为默认入口），接入登录、本班共享资源与本人提交 | Deploy Lite run `52740104132` success；线上 `/`、`/assignments/`、`/classes/`、`/me/` 均 200，产物 `index-BrhjkLBh.js` 与本机构建一致，含「我的作业」「登录学习云」「班级进度」，旧「本机身份」「学员作品清单」已不在产物中；本地 `npm run lint`、`npm test`（23 项）、`npm run build` 通过（2026-12-30） |
 | CLI (`src/cli`) | `v0.2.0-alpha.1`（预发布） | tag `cli/v0.2.0-alpha.1`；`Cargo.toml` = `0.2.0-alpha.1`；无部署流水线，tag + Release 即发布 | 发布为 GitHub Release 预发布；验收由 tests 套件 pytest 跑通闭环；线上只读冒烟 `class list` 返回真实班级、未带 token 读 `shared get` 退出码 3（2026-12-30） |
 | Docs (`docs/`) | `docs/v0.1.0-alpha.2`（文档站线） | 文档站 MyST 建站；本版按以学生为中心重写口径与四分区边界，新增 `docs/CONTRIBUTING.md` 并列入站点目录 | Deploy Docs run `52721892255` success；线上回读首页、`/contributing/`、四分区 200 且新文案命中、旧验收表与旧版本名括注消失（2026-12-30） |
-| Tests (`tests/`) | `v0.2.0-beta.1`（预发布） | tag `tests/v0.2.0-beta.1`；版本号在根 `pyproject.toml`（项目名 `qtcloud-learn`）；pytest 套件分四类：闭环、上一代契约退出、本班共享资源与本人访问、Lite 学员链路真浏览器 | 仓库根 `pytest` 跑通 21 项（含 5 项无头 Chromium 页面用例，2026-12-30）；tests 无部署流水线，tag + Release 即发布；Studio 管理链路（真浏览器）尚未建 |
+| Tests (`tests/`) | `v0.2.0-beta.2`（预发布） | tag `tests/v0.2.0-beta.2`；版本号在根 `pyproject.toml`（项目名 `qtcloud-learn`）；pytest 套件五类：闭环、旧契约退出、本班共享资源与本人访问、Lite 学员链路真浏览器、Studio 管理链路真浏览器 | 仓库根 `pytest` 跑通 26 项（含 10 项无头 Chromium 页面用例，2026-12-31）；tests 无部署流水线，tag + Release 即发布 |
 
 ## 在飞预发布
 
-- `tests/v0.2.0-beta.1` 已发布（预发布）：Lite 学员链路的真浏览器验收已建（登录、提交、共享资源与班级进度、手机视口）。
+- `tests/v0.2.0-beta.2`、`studio/v0.2.0-beta.1`、`provider/v0.2.0-beta.3` 已发布（预发布）：Studio 管理链路的真浏览器验收已建，并修掉它发现的两处缺陷（本班班级管理员更新作品被 403 拒；Studio 解除关联传错编号）。
 
 ## 线上数据事实（2026-12-30 核对）
 
