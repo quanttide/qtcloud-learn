@@ -38,4 +38,4 @@
 - [学员](learner.md) — 学员做什么、留下什么
 - [作业](assignment.md) — 一件作业从布置到挂上作品
 - [用户指南](../user-guide/index.md) — 各类使用者怎么把事情做完
-- [班级工作空间与领域模型](../dev-guide/class-workspace.md) — 领域模型、字段与可见性分层
+- [API 参考](../api-references/provider.md) — 班级、学籍与班级管理员授权的接口字段

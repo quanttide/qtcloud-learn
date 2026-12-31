@@ -27,5 +27,5 @@
 - [量潮学习云](index.md) — 产品定位与边界
 - [学员](learner.md) — 学员做什么、留下什么
 - [班级](class.md) — 一群人怎么变成一个班
-- [班级工作空间与领域模型](../dev-guide/class-workspace.md) — 领域模型、提交与核对规则
+- [API 参考](../api-references/provider.md) — 作业、提交与核对的接口字段
 - [用户指南](../user-guide/index.md) — 平台管理员、班级管理员、学员与访客的操作线

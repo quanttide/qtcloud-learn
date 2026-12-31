@@ -16,9 +16,6 @@ project:
     - title: 开发者指南
       children:
         - file: dev-guide/index.md
-        - file: dev-guide/class-workspace.md
-        - file: dev-guide/scope-boundaries.md
-        - file: dev-guide/portfolio-hosting.md
     - title: API参考
       children:
         - file: api-references/provider.md

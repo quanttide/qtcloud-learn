@@ -6,6 +6,12 @@
 
 ### Changed
 
+- 文档站只留读者要读的内容：移除实现细节（持久化后端与环境变量、迁移命令、Gitea 接入配置与账号、径测阈值与并发、SSRF 与防重入实现、内部路径）；领域模型、可见性分层、提交与核对规则、作品托管机制与边界改由软件工程档案承载
+- 删除 `docs/dev-guide/class-workspace.md`、`scope-boundaries.md`、`portfolio-hosting.md`，并从站点目录注销；`docs/dev-guide/index.md` 只留端位分工、仓库结构与本地验证；产品介绍与用户指南中对上述三篇的入链改指 API 参考
+- `docs/api-references/provider.md` 删除「运行与配置」一节，接口示例与正文去掉缓存头具体取值与内部对照表路径
+
+### Changed
+
 - 2026-12-31：Studio 管理链路真浏览器验收（tests `v0.2.0-beta.2`）发现两处缺陷并修掉：班级管理员在 Studio 关联作品被服务端以 403 拒绝（provider `v0.2.0-beta.3` 放开本班作品更新）；Studio 作品对话框「解除」传错作品编号（studio `v0.2.0-beta.1`）。根 TODO 的剩余批次前移，下次写回时按这两点如实写。
 
 ### Changed

@@ -38,4 +38,4 @@
 - [班级](class.md) — 一群人怎么变成一个班
 - [作业](assignment.md) — 一件作业从布置到挂上作品
 - [用户指南](../user-guide/index.md) — 学员与访客怎么把事情做完
-- [班级工作空间与领域模型](../dev-guide/class-workspace.md) — 学习者与学籍的领域模型
+- [API 参考](../api-references/provider.md) — 学习者与学籍的接口与字段

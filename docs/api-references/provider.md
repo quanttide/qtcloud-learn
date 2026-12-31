@@ -8,13 +8,13 @@
 
 ### 基址与传输
 
-服务默认监听 `:8080`，`PORT` 环境变量可覆盖。响应统一为 `application/json; charset=utf-8`，健康检查除外。请求体按 JSON 解析并拒绝未定义字段；学习者与学员作品的局部更新例外，未定义字段被忽略；本人学籍接口不读取请求体。
+响应统一为 `application/json; charset=utf-8`，健康检查除外。请求体按 JSON 解析并拒绝未定义字段；学习者与学员作品的局部更新例外，未定义字段被忽略；本人学籍接口不读取请求体。
 
 局部更新同时提供 `PUT` 与 `PATCH`，两者语义相同：仅覆盖请求体出现的字段，未出现的字段保持原值。
 
 ### 鉴权
 
-写接口在 provider 边界校验 Bearer token：请求带 `Authorization: Bearer <token>`；provider 以该 token 调身份云 `GET /userinfo` 核对身份。身份云基址取自 `QTCLOUD_LEARN_API_BASE_URL`，缺省 `https://api.quanttide.com`。
+写接口在 provider 边界校验 Bearer token：请求带 `Authorization: Bearer <token>`；provider 以该 token 调身份云 `GET /userinfo` 核对身份。
 
 班级、学习者与学员作品的查询接口公开；学籍名单与课时完成度要求登录，其中课时完成度只对学籍本人开放；管理员可在学籍名单中按班级查看名单与计数。
 
@@ -215,7 +215,7 @@
 - **学员本人提交**：`POST /assignments/{id}/submissions`，必须已登录且在本班学籍内；服务端按登录身份确定提交人，忽略请求体中的 `learner_id` 与自填姓名；返回 `source=self` 与操作人；可多次提交（保留历史，核对取最新）。未绑定学习者或未入班 403，匿名 401。
 - **管理员补录提交**：`POST /admin/assignments/{id}/submissions`，平台管理员或本班有效班级管理员可写；请求体 `learner_id` 必填，目标须在本班学籍内（不在学籍 403）；返回 `source=admin`，记录 `recorded_by` / `recorded_by_name` 与时间；匿名 401，非本班管理员 403，学习者不存在 404。
 - **我的提交**：`GET /me/submissions`，登录学员读自己的提交，可按 `class_id` 过滤。
-- **学籍核对**：`GET /assignments/{id}/reconcile` 按本班学籍（`Enrollment`）与全部提交记录计算，返回 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`，以学籍为名单唯一权威、不接收请求体的 `roster` / `submissions`（定义见 [班级工作空间与领域模型](../dev-guide/class-workspace.md)）；只读；匿名 401，非本班班级管理员 403，作业不存在 404；同一学员多次提交按最新计并标 `duplicate`。旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile` 已下线（404）。
+- **学籍核对**：`GET /assignments/{id}/reconcile` 按本班学籍（`Enrollment`）与全部提交记录计算，返回 `total_roster / submitted / missing / outside_roster / duplicate_names / rows`，以学籍为名单唯一权威、不接收请求体的 `roster` / `submissions`；只读；匿名 401，非本班班级管理员 403，作业不存在 404；同一学员多次提交按最新计并标 `duplicate`。旧粘贴核对端点 `POST /classes/{id}/assignments/reconcile` 已下线（404）。
 - **例外列表**：`GET /assignments/{id}/exceptions` 返回该作业非已交行（`kind`: `missing` 未交 / `unbound` 未绑定账号 / `outside_roster` 名单外）及处理状态（`status`: `open` / `handled`）、`resolution`、`note`、`handled_by`、`handled_by_name`、`handled_at`、`latest_url`；匿名 401，非本班班级管理员 403。
 - **例外处理**：`POST /assignments/{id}/exceptions/{learnerId}/handle`，请求体 `resolution`（`confirmed` 已确认 / `waived` 豁免 / `noted` 仅备注）与可选 `note`；服务端写入操作者身份与时间并追加留痕记录（同一例外可重复处理，列表取最新）；非法结论 400，未知例外 404。
 
@@ -427,9 +427,9 @@
 
 ### GET /admin/artifacts/gitea/health
 
-管理员核对只读 Gitea 接入。未登录 401 `authorization_required`；非管理员 403 `admin_required`。provider 用环境变量 `GITEA_API_BASE` / `GITEA_TOKEN` / `GITEA_ORG`（默认 `quanttide-class`）访问课堂社区 Gitea 的只读接口（`GET /api/v1/user` 与 `GET /api/v1/orgs/{org}/repos`）；不创建或修改远端仓库。
+管理员核对只读 Gitea 接入。未登录 401 `authorization_required`；非管理员 403 `admin_required`。provider 以只读机器账号访问课堂社区 Gitea 的只读接口（`GET /api/v1/user` 与 `GET /api/v1/orgs/{org}/repos`）；不创建或修改远端仓库。
 
-未配置凭据返回 503 `gitea_not_configured`；Gitea 不可达或 token 无效返回 502 `gitea_unavailable`。成功返回 200：
+未配置只读接入返回 503 `gitea_not_configured`；Gitea 不可达或凭据无效返回 502 `gitea_unavailable`。成功返回 200：
 
 ```json
 {
@@ -443,7 +443,7 @@
 
 ### POST /admin/artifacts/align-gitea
 
-管理员对齐作品与课堂社区 Gitea 仓库。未登录 401 `authorization_required`；非管理员 403 `admin_required`。provider 读取组织仓库列表，按显式对照表（`src/provider/internal/gitea/legacy.go`：作品 id → 仓库名）把空 `proposal_ref` 写为 `quanttide-class/<repo>`；已有非空值一律保留，不改远端。显式对照表未覆盖的作品列入 `unmapped`，仓库不存在的列入 `repo_missing`，已有不同 `proposal_ref` 的列入 `preserved`。幂等可重复调用；未配置凭据 503 `gitea_not_configured`，Gitea 不可访问 502 `gitea_unavailable`。
+管理员对齐作品与课堂社区 Gitea 仓库。未登录 401 `authorization_required`；非管理员 403 `admin_required`。provider 读取组织仓库列表，按显式对照表（作品 id → 仓库名）把空 `proposal_ref` 写为 `quanttide-class/<repo>`；已有非空值一律保留，不改远端。显式对照表未覆盖的作品列入 `unmapped`，仓库不存在的列入 `repo_missing`，已有不同 `proposal_ref` 的列入 `preserved`。幂等可重复调用；未配置凭据 503 `gitea_not_configured`，Gitea 不可访问 502 `gitea_unavailable`。
 
 ```json
 {
@@ -459,21 +459,21 @@
 
 管理员触发一轮外链 HTTP 外壳探测。未登录 401 `authorization_required`；非管理员 403 `admin_required`。请求体可选：`{"ids":["a-1"]}` 只探测指定作品，空对象/空体探测全部作品。响应 `{total, alive, dead, unknown}` 为本轮计数；探测结果回写 `link_status`、`last_checked_at`、`check_detail`（不改变 `state`）。
 
-`source_url` 为空时回退 `url`；相对 URL（`/works/...`）跳过并记 `unknown`；单请求 3–5 秒、并发 4–6、整体时限 ≤45 秒；SSRF 防护拒绝回环/链路本地/RFC1918 与重定向内网地址；只记录 HTTP 外壳可达性，不保证浏览器可玩。进程内防重入，重复触发返回 409 `check_links_in_progress`。请求体非法 400 `invalid_body`，指定作品不存在 404 `artifact_not_found`，空 id 400 `id_required`。
+`source_url` 为空时回退 `url`；相对 URL（`/works/...`）跳过并记 `unknown`；只记录 HTTP 外壳可达性，不保证浏览器可玩。重复触发返回 409 `check_links_in_progress`。请求体非法 400 `invalid_body`，指定作品不存在 404 `artifact_not_found`，空 id 400 `id_required`。
 
 ### POST /admin/artifacts/check-content
 
-管理员触发一轮仓内作品依赖完整性巡检（对外可读面未变；缺陷由管理员修复仓后重跑）。未登录 401 `authorization_required`；非管理员 403 `admin_required`；Gitea 未配置 503 `gitea_not_configured`。请求体与 `check-links` 同形：`{"ids":["a-1"]}` 只巡检指定作品，空对象/空体巡检全部作品。进程内防重入，重复触发 409 `check_content_in_progress`。
+管理员触发一轮仓内作品依赖完整性巡检（对外可读面未变；缺陷由管理员修复仓后重跑）。未登录 401 `authorization_required`；非管理员 403 `admin_required`；Gitea 未配置 503 `gitea_not_configured`。请求体与 `check-links` 同形：`{"ids":["a-1"]}` 只巡检指定作品，空对象/空体巡检全部作品。重复触发 409 `check_content_in_progress`。
 
 对每个作品：`proposal_ref` 为空记 `skipped`；`missing_entry` 表示文件树里缺 `entry_path`（缺省 `index.html`）；`missing_dependency` 表示入口或它引用的 HTML/JS/CSS 有相对路径不在文件树里（`missing` 列出缺的路径，最多 5 条）；`unreadable` 表示坐标非法、文件树不可读或超时。判断基于静态文本匹配，不执行脚本。
 
 依赖提取：`<script src>` / `<link href>` / `<img src>`（含 iframe/source/audio/video）、JS `import ... from '…'`、`export … from '…'`、动态 `import('…')`、`fetch('…')`、CSS `url(...)` 与 `@import`；剥离 `?query` / `#hash`，跳过 `http(s):` / `data:` / `mailto:` / 锚点 / 协议相对地址，`./` 与 `../` 按当前文件目录解析，越界路径丢弃；`JS/HTML/CSS` 依赖继续向下检查（单作品最多 40 个文件）。
 
-响应 `{total, ok, missing_entry, missing_dependency, unreadable, skipped, items?}`；`items` 仅列出非 `ok` / 非 `skipped` 的作品（含 `status`、`missing`、`detail`）。巡检结论回写可选字段 `content_check`（字符串：`ok`、`skipped`、`missing_entry: index.html (n=1)`、`missing_dependency: engine.mjs, decor.mjs (n=2)`、`unreadable: <原因>` 之类），零值兼容，**不进入匿名公开投影**；不改变 `link_status/check_detail/state`。55 秒时限（网关/FC 60 秒内留余量）、并发 4。
+响应 `{total, ok, missing_entry, missing_dependency, unreadable, skipped, items?}`；`items` 仅列出非 `ok` / 非 `skipped` 的作品（含 `status`、`missing`、`detail`）。巡检结论回写可选字段 `content_check`（字符串：`ok`、`skipped`、`missing_entry: index.html (n=1)`、`missing_dependency: engine.mjs, decor.mjs (n=2)`、`unreadable: <原因>` 之类），零值兼容，**不进入匿名公开投影**；不改变 `link_status/check_detail/state`。
 
 ### GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}
 
-公开作品内容入口：按请求从 Gitea 的 `proposal_ref` 仓库读取 raw 文件并返回。解析流程：workspace `learnerSlug` → 学员 → `workSlug` → 作品 → `proposal_ref`（`quanttide-class/<repo>`）→ Gitea raw `path`。`path` 为空时取 `entry_path`（缺省 `index.html`）。响应带按扩展名确定的 `Content-Type`、`Cache-Control: public, max-age=30` 与 `X-Content-Type-Options: nosniff`；不落 OSS/CDN/函数盘，不暴露 `README.md`/`SOURCE.txt`，拒绝 `..` 路径。
+公开作品内容入口：按请求从 Gitea 的 `proposal_ref` 仓库读取 raw 文件并返回。解析流程：workspace `learnerSlug` → 学员 → `workSlug` → 作品 → `proposal_ref`（`quanttide-class/<repo>`）→ Gitea raw `path`。`path` 为空时取 `entry_path`（缺省 `index.html`）。响应带按扩展名确定的 `Content-Type`、`Cache-Control` 与 `X-Content-Type-Options: nosniff`；不暴露 `README.md`/`SOURCE.txt`，拒绝 `..` 路径。
 
 学员/作品不存在 404 `learner_not_found` / `portfolio_not_found`；作品无合法 Gitea 坐标、文件不存在或为禁止路径 404 `content_not_found`；Gitea 未配置 503 `gitea_not_configured`；Gitea 不可用 502 `gitea_unavailable`。
 
@@ -483,24 +483,9 @@
 
 无需鉴权。返回 200 与纯文本 `ok`，响应不是 JSON。
 
-## 运行与配置
-
-服务端通过环境变量选择持久化后端与身份云基址：
-
-- `PORT`：监听端口，缺省 `8080`。
-- `QTCLOUD_LEARN_API_BASE_URL`：API 网关基址，用于派生身份云基址，缺省 `https://api.quanttide.com`。
-- `OSS_BUCKET`：非空时使用 OSS 持久化，适配不持久化实例盘的生产环境。
-- `OSS_ENDPOINT`、`OSS_KEY_PREFIX`、`ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET`：OSS 后端使用的端点、键前缀与凭证。
-- `DATA_DIR`：`OSS_BUCKET` 为空且此项非空时使用本地 JSON 文件持久化，适用于开发与测试。
-- `GITEA_API_BASE`、`GITEA_TOKEN`、`GITEA_ORG`：课堂社区 Gitea 只读接入；前两者同时非空才启用，`GITEA_ORG` 缺省 `quanttide-class`。只读机器账号为 `qtcloud-learn-bot`（组织只读团队 `readers`），PAT 仅含 `read:repository`、`read:organization`、`read:user`；凭据由部署环境变量注入，不进仓库。适配层 `qtcloud-gitea` 网关落地前，这是显式的临时直连缺口。
-
-`OSS_BUCKET` 与 `DATA_DIR` 都为空时使用纯内存存储，进程重启后数据丢失。持久化按单实例部署设计：快照表是进程内缓存、整表覆盖写，多实例之间不共享实时状态，不要以多实例同时读写同一批数据。
-
-存量快照迁移与数据体检由 `cmd/migrate` 完成，读写后端与 provider 同源：`artifact-refs` 把单值 `artifact_ref` 迁为一元 `artifact_refs` 列表（缺省演练，`-apply` 写回），`portfolio-slugs` 为作品补 `slug`（17 件显式对照表）、初始 `link_status=unknown` 与 `source_url=url` 镜像（已有非空值不覆盖；字段为空或旧快照安全兼容），`gitea-refs` 读取 `GITEA_API_BASE` / `GITEA_TOKEN` 所列组织仓库并把作品 `proposal_ref` 对齐为 `quanttide-class/<repo>`（缺省演练，`-apply` 写回；已有非空值保留；仓库缺失/未映射在报告中计数），`content-refs` 读取 Gitea 仓库树并回填 `content_kind`/`entry_path`/`hosted_url`（需 `CONTENT_BASE_URL`，缺省演练），`user-ids` 体检 `user_id` 重复映射并在存在重复时以退出码 1 结束。`-apply` 可写在子命令前后（如 `migrate portfolio-slugs -apply`）。
-
 ## 作品内容合同
 
-`LearnArtifact.content_kind`（`html`/`image`/`video`/`link`）与 `entry_path`；`hosted_url` 指向 provider 内容端点，`GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}` 按请求从 Gitea 读取文件返回，不复制、不落 OSS/CDN。字段与投影约束以本节字段定义为准，读取、渲染与巡检机制见 [作品托管与公开档案](../dev-guide/portfolio-hosting.md)。
+`LearnArtifact.content_kind`（`html`/`image`/`video`/`link`）与 `entry_path`；`hosted_url` 指向 provider 内容端点，`GET /learners/{learnerSlug}/portfolios/{workSlug}/content/{path...}` 按请求从 Gitea 读取文件返回，不复制、不落 OSS/CDN。字段与投影约束以本节字段定义为准。
 
 ## 规划中与后续
 
@@ -512,5 +497,4 @@
 ## 相关文档
 
 - [产品介绍](../intro/index.md) · [用户指南](../user-guide/index.md) · [开发指南](../dev-guide/index.md)
-- [班级工作空间与领域模型](../dev-guide/class-workspace.md) · [四端边界与数据访问](../dev-guide/scope-boundaries.md) · [作品托管与公开档案](../dev-guide/portfolio-hosting.md)
 - [provider README](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/README.md) · [provider TODO](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/TODO.md) · [CHANGELOG](https://github.com/quanttide/qtcloud-learn/blob/main/src/provider/CHANGELOG.md)

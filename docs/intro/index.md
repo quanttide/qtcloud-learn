@@ -30,4 +30,4 @@
 - [班级](class.md) — 一群人怎么变成一个班
 - [作业](assignment.md) — 一件作业从布置到挂上作品
 - [用户指南](../user-guide/index.md) — 各类使用者的操作线
-- [班级工作空间与领域模型](../dev-guide/class-workspace.md) — 领域模型与可见性分层
+- [API 参考](../api-references/provider.md) — 班级、学籍、作业与作品的接口与字段

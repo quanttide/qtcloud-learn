@@ -6,7 +6,7 @@
 | :-- | :-- | :-- | :-- |
 | 产品介绍 `intro/` | 为什么要有学习云、它替谁承担哪一段、边界在哪 | 决策者、新参与者 | [intro/index.md](intro/index.md) |
 | 用户指南 `user-guide/` | 平台管理员、班级管理员、学员与访客怎么把事情做完 | 使用者 | [user-guide/index.md](user-guide/index.md) |
-| 开发指南 `dev-guide/` | 为什么这样分领域、权限与端位边界，实现约束是什么 | 开发者与 agent | [dev-guide/index.md](dev-guide/index.md) |
+| 开发指南 `dev-guide/` | 各端分工、仓库结构与本地怎么跑 | 开发者与 agent | [dev-guide/index.md](dev-guide/index.md) |
 | API 参考 `api-references/` | provider 的 HTTP 接口契约 | 集成方 | [api-references/provider.md](api-references/provider.md) |
 
 ## docs scope

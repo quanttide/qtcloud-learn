@@ -6,7 +6,7 @@
 
 - [产品介绍](intro/index.md) —— 学习云是什么、为什么要有它、边界在哪
 - [用户指南](user-guide/index.md) —— 平台管理员、班级管理员、学员与访客怎么把事情做完
-- [开发指南](dev-guide/index.md) —— 架构、领域模型、端位边界与实现约定
+- [开发指南](dev-guide/index.md) —— 各端分工、仓库结构与本地验证
 - [API 参考](api-references/provider.md) —— provider 的端点契约、字段与错误码
 
 ## 怎么读
