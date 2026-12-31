@@ -1,6 +1,6 @@
 [project]
 name = "qtcloud-learn"
-version = "0.2.0-beta.1"
+version = "0.2.0-beta.2"
 description = "量潮学习云跨端验收套件（tests scope）"
 requires-python = ">=3.11"
 dependencies = ["pytest>=8", "playwright>=1.40"]

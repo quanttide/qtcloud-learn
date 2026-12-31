@@ -714,6 +714,18 @@ class _ArtifactsDialogState extends State<_ArtifactsDialog> {
     }
   }
 
+  /// 解除作品与本作业的关联：按作品 id 传空作业号，而不是把作品 id 传空。
+  Future<void> _detach(String artifactId) async {
+    try {
+      await widget.adminApi.setArtifactAssignment(artifactId, '');
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = '$e');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -760,7 +772,7 @@ class _ArtifactsDialogState extends State<_ArtifactsDialog> {
                             ].where((e) => e.isNotEmpty).join('　'),
                           ),
                           trailing: TextButton(
-                            onPressed: () => _assign(''),
+                            onPressed: () => _detach(a.id),
                             child: const Text('解除'),
                           ),
                         ),

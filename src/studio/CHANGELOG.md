@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.2.0-beta.1] - 2026-12-30（预发布）
+
+### Fixed
+
+- 作业作品对话框的「解除」按钮改为按该作品自己的编号解除关联（原来把空字符串当作品编号传出去，服务端必然 404）；由 tests scope Studio 浏览器验收（`tests/test_studio_browser.py`）发现。
+
+### 发布记录（2026-12-30）
+
+- tag `studio/v0.2.0-beta.1`；`flutter analyze` 无问题、`flutter test` 17 项通过、Web release 构建通过。
+
 ## [0.2.0-alpha.2] - 2026-12-30（预发布）
 
 ### Removed

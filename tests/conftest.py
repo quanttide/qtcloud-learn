@@ -258,6 +258,32 @@ def lite_dist(tmp_path_factory: pytest.TempPathFactory, stack_ports: dict[str, i
     return out
 
 
+@pytest.fixture(scope="session")
+def studio_dist(tmp_path_factory: pytest.TempPathFactory, stack_ports: dict[str, int]) -> Path:
+    """按本地栈基址编译 Studio 网页产物（一次编译，会话内复用）。"""
+    out = tmp_path_factory.mktemp("studio-web") / "dist"
+    proc = subprocess.run(
+        [
+            "flutter",
+            "build",
+            "web",
+            "--release",
+            "--target=lib/main_admin.dart",
+            f"--dart-define=QTCLOUD_LEARN_API_URL=http://127.0.0.1:{stack_ports['api']}",
+            f"--dart-define=QTCLOUD_AUTH_API_BASE_URL=http://127.0.0.1:{stack_ports['auth']}/qtcloud-auth",
+            "--output",
+            str(out),
+        ],
+        cwd=ROOT / "src/studio",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError("Studio 构建失败：\n" + proc.stdout + proc.stderr)
+    return out
+
+
 class _SiteHandler(BaseHTTPRequestHandler):
     """静态站：托管前端产物，未知路径回退 index.html（单页应用路由）。"""
 
@@ -291,15 +317,32 @@ class _SiteHandler(BaseHTTPRequestHandler):
         pass
 
 
-@pytest.fixture
-def lite_site(lite_dist: Path):
-    """在随机端口上托管 Lite 产物，返回站点根地址。"""
-    handler = type("_BoundSiteHandler", (_SiteHandler,), {"dist": lite_dist})
+def _serve_site(dist: Path):
+    """在随机端口上托管前端产物，返回站点根地址。"""
+    handler = type("_BoundSiteHandler", (_SiteHandler,), {"dist": dist})
     port = free_port()
     server = ThreadingHTTPServer(("127.0.0.1", port), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{port}"
+
+
+@pytest.fixture
+def lite_site(lite_dist: Path):
+    """在随机端口上托管 Lite 产物，返回站点根地址。"""
+    server, base = _serve_site(lite_dist)
     try:
-        yield f"http://127.0.0.1:{port}"
+        yield base
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.fixture
+def studio_site(studio_dist: Path):
+    """在随机端口上托管 Studio 产物，返回站点根地址。"""
+    server, base = _serve_site(studio_dist)
+    try:
+        yield base
     finally:
         server.shutdown()
         server.server_close()

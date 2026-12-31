@@ -30,11 +30,11 @@ func newTestEnv(t *testing.T) *testEnv {
 	learners := store.NewLearnerStore()
 	enrollments := store.NewEnrollmentStore()
 	artifacts := store.NewLearnArtifactStore()
+	grantStore := store.NewGrantStore()
 
 	classh := NewClassHandler(classes, enrollments, artifacts, auth)
 	learnerh := NewLearnerHandler(learners, enrollments, artifacts, auth)
-	artifacth := NewArtifactHandler(artifacts, learners, classes, auth)
-	grantStore := store.NewGrantStore()
+	artifacth := NewArtifactHandler(artifacts, learners, classes, grantStore, auth)
 	enrollh := NewEnrollmentHandler(classes, learners, enrollments, grantStore, auth)
 	granth := NewAdminGrantHandler(grantStore, classes, learners, auth)
 	assignmenth := NewAssignmentHandler(
@@ -245,6 +245,41 @@ func TestLearnerHandler_UserIDConflict(t *testing.T) {
 
 // --- LearnArtifact ---
 
+// TestArtifactHandler_ClassAdminUpdate：本班班级管理员可更新本班作品（关联/解除作业），
+// 不得改到别班、不得动别班作品，建档与删除仍只归平台管理员。
+func TestArtifactHandler_ClassAdminUpdate(t *testing.T) {
+	mux := setupMux(t)
+	createClass(t, mux, "ai-programming-1")
+	createClass(t, mux, "ai-creative-1")
+	assertStatus(t, adminRequest(t, mux, "POST", "/learners", `{"id":"l-adm","name":"班级管理员","user_id":"user-sub"}`), 201)
+	assertStatus(t, adminRequest(t, mux, "POST", "/learners", `{"id":"l-other","name":"别的学员"}`), 201)
+	own := `{"id":"art-own","learner_id":"l-adm","class_id":"ai-programming-1","title":"本班作品","note":"说明","state":"已完成","url":"https://example.com/own"}`
+	other := `{"id":"art-other","learner_id":"l-other","class_id":"ai-creative-1","title":"别班作品","note":"说明","state":"已完成","url":"https://example.com/other"}`
+	assertStatus(t, adminRequest(t, mux, "POST", "/artifacts", own), 201)
+	assertStatus(t, adminRequest(t, mux, "POST", "/artifacts", other), 201)
+	assertStatus(t, adminRequest(t, mux, "POST", "/classes/ai-programming-1/admins", `{"learner_id":"l-adm"}`), 201)
+
+	// 本班班级管理员可把本班作品关联到作业，再解除
+	w := authRequest(t, mux, "PUT", "/artifacts/art-own", "user-token", `{"id":"art-own","learner_id":"l-adm","class_id":"ai-programming-1","title":"本班作品","note":"说明","state":"已完成","url":"https://example.com/own","assignment_id":"asn-1"}`)
+	assertStatus(t, w, 200)
+	if got := assertJSON(t, w)["assignment_id"]; got != "asn-1" {
+		t.Fatalf("assignment_id = %v, want asn-1", got)
+	}
+	w = authRequest(t, mux, "PATCH", "/artifacts/art-own", "user-token", `{"assignment_id":""}`)
+	assertStatus(t, w, 200)
+	if got := assertJSON(t, w)["assignment_id"]; got != nil && got != "" {
+		t.Fatalf("assignment_id after detach = %v", got)
+	}
+
+	// 不得把作品改到别的班；不得动别班作品
+	assertError(t, authRequest(t, mux, "PATCH", "/artifacts/art-own", "user-token", `{"class_id":"ai-creative-1"}`), 403, "class_forbidden")
+	assertError(t, authRequest(t, mux, "PUT", "/artifacts/art-other", "user-token", `{"title":"越权"}`), 403, "class_forbidden")
+
+	// 建档与删除仍只归平台管理员
+	assertError(t, authRequest(t, mux, "POST", "/artifacts", "user-token", `{"id":"art-new","learner_id":"l-adm","class_id":"ai-programming-1","title":"x","note":"y","state":"已完成","url":"https://example.com/x"}`), 403, "admin_required")
+	assertError(t, authRequest(t, mux, "DELETE", "/artifacts/art-own", "user-token", ""), 403, "admin_required")
+}
+
 const artifactBody = `{
   "id": "artifact-1",
   "learner_id": "learner-1",
@@ -343,7 +378,7 @@ func TestArtifactHandler_CRUDAndFilters(t *testing.T) {
 	}
 	assertError(t, request(t, mux, "GET", "/artifacts/missing", ""), 404, "artifact_not_found")
 
-	assertError(t, authRequest(t, mux, "PUT", "/artifacts/artifact-1", "user-token", `{"state":"进行中"}`), 403, "admin_required")
+	assertError(t, authRequest(t, mux, "PUT", "/artifacts/artifact-1", "user-token", `{"state":"进行中"}`), 403, "class_forbidden")
 	w = adminRequest(t, mux, "PUT", "/artifacts/artifact-1", `{"state":"进行中"}`)
 	assertStatus(t, w, 200)
 	a = assertJSON(t, w)

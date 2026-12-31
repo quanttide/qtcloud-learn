@@ -1,7 +1,10 @@
 package handler
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"sync"
@@ -16,11 +19,12 @@ import (
 )
 
 // ArtifactHandler 提供学生作品：读公开（匿名按公开投影裁剪，可按 learner_id / class_id / class_name 筛选），
-// 写需身份云 role=admin。
+// 建档与删除需身份云 role=admin；本班班级管理员可更新本班作品（如把作品关联到作业或解除）。
 type ArtifactHandler struct {
 	Store          *store.LearnArtifactStore
 	Learners       *store.LearnerStore
 	Classes        *store.ClassStore
+	Grants         *store.GrantStore
 	Auth           *identity.Client
 	Checker        *artifacthealth.Checker
 	checkLinksMu   sync.Mutex
@@ -28,9 +32,9 @@ type ArtifactHandler struct {
 	crud           *crud.Handler[domain.LearnArtifact]
 }
 
-func NewArtifactHandler(s *store.LearnArtifactStore, learners *store.LearnerStore, classes *store.ClassStore, auth *identity.Client) *ArtifactHandler {
+func NewArtifactHandler(s *store.LearnArtifactStore, learners *store.LearnerStore, classes *store.ClassStore, grants *store.GrantStore, auth *identity.Client) *ArtifactHandler {
 	h := &ArtifactHandler{
-		Store: s, Learners: learners, Classes: classes, Auth: auth,
+		Store: s, Learners: learners, Classes: classes, Grants: grants, Auth: auth,
 		Checker: artifacthealth.NewChecker(artifacthealth.ConfigFromEnv()),
 	}
 	h.crud = crud.NewHandler[domain.LearnArtifact](artifactRepo{s: s}, crud.Options[domain.LearnArtifact]{
@@ -203,12 +207,48 @@ func (h *ArtifactHandler) Create(w http.ResponseWriter, r *http.Request) {
 	h.crud.Create(w, r)
 }
 
-// Update PUT / PATCH /artifacts/{id}：管理员局部更新作品（合并语义）。
+// Update PUT / PATCH /artifacts/{id}：平台管理员可更新任意作品；本班班级管理员只能更新本班作品
+// （例如把作品关联到作业或解除关联），且不得把作品改到别的班。建档与删除仍只归平台管理员。
 func (h *ArtifactHandler) Update(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAdmin(w, r) {
+	user, ok := authenticate(w, r, h.Auth)
+	if !ok {
 		return
 	}
+	if !isAdmin(user) {
+		if !h.authorizeClassArtifact(w, r, user) {
+			return
+		}
+	}
 	h.crud.Update(w, r)
+}
+
+// authorizeClassArtifact 核对被更新作品属于调用方被授权的班，并拒绝把作品改到别班。
+func (h *ArtifactHandler) authorizeClassArtifact(w http.ResponseWriter, r *http.Request, user identity.User) bool {
+	id := strings.TrimSpace(r.PathValue("id"))
+	artifact, exists := h.Store.Get(id)
+	if !exists {
+		writeError(w, http.StatusNotFound, codeArtifactNotFound, "artifact not found")
+		return false
+	}
+	learner, found := h.Learners.FindByUserID(user.Sub)
+	if !found || h.Grants == nil || !h.Grants.Authorize(learner.ID, artifact.ClassID) {
+		writeError(w, http.StatusForbidden, codeClassForbidden, "not a class admin for this class")
+		return false
+	}
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, codeInvalidRequest, "invalid request body")
+		return false
+	}
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	var patch struct {
+		ClassID string `json:"class_id"`
+	}
+	if err := json.Unmarshal(body, &patch); err == nil && patch.ClassID != "" && patch.ClassID != artifact.ClassID {
+		writeError(w, http.StatusForbidden, codeClassForbidden, "cannot move artifact to another class")
+		return false
+	}
+	return true
 }
 
 // Delete DELETE /artifacts/{id}：管理员删除作品。

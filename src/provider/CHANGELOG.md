@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.2.0-beta.3] - 2026-12-30（预发布）
+
+### Fixed
+
+- 本班班级管理员更新本班作品不再被拒：`PUT` / `PATCH /artifacts/{id}` 对平台管理员照旧放行，对本班被授权的班级管理员也放行（用于在 Studio 把作品关联到作业或解除关联）；仍拒绝把作品改到别班、拒绝改动别班作品；建档与删除仍只归平台管理员。由 tests scope Studio 浏览器验收（`tests/test_studio_browser.py`）发现：班级管理员点「关联到本作业」时收到 403。
+- `ArtifactHandler` 增 `Grants` 依赖（`NewArtifactHandler` 签名多一个参数），单测补班级管理员更新作品的权限用例。
+
+### 发布记录（2026-12-30）
+
+- tag `provider/v0.2.0-beta.3`；`gofmt -l .` 无输出、`go vet ./...` 干净、`go test ./... -count=1` 全绿。
+
 ## [0.2.0-beta.2] - 2026-12-30（预发布）
 
 ### Removed

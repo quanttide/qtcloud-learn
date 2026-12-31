@@ -2,6 +2,19 @@
 
 本文件记录 `tests` scope 的变更。`tests` 是独立 scope，走 `tests/*` tag 线发版本；版本号在根 `pyproject.toml`。
 
+## [0.2.0-beta.2] - 2026-12-30（预发布）
+
+### Added
+
+- `tests/test_studio_browser.py`：Studio 管理链路真浏览器验收（真 provider、真身份替身、按本地栈基址编译的 Studio 网页产物、无头 Chromium 语义树）——平台管理员在授权页授予与收回班级管理员（服务端同步、收回后无权）；班级管理员只进被授权班、看不到授权页、学籍名单只读；班级管理员布置作业、看学员本人提交、从学籍名单补录离线提交、核对并处理例外（结论与操作人落到服务端）；作品关联到作业与解除；390×844 手机视口下从抽屉切页并布置作业、看核对。
+- `tests/flutter_ui.py`：Flutter 网页产物的浏览器操作辅助（打开语义树、按可见文案与输入框标签点选与输入，处理窄屏标签合并与节点重建）。
+- `tests/conftest.py` 扩充：`studio_dist`（按本地栈基址编译 Studio）、`studio_site`（静态站），与 Lite 共用站点托管。
+- 浏览器验收发现两处真实缺陷：班级管理员在 Studio 关联作品时被 provider 以 403 拒绝（修于 provider `v0.2.0-beta.3`）；Studio 作品对话框的「解除」传错参数导致 404（修于 studio `v0.2.0-beta.1`）。
+
+### 发布记录（2026-12-30）
+
+- tag `tests/v0.2.0-beta.2`；仓库根 `pytest` 26 项全部通过（含 5 项 Lite 与 5 项 Studio 浏览器用例）。
+
 ## [0.2.0-beta.1] - 2026-12-30（预发布）
 
 ### Added
