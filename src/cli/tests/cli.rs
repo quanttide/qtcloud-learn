@@ -400,3 +400,33 @@ fn version_text() {
     let out = commands::Out::text(format!("qtcloud-learn {}", env!("CARGO_PKG_VERSION")));
     assert!(out.text.contains("qtcloud-learn"));
 }
+
+#[test]
+fn permission_hints_are_actionable() {
+    use qtcloud_learn_cli::api::hint_for;
+    let admin = parse_error_text(
+        403,
+        r#"{"error":{"code":"admin_required","message":"admin required"}}"#,
+    );
+    assert!(hint_for(&admin).unwrap().contains("平台管理员"));
+    let forbidden = parse_error_text(
+        403,
+        r#"{"error":{"code":"class_forbidden","message":"not a class admin"}}"#,
+    );
+    assert!(hint_for(&forbidden).unwrap().contains("被授权"));
+    let unauth = parse_error_text(
+        401,
+        r#"{"error":{"code":"authorization_required","message":"unauthorized"}}"#,
+    );
+    assert!(hint_for(&unauth).unwrap().contains("--token"));
+    let missing = parse_error_text(
+        404,
+        r#"{"error":{"code":"class_not_found","message":"class not found"}}"#,
+    );
+    assert!(hint_for(&missing).is_none());
+    assert!(hint_for("请求失败：连接被拒绝").is_none());
+}
+
+fn parse_error_text(status: u16, body: &str) -> String {
+    qtcloud_learn_cli::api::parse_error(status, body).to_string()
+}

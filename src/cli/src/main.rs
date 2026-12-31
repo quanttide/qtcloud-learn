@@ -126,6 +126,9 @@ fn main() {
         Err(message) => {
             let code = exit_code_for(&message);
             eprintln!("错误：{message}");
+            if let Some(hint) = api::hint_for(&message) {
+                eprintln!("提示：{hint}");
+            }
             std::process::exit(code);
         }
     }

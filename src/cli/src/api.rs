@@ -178,3 +178,29 @@ pub fn parse_error(status: u16, text: &str) -> ApiError {
         transport: false,
     }
 }
+
+/// 权限类错误码的中文提示：provider 的消息是英文，这里补一句可执行的下一步。
+pub fn hint_for(message: &str) -> Option<&'static str> {
+    if !message.starts_with("HTTP 40") {
+        return None;
+    }
+    for (code, hint) in [
+        (
+            "admin_required",
+            "需要平台管理员身份：建班、学习者建档、学籍导入、作品建档、授予或收回班级管理员权限只归平台管理员",
+        ),
+        (
+            "class_forbidden",
+            "需要本班班级管理员授权：班级管理员只在自己被授权的班级内操作，授权由平台管理员在 Studio 授权页或 CLI 授予或收回",
+        ),
+        (
+            "authorization_required",
+            "未登录或凭据无效：请传 --token 或设置 QTCLOUD_LEARN_TOKEN",
+        ),
+    ] {
+        if message.contains(&format!("（{code}）")) {
+            return Some(hint);
+        }
+    }
+    None
+}

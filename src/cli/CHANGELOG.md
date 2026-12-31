@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [0.2.0-beta.1] - 2026-12-31（预发布）
+
+### Added
+
+- 权限类错误多打一行中文提示（`api::hint_for`）：`admin_required` 说明哪些动作只归平台管理员，`class_forbidden` 说明班级管理员只在自己被授权的班级内操作，`authorization_required` 提示传 token 的方式；退出码不变，脚本仍按退出码分支。
+- README 补齐命令清单（每条命令能做什么、归谁）、退出码表与 AI 调用示例（建班 → 建档 → 导入学籍 → 授予 → 布置 → 补录 → 核对 → 处理例外，并按退出码分支）。
+
+### Changed
+
+- 版本号 `0.2.0-beta.1`；原计划 `alpha.2` 的文档收口并入本批。
+- 命令面复核：当前只保留 v0.2.0 的内部管理命令（班级、管理员授权、学籍、作业、提交、核对、例外、作品、本班共享资源、学习者与版本），没有上一代只读命令、旧字段、旧参数或旧别名可移除。
+
+### 发布记录（2026-12-31）
+
+- tag `cli/v0.2.0-beta.1`；`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`（4 项）全绿。
+- 线上只读冒烟：`class list --json` 返回真实班级（退出码 0）；`class get production-internship` 成功、`class get no-such-class` 退出码 5；未带 token 读 `shared get` 退出码 3 并给出 token 提示。
+- 跨平台构建未做：本仓没有 CLI 发布流水线，本机只装了 linux 目标，三平台产物留待建流水线后补。
+
 ## [0.2.0-alpha.1] - 2026-12-30（预发布）
 
 ### 发布记录（2026-12-30）
