@@ -15,11 +15,11 @@
 | Lite (`src/lite`) | `v0.2.0-beta.1`（预发布） | tag `lite/v0.2.0-beta.1`；`package.json` = `0.2.0-beta.1`；导航为 班级 / 作业 / 我的（作业为默认入口），旧 `?learner=` 档案入口退役、旧 `/works` 改写地址到班级页 | Deploy Lite run `52931826400` success（Terraform Apply、Build Web & Deploy to OSS）；线上 `/`、`/assignments/`、`/classes/`、`/me/`、`/learners/stu-jia/`、`/works/` 均 200，产物 `index-Cw-SuUNP.js` 与本机构建一致，旧「学习者公开档案」「本机身份」已不在产物中；本地 `npm run lint`、`npm test`（26 项）、`npm run build` 通过（2026-12-31） |
 | CLI (`src/cli`) | `v0.2.0-beta.1`（预发布） | tag `cli/v0.2.0-beta.1`；`Cargo.toml` = `0.2.0-beta.1`；权限类错误多打一行中文提示，README 补齐命令清单、退出码表与 AI 调用示例；无部署流水线，tag + Release 即发布 | 发布为 GitHub Release 预发布；线上只读冒烟 `class list --json` 返回真实班级、`class get` 存在与不存在分别退出码 0/5、未带 token 读 `shared get` 退出码 3（2026-12-31）；`cargo fmt --check`、`clippy -D warnings`、`cargo test`（4 项）全绿；跨平台构建未做（无发布流水线） |
 | Docs (`docs/`) | `docs/v0.1.0-beta.1`（文档站线） | 文档站 MyST 建站；写回已实现事实（平台管理员经 CLI 建班 / 建档 / 导入学籍 / 作品建档，Studio 学籍名单只读、可关联作品；学籍只由平台管理员导入；本班班级管理员可更新本班作品），上一代契约收进「已退出的上一代契约」 | Deploy Docs run `52933367629` success（Terraform Apply、Build Docs & Deploy to OSS）；线上首页、四分区与 `/contributing/` 均 200，新文案「只读查看本班学籍名单」「本班被授权的班级管理员只能更新本班作品」「只由平台管理员按名单导入」「已退出的上一代契约」命中，旧「维护本班学籍」已不在产物中；全库相对链接自检 93 条无坏链（2026-12-31） |
-| Tests (`tests/`) | `v0.2.0-beta.2`（预发布） | tag `tests/v0.2.0-beta.2`；版本号在根 `pyproject.toml`（项目名 `qtcloud-learn`）；pytest 套件五类：闭环、旧契约退出、本班共享资源与本人访问、Lite 学员链路真浏览器、Studio 管理链路真浏览器 | 仓库根 `pytest` 跑通 26 项（含 10 项无头 Chromium 页面用例，2026-12-31）；tests 无部署流水线，tag + Release 即发布 |
+| Tests (`tests/`) | `v0.2.0-beta.3`（预发布） | tag `tests/v0.2.0-beta.3`；版本号在根 `pyproject.toml`（项目名 `qtcloud-learn`）；pytest 套件六类：闭环、旧契约退出、本班共享资源与本人访问、Lite 学员链路真浏览器、Studio 管理链路真浏览器、跨页面的一轮完整收作业 | 仓库根 `pytest` 跑通 28 项（约 3 分半，含 11 项无头 Chromium 页面用例，2026-12-31）；tests 无部署流水线，tag + Release 即发布 |
 
 ## 在飞预发布
 
-- 预发布批次已全部走完（provider / studio / lite / cli / tests / docs）。下一步是需用户发令的真实班级试跑（线上写数据），之后是各端与 tests 的冻结回归，再到 `v0.2.0` 正式版。
+- provider / studio / lite / cli / docs 的预发布批次已走完；tests 的跨页面端到端验收（`v0.2.0-beta.3`）已替代原计划的真实班级试跑，不往线上写数据。下一步是各端与 tests 的冻结回归（`v0.2.0-rc.1`），再到需用户发令的 `v0.2.0` 正式版。
 
 ## 线上数据事实（2026-12-30 核对）
 

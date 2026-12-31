@@ -35,7 +35,7 @@
 
 - 闸门：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`（4 项）全绿。
 - 线上只读冒烟（2026-12-31）：`class list --json` 返回真实班级、`class get` 存在与不存在分别 0 与 5、未带 token 读 `shared get` 退出码 3。
-- 未做：跨平台构建（本仓无 CLI 发布流水线、本机只装 linux 目标），待建流水线后补；真实管理员 token 的线上写闭环由真实班级试跑覆盖。
+- 未做：跨平台构建（本仓无 CLI 发布流水线、本机只装 linux 目标），待建流水线后补；真实管理员 token 的线上写闭环改由 tests 的跨页面端到端验收覆盖（本地真栈上跑一整轮，不往线上写数据）。
 
 ### 外部依赖
 
