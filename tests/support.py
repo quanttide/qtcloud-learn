@@ -18,7 +18,6 @@ LEGACY_ENDPOINTS: list[tuple[str, str]] = [
     ("POST", "/submissions/sub-1/review"),
     ("GET", "/enrollments/accept-class:l-stu/progress"),
     ("POST", "/enrollments/accept-class:l-stu/progress"),
-    ("POST", "/classes/accept-class/enrollments"),
     ("POST", "/classes/accept-class/assignments/reconcile"),
 ]
 

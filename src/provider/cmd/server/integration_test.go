@@ -24,6 +24,7 @@ func startIdentityDirectory(t *testing.T) {
 		"monitor-token":  {Sub: "u-monitor", Username: "monitor", Role: "user"},
 		"student-token":  {Sub: "u-student", Username: "student", Role: "user"},
 		"outsider-token": {Sub: "u-outsider", Username: "outsider", Role: "user"},
+		"newbie-token":   {Sub: "u-newbie", Username: "newbie.user", Role: "user"},
 	}
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/qtcloud-auth/userinfo" {
@@ -184,12 +185,12 @@ func TestIntegration_CommitteeAssignmentLifecycle(t *testing.T) {
 		`{"review_state":"approved"}`); rec.Code != http.StatusNotFound {
 		t.Fatalf("legacy PATCH review = %d, want 404", rec.Code)
 	}
-	// 上一代课时完成度与自助登记学籍端点同样退出。
+	// 上一代课时完成度端点退出；同路径的 POST 现在是本人报名（c1 已开课，回 409）。
 	if rec := reqJSON(t, mux, http.MethodGet, "/enrollments/c1:l-stu/progress", "student-token", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("legacy progress = %d, want 404", rec.Code)
 	}
-	if rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/enrollments", "student-token", ""); rec.Code != http.StatusNotFound && rec.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("legacy self-enroll = %d, want 404/405", rec.Code)
+	if rec := reqJSON(t, mux, http.MethodPost, "/classes/c1/enrollments", "student-token", `{}`); rec.Code != http.StatusConflict {
+		t.Fatalf("self-enroll on running class = %d, want 409: %s", rec.Code, rec.Body.String())
 	}
 
 	// 班长可列提交；学员本人 /me/submissions 只看到自己的 2 条。
@@ -662,4 +663,154 @@ func TestIntegration_ClassSharedResources(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestIntegration_SelfEnroll 学员登录即报名入班：身份只取令牌，请求体只收空 JSON；
+// 只有招生中的班可报名；首次报名同时产生学习者与学籍，再次报名幂等，报第二个班只加学籍。
+func TestIntegration_SelfEnroll(t *testing.T) {
+	startIdentityDirectory(t)
+	mux := newRouter()
+	for _, c := range []string{
+		`{"id":"c-open","name":"招生班","status":"recruiting"}`,
+		`{"id":"c-open2","name":"第二个招生班","status":"recruiting"}`,
+		`{"id":"c-run","name":"已开课班","status":"running"}`,
+	} {
+		if rec := reqJSON(t, mux, http.MethodPost, "/classes", "admin-token", c); rec.Code != http.StatusCreated {
+			t.Fatalf("create class %s: %d %s", c, rec.Code, rec.Body.String())
+		}
+	}
+
+	// 匿名报名 401
+	rec := reqJSON(t, mux, http.MethodPost, "/classes/c-open/enrollments", "", `{}`)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous self enroll = %d, want 401: %s", rec.Code, rec.Body.String())
+	}
+	if code := mustDecode(t, rec)["error"].(map[string]any)["code"]; code != "authorization_required" {
+		t.Fatalf("anonymous self enroll code = %v, want authorization_required", code)
+	}
+
+	// 未知班 404
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/nope/enrollments", "newbie-token", `{}`)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown class self enroll = %d, want 404: %s", rec.Code, rec.Body.String())
+	}
+	if code := mustDecode(t, rec)["error"].(map[string]any)["code"]; code != "class_not_found" {
+		t.Fatalf("unknown class code = %v, want class_not_found", code)
+	}
+
+	// 已开课班 409，message 带当前状态
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c-run/enrollments", "newbie-token", `{}`)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("running class self enroll = %d, want 409: %s", rec.Code, rec.Body.String())
+	}
+	errObj := mustDecode(t, rec)["error"].(map[string]any)
+	if errObj["code"] != "class_not_open_for_enrollment" || !strings.Contains(errObj["message"].(string), "running") {
+		t.Fatalf("running class error = %v", errObj)
+	}
+
+	// 请求体只收空 JSON：带未定义字段一律 400 invalid_body
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c-open/enrollments", "newbie-token", `{"learner_id":"l-stu"}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("self enroll with learner_id = %d, want 400: %s", rec.Code, rec.Body.String())
+	}
+	if code := mustDecode(t, rec)["error"].(map[string]any)["code"]; code != "invalid_body" {
+		t.Fatalf("self enroll unknown field code = %v, want invalid_body", code)
+	}
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c-open/enrollments", "newbie-token", `{"user_id":"u-monitor"}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("self enroll with user_id = %d, want 400: %s", rec.Code, rec.Body.String())
+	}
+
+	// 首次报名 201：产生学习者（name/slug 用账号名补）与学籍
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c-open/enrollments", "newbie-token", `{}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("first self enroll = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+	first := mustDecode(t, rec)
+	if first["created"] != true {
+		t.Fatalf("first self enroll created = %v, want true", first["created"])
+	}
+	enr := first["enrollment"].(map[string]any)
+	learnerID := enr["learner_id"].(string)
+	if !strings.HasPrefix(learnerID, "lea-") {
+		t.Fatalf("self enroll learner_id = %q, want lea- prefix", learnerID)
+	}
+	enrID := enr["id"].(string)
+	if enrID != "c-open:"+learnerID || enr["class_id"] != "c-open" || enr["username"] != "newbie.user" {
+		t.Fatalf("first self enroll enrollment = %v", enr)
+	}
+
+	// 同班二次报名幂等：200、created=false、不新增学习者
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c-open/enrollments", "newbie-token", `{}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("repeat self enroll = %d, want 200: %s", rec.Code, rec.Body.String())
+	}
+	again := mustDecode(t, rec)
+	if again["created"] != false {
+		t.Fatalf("repeat self enroll created = %v, want false", again["created"])
+	}
+	if got := again["enrollment"].(map[string]any)["id"]; got != enrID {
+		t.Fatalf("repeat self enroll enrollment id = %v, want %s", got, enrID)
+	}
+
+	// 报第二个招生班：只加学籍，学习者仍只有一条
+	rec = reqJSON(t, mux, http.MethodPost, "/classes/c-open2/enrollments", "newbie-token", `{}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("second class self enroll = %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+	second := mustDecode(t, rec)
+	if got := second["enrollment"].(map[string]any)["learner_id"]; got != learnerID {
+		t.Fatalf("second class self enroll learner_id = %v, want same %s", got, learnerID)
+	}
+
+	// 学习者一条：name 与 slug 由账号名补齐
+	rec = reqJSON(t, mux, http.MethodGet, "/learners", "admin-token", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list learners = %d: %s", rec.Code, rec.Body.String())
+	}
+	var learners []map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &learners); err != nil {
+		t.Fatal(err)
+	}
+	mine := 0
+	for _, l := range learners {
+		if l["user_id"] == "u-newbie" {
+			mine++
+			if l["name"] != "newbie.user" || l["slug"] != "newbie-user" {
+				t.Fatalf("self enroll learner = %v", l)
+			}
+		}
+	}
+	if mine != 1 {
+		t.Fatalf("u-newbie learners = %d, want 1: %s", mine, rec.Body.String())
+	}
+
+	// 本人学籍两条，班级名单里各有人
+	rec = reqJSON(t, mux, http.MethodGet, "/enrollments", "newbie-token", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("my enrollments = %d: %s", rec.Code, rec.Body.String())
+	}
+	var mineEnrollments []any
+	if err := json.Unmarshal(mustDecodeBytes(t, rec, "enrollments"), &mineEnrollments); err != nil {
+		t.Fatal(err)
+	}
+	if len(mineEnrollments) != 2 {
+		t.Fatalf("my enrollments = %v, want 2", mineEnrollments)
+	}
+	for _, classID := range []string{"c-open", "c-open2"} {
+		if rec := reqJSON(t, mux, http.MethodGet, "/classes/"+classID+"/enrollments", "admin-token", ""); rec.Code != http.StatusOK ||
+			!strings.Contains(rec.Body.String(), learnerID) {
+			t.Fatalf("roster %s = %d: %s", classID, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// mustDecodeBytes 取响应里指定字段的原始 JSON，便于解成任意切片类型。
+func mustDecodeBytes(t *testing.T, rec *httptest.ResponseRecorder, field string) []byte {
+	t.Helper()
+	raw, err := json.Marshal(mustDecode(t, rec)[field])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
 }

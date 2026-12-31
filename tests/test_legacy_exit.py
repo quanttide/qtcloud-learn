@@ -97,21 +97,18 @@ def test_class_has_no_course_or_presentation_fields(stack: Any) -> None:
     assert status == 400, f"更新带 course 应被拒，实际 {status}：{body}"
 
 
-def test_self_enrollment_is_gone(stack: Any) -> None:
-    """自助登记学籍退出：学员不能把自己加进班级；只有平台管理员能导入学籍。"""
+def test_self_enrollment_needs_login_and_empty_body(stack: Any) -> None:
+    """本人报名入班（登录即报名）：必须登录、请求体只收空 JSON；入班才可读本班作业。"""
     seed_class(stack)
-    # 学员自助登记：端点不存在（现有 GET 路径的方法不允许）
-    status, body = stack.http(
-        "POST",
-        "/classes/other-class/enrollments",
-        STUDENT,
-        {"learner_id": "l-stu"},
-    )
-    assert status in (404, 405), f"自助登记应明确失败，实际 {status}：{body}"
-
-    # 学籍只有管理员导入一条路径，且入班才可读本班作业
     code, _, out = stack.cli(ADMIN, "--json", "class", "create", "--id", "other-class", "--name", "外班", "--status", "recruiting")
     assert code == 0, out
+    # 匿名报名 401；带未定义字段回 400 invalid_body
+    status, _ = stack.http("POST", "/classes/other-class/enrollments", None, {})
+    assert status == 401
+    status, body = stack.http("POST", "/classes/other-class/enrollments", STUDENT, {"learner_id": "l-stu"})
+    assert status == 400 and body["error"]["code"] == "invalid_body", body
+
+    # 未入班的学员读不到别班作业；已入班的学员可读本班作业
     status, _ = stack.http("GET", "/classes/other-class/assignments", STUDENT)
     assert status == 403, "未入班的学员不能读别班作业"
     status, _ = stack.http("GET", "/classes/accept-class/assignments", STUDENT)

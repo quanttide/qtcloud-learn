@@ -94,10 +94,11 @@ def test_closed_loop_grant_assign_submit_backfill_reconcile_shared_revoke(stack:
         status, _ = stack.http("GET", path, ADMIN)
         assert status == 404, path
     # 已被移除的写端点：路由不存在时 Go 会按方法拒绝（405），同样是明确拒绝
-    status, _ = stack.http("POST", "/classes/accept-class/enrollments", ADMIN, {"learner_id": "l-stu"})
-    assert status in (404, 405)
     status, _ = stack.http("POST", "/submissions/sub-1/review", MONITOR, {"review_state": "passed"})
     assert status in (404, 405)
+    # 本人报名端点只收空 JSON：带未定义字段一律 400 invalid_body
+    status, body = stack.http("POST", "/classes/accept-class/enrollments", STUDENT, {"learner_id": "l-stu"})
+    assert status == 400, body
 
 
 def test_backfill_rejects_learner_outside_roster(stack: Any) -> None:

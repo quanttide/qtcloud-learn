@@ -88,6 +88,7 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("GET /classes/{id}/shared", sharedh.ByClass)
 
 	mux.HandleFunc("GET /classes/{id}/enrollments", enrollh.ListByClass)
+	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.SelfEnroll)
 	mux.HandleFunc("GET /enrollments", enrollh.List)
 	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
 
