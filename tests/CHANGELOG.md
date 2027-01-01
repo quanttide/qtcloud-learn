@@ -2,6 +2,17 @@
 
 本文件记录 `tests` scope 的变更。`tests` 是独立 scope，走 `tests/*` tag 线发版本；版本号在根 `pyproject.toml`。
 
+## [0.2.0-beta.4] - 2027-01-01
+
+### Added
+
+- `tests/test_exam_loop.py`：考试链路端到端验收（契约级）——考试创建、四步提交（提案/中期/交付/复盘按轮留档）、逐条判定（六条判据）、资格成立；四条否定路径（窗口外提交 409、未过项给通过 400、未判定先查资格为空、重考覆盖资格）。
+- 界面冒烟待 lite 考试页。
+
+### 发布记录（2027-01-01）
+
+- tag `tests/v0.2.0-beta.4`；`uv run pytest tests/test_exam_loop.py -q` 5 项通过。
+
 ## [0.2.0-beta.3] - 2026-12-31（预发布）
 
 ### Added
