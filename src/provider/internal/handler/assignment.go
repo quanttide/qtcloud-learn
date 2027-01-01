@@ -37,9 +37,18 @@ func NewAssignmentHandler(a *store.AssignmentStore, s *store.SubmissionStore,
 type assignmentRequest struct {
 	ClassID string `json:"class_id"`
 	Title   string `json:"title"`
+	Type    string `json:"type"`
 	Brief   string `json:"brief"`
 	DueAt   string `json:"due_at"`
 	Status  string `json:"status"`
+}
+
+type assignmentPatch struct {
+	Title  *string `json:"title"`
+	Type   *string `json:"type"`
+	Brief  *string `json:"brief"`
+	DueAt  *string `json:"due_at"`
+	Status *string `json:"status"`
 }
 
 func (h *AssignmentHandler) ListByClass(w http.ResponseWriter, r *http.Request) {
@@ -92,6 +101,11 @@ func (h *AssignmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, codeTitleRequired, "title required")
 		return
 	}
+	assignmentType := domain.NormalizeAssignmentType(req.Type)
+	if !domain.IsValidAssignmentType(assignmentType) {
+		writeError(w, http.StatusBadRequest, codeInvalidAssignmentType, "invalid assignment type")
+		return
+	}
 	var learner *domain.Learner
 	if l, found := h.Learners.FindByUserID(user.Sub); found {
 		learner = l
@@ -99,6 +113,7 @@ func (h *AssignmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 	a, err := h.Assignments.Create(&domain.Assignment{
 		ClassID:   classID,
 		Title:     strings.TrimSpace(req.Title),
+		Type:      assignmentType,
 		Brief:     req.Brief,
 		DueAt:     req.DueAt,
 		Status:    req.Status,
@@ -109,6 +124,61 @@ func (h *AssignmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, a)
+}
+
+// Update PUT/PATCH /assignments/{id}：更新作业字段（含 type）。
+func (h *AssignmentHandler) Update(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticate(w, r, h.Auth)
+	if !ok {
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	a, exists := h.Assignments.Get(id)
+	if !exists {
+		writeError(w, http.StatusNotFound, codeAssignmentNotFound, "assignment not found")
+		return
+	}
+	if !h.authorizeForClass(w, r, user, a.ClassID) {
+		return
+	}
+	var patch assignmentPatch
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&patch); err != nil {
+		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
+		return
+	}
+	updated := *a
+	if patch.Title != nil {
+		if strings.TrimSpace(*patch.Title) == "" {
+			writeError(w, http.StatusBadRequest, codeTitleRequired, "title required")
+			return
+		}
+		updated.Title = strings.TrimSpace(*patch.Title)
+	}
+	if patch.Type != nil {
+		assignmentType := domain.NormalizeAssignmentType(*patch.Type)
+		if !domain.IsValidAssignmentType(assignmentType) {
+			writeError(w, http.StatusBadRequest, codeInvalidAssignmentType, "invalid assignment type")
+			return
+		}
+		updated.Type = assignmentType
+	}
+	if patch.Brief != nil {
+		updated.Brief = *patch.Brief
+	}
+	if patch.DueAt != nil {
+		updated.DueAt = *patch.DueAt
+	}
+	if patch.Status != nil {
+		updated.Status = *patch.Status
+	}
+	saved, err := h.Assignments.Update(&updated)
+	if err != nil {
+		h.writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, saved)
 }
 
 func (h *AssignmentHandler) Get(w http.ResponseWriter, r *http.Request) {

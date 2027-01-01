@@ -25,10 +25,25 @@ func NewAssignmentStore(storages ...repo.Storage) *AssignmentStore {
 	return &AssignmentStore{col: repo.NewCollection[domain.Assignment](repoStorage(storages), "assignment")}
 }
 
-func (s *AssignmentStore) List() []*domain.Assignment { return listAll(s.col) }
+func (s *AssignmentStore) List() []*domain.Assignment {
+	rows := listAll(s.col)
+	out := make([]*domain.Assignment, 0, len(rows))
+	for _, row := range rows {
+		clone := *row
+		clone.Type = domain.NormalizeAssignmentType(clone.Type)
+		out = append(out, &clone)
+	}
+	return out
+}
 
 func (s *AssignmentStore) Get(id string) (*domain.Assignment, bool) {
-	return getOne(s.col, id)
+	row, ok := getOne(s.col, id)
+	if !ok {
+		return nil, false
+	}
+	clone := *row
+	clone.Type = domain.NormalizeAssignmentType(clone.Type)
+	return &clone, true
 }
 
 // Create 新建作业；id 为空自动生成，时间戳自动补。
@@ -51,6 +66,7 @@ func (s *AssignmentStore) Create(a *domain.Assignment) (*domain.Assignment, erro
 	if clone.Status == "" {
 		clone.Status = domain.AssignmentPublished
 	}
+	clone.Type = domain.NormalizeAssignmentType(clone.Type)
 	if clone.CreatedAt == "" {
 		clone.CreatedAt = now
 	}
@@ -72,6 +88,7 @@ func (s *AssignmentStore) Update(a *domain.Assignment) (*domain.Assignment, erro
 		return nil, err
 	}
 	clone := *a
+	clone.Type = domain.NormalizeAssignmentType(clone.Type)
 	clone.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 	if err := s.col.Put(clone.ID, &clone); err != nil {
 		return nil, err
@@ -84,7 +101,9 @@ func (s *AssignmentStore) ListByClass(classID string) []*domain.Assignment {
 	rows := make([]*domain.Assignment, 0)
 	for _, a := range listAll(s.col) {
 		if a.ClassID == classID {
-			rows = append(rows, a)
+			clone := *a
+			clone.Type = domain.NormalizeAssignmentType(clone.Type)
+			rows = append(rows, &clone)
 		}
 	}
 	sort.Slice(rows, func(i, j int) bool {

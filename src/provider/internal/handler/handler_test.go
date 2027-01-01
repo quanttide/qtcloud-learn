@@ -37,9 +37,13 @@ func newTestEnv(t *testing.T) *testEnv {
 	artifacth := NewArtifactHandler(artifacts, learners, classes, grantStore, auth)
 	enrollh := NewEnrollmentHandler(classes, learners, enrollments, grantStore, auth)
 	granth := NewAdminGrantHandler(grantStore, classes, learners, auth)
+	assignmentStore := store.NewAssignmentStore()
 	assignmenth := NewAssignmentHandler(
-		store.NewAssignmentStore(), store.NewSubmissionStore(), store.NewExceptionStore(),
+		assignmentStore, store.NewSubmissionStore(), store.NewExceptionStore(),
 		classes, learners, enrollments, grantStore, auth)
+	examh := NewExamHandler(
+		store.NewExaminationStore(), store.NewExamSubmissionStore(), store.NewExamGradeStore(), store.NewEntitlementStore(),
+		assignmentStore, classes, learners, enrollments, grantStore, auth)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /classes", classh.List)
@@ -55,6 +59,8 @@ func newTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("GET /classes/{id}/assignments", assignmenth.ListByClass)
 	mux.HandleFunc("POST /classes/{id}/assignments", assignmenth.Create)
 	mux.HandleFunc("GET /assignments/{id}", assignmenth.Get)
+	mux.HandleFunc("PUT /assignments/{id}", assignmenth.Update)
+	mux.HandleFunc("PATCH /assignments/{id}", assignmenth.Update)
 	mux.HandleFunc("GET /assignments/{id}/submissions", assignmenth.ListSubmissions)
 	mux.HandleFunc("POST /assignments/{id}/submissions", assignmenth.CreateSubmission)
 	mux.HandleFunc("POST /admin/assignments/{id}/submissions", assignmenth.AdminCreateSubmission)
@@ -80,6 +86,17 @@ func newTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("GET /admin/artifacts/health", artifacth.Health)
 	mux.HandleFunc("GET /enrollments", enrollh.List)
 	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
+	mux.HandleFunc("POST /exams", examh.CreateExam)
+	mux.HandleFunc("GET /exams", examh.ListExams)
+	mux.HandleFunc("GET /exams/{id}", examh.GetExam)
+	mux.HandleFunc("PUT /exams/{id}", examh.UpdateExam)
+	mux.HandleFunc("PATCH /exams/{id}", examh.UpdateExam)
+	mux.HandleFunc("GET /exams/{id}/submissions", examh.ListExamSubmissions)
+	mux.HandleFunc("POST /exams/{id}/submissions", examh.CreateExamSubmission)
+	mux.HandleFunc("GET /exams/{id}/grades", examh.ListExamGrades)
+	mux.HandleFunc("POST /exams/{id}/grades", examh.CreateExamGrade)
+	mux.HandleFunc("GET /learners/{learnerSlug}/entitlements", examh.ListLearnerEntitlements)
+	mux.HandleFunc("GET /entitlements", examh.ListEntitlements)
 	return &testEnv{mux: mux, classes: classes, learners: learners, enrollments: enrollments, artifacts: artifacts, artifacth: artifacth}
 }
 

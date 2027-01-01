@@ -39,6 +39,10 @@ func newRouter() *http.ServeMux {
 	assignmentStore := store.NewAssignmentStore(snap)
 	submissionStore := store.NewSubmissionStore(snap)
 	exceptionStore := store.NewExceptionStore(snap)
+	examStore := store.NewExaminationStore(snap)
+	examSubmissionStore := store.NewExamSubmissionStore(snap)
+	examGradeStore := store.NewExamGradeStore(snap)
+	entitlementStore := store.NewEntitlementStore(snap)
 
 	if persister != nil {
 		enrollmentStore.SetPersister(persister)
@@ -55,6 +59,9 @@ func newRouter() *http.ServeMux {
 	sharedh := handler.NewSharedHandler(classStore, enrollmentStore, artifactStore, learnerStore, assignmentStore, submissionStore, grantStore, auth)
 	assignmenth := handler.NewAssignmentHandler(
 		assignmentStore, submissionStore, exceptionStore, classStore, learnerStore, enrollmentStore, grantStore, auth)
+	examh := handler.NewExamHandler(
+		examStore, examSubmissionStore, examGradeStore, entitlementStore,
+		assignmentStore, classStore, learnerStore, enrollmentStore, grantStore, auth)
 
 	mux := http.NewServeMux()
 
@@ -76,6 +83,8 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("GET /classes/{id}/assignments", assignmenth.ListByClass)
 	mux.HandleFunc("POST /classes/{id}/assignments", assignmenth.Create)
 	mux.HandleFunc("GET /assignments/{id}", assignmenth.Get)
+	mux.HandleFunc("PUT /assignments/{id}", assignmenth.Update)
+	mux.HandleFunc("PATCH /assignments/{id}", assignmenth.Update)
 	mux.HandleFunc("GET /assignments/{id}/reconcile", assignmenth.Reconcile)
 	mux.HandleFunc("GET /assignments/{id}/exceptions", assignmenth.ListExceptions)
 	mux.HandleFunc("POST /assignments/{id}/exceptions/{learnerId}/handle", assignmenth.HandleException)
@@ -83,6 +92,19 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("POST /assignments/{id}/submissions", assignmenth.CreateSubmission)
 	mux.HandleFunc("POST /admin/assignments/{id}/submissions", assignmenth.AdminCreateSubmission)
 	mux.HandleFunc("GET /me/submissions", assignmenth.MySubmissions)
+
+	// 考试：考试对象、四步提交、逐条判定、资格。
+	mux.HandleFunc("POST /exams", examh.CreateExam)
+	mux.HandleFunc("GET /exams", examh.ListExams)
+	mux.HandleFunc("GET /exams/{id}", examh.GetExam)
+	mux.HandleFunc("PUT /exams/{id}", examh.UpdateExam)
+	mux.HandleFunc("PATCH /exams/{id}", examh.UpdateExam)
+	mux.HandleFunc("GET /exams/{id}/submissions", examh.ListExamSubmissions)
+	mux.HandleFunc("POST /exams/{id}/submissions", examh.CreateExamSubmission)
+	mux.HandleFunc("GET /exams/{id}/grades", examh.ListExamGrades)
+	mux.HandleFunc("POST /exams/{id}/grades", examh.CreateExamGrade)
+	mux.HandleFunc("GET /learners/{learnerSlug}/entitlements", examh.ListLearnerEntitlements)
+	mux.HandleFunc("GET /entitlements", examh.ListEntitlements)
 
 	// 本班共享资源（作品与学员公开档案）：本班学籍成员、本班有效班级管理员与平台管理员可读。
 	mux.HandleFunc("GET /classes/{id}/shared", sharedh.ByClass)

@@ -19,11 +19,32 @@ const (
 	SubmissionSourceAdmin = "admin"
 )
 
+// 作业类型：练习 / 考试。type 是状态机路由键，缺省「练习」。
+const (
+	AssignmentTypePractice = "练习"
+	AssignmentTypeExam     = "考试"
+)
+
+// IsValidAssignmentType 判定作业类型是否合法。
+func IsValidAssignmentType(t string) bool {
+	return t == AssignmentTypePractice || t == AssignmentTypeExam
+}
+
+// NormalizeAssignmentType 空缺省「练习」，其余原值返回。
+func NormalizeAssignmentType(t string) string {
+	t = strings.TrimSpace(t)
+	if t == "" {
+		return AssignmentTypePractice
+	}
+	return t
+}
+
 // Assignment 是一次班级作业（布置）。
 type Assignment struct {
 	ID        string `json:"id"`
 	ClassID   string `json:"class_id"`
 	Title     string `json:"title"`
+	Type      string `json:"type"`
 	Brief     string `json:"brief,omitempty"`
 	DueAt     string `json:"due_at,omitempty"`
 	Status    string `json:"status"`
