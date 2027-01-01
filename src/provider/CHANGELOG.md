@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.2.0-beta.5] - 2027-01-01
 
 ### Added
 
