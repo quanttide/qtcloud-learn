@@ -8,6 +8,7 @@ class Learner {
   final String name;
   final String badge;
   final String note;
+  final String slug;
 
   const Learner({
     required this.id,
@@ -15,6 +16,7 @@ class Learner {
     this.name = '',
     this.badge = '',
     this.note = '',
+    this.slug = '',
   });
 
   factory Learner.fromJson(Map<String, dynamic> json) => Learner(
@@ -23,6 +25,7 @@ class Learner {
     name: json['name'] as String? ?? '',
     badge: json['badge'] as String? ?? '',
     note: json['note'] as String? ?? '',
+    slug: json['slug'] as String? ?? '',
   );
 
   String get displayName => name.isEmpty ? id : name;

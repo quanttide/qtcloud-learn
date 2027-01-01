@@ -9,11 +9,16 @@ import 'package:flutter/material.dart';
 import '../models/admin_class.dart';
 import 'admin_api.dart';
 import 'assignment_api.dart';
+import 'auth_store.dart';
+import 'exam_api.dart';
 import 'grant_api.dart';
 import 'pages/admins_page.dart';
 import 'pages/assignment_board_page.dart';
 import 'pages/dashboard_page.dart';
+import 'pages/entitlements_page.dart';
+import 'pages/exam_queue_page.dart';
 import 'pages/learners_page.dart';
+import 'pages/terms_page.dart';
 import 'widgets/class_workspace_switcher.dart';
 
 class AdminShell extends StatefulWidget {
@@ -22,6 +27,7 @@ class AdminShell extends StatefulWidget {
     required this.api,
     this.grantApi,
     this.assignmentApi,
+    this.examApi,
     this.initialClassId,
     this.platformAdmin = true,
     this.allowedClassIds = const [],
@@ -30,6 +36,7 @@ class AdminShell extends StatefulWidget {
   final AdminApi api;
   final GrantApi? grantApi;
   final AssignmentApi? assignmentApi;
+  final ExamApi? examApi;
   final String? initialClassId;
 
   /// 平台管理员看全部班级并能管理班级管理员授权；班级管理员只看被授权班级。
@@ -44,6 +51,8 @@ class _AdminShellState extends State<AdminShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   late final GrantApi _grantApi =
       widget.grantApi ?? GrantApi(auth: widget.api.auth);
+  late final ExamApi _examApi =
+      widget.examApi ?? ExamApi(auth: widget.api.auth ?? AuthStore());
   int _index = 0;
   List<AdminClass> _classes = const [];
   String? _selectedClassId;
@@ -68,6 +77,24 @@ class _AdminShellState extends State<AdminShell> {
     ),
   ];
 
+  static const _examDestination = _AdminDestination(
+    label: '考试',
+    icon: Icons.fact_check_outlined,
+    selectedIcon: Icons.fact_check,
+  );
+
+  static const _entitlementDestination = _AdminDestination(
+    label: '资格',
+    icon: Icons.workspace_premium_outlined,
+    selectedIcon: Icons.workspace_premium,
+  );
+
+  static const _termDestination = _AdminDestination(
+    label: '期次',
+    icon: Icons.calendar_month_outlined,
+    selectedIcon: Icons.calendar_month,
+  );
+
   static const _grantDestination = _AdminDestination(
     label: '管理员授权',
     icon: Icons.verified_user_outlined,
@@ -76,6 +103,9 @@ class _AdminShellState extends State<AdminShell> {
 
   List<_AdminDestination> get _tabs => [
     ..._destinations,
+    _examDestination,
+    _entitlementDestination,
+    _termDestination,
     if (widget.platformAdmin) _grantDestination,
   ];
 
@@ -95,9 +125,7 @@ class _AdminShellState extends State<AdminShell> {
       final all = await widget.api.fetchClasses();
       final classes = widget.platformAdmin
           ? all
-          : all
-                .where((c) => widget.allowedClassIds.contains(c.id))
-                .toList();
+          : all.where((c) => widget.allowedClassIds.contains(c.id)).toList();
       if (!mounted) return;
       String? selected = _selectedClassId;
       if (selected == null || !classes.any((c) => c.id == selected)) {
@@ -159,6 +187,13 @@ class _AdminShellState extends State<AdminShell> {
           classId: classId,
           adminApi: widget.api,
         ),
+      ExamQueuePage(
+        api: _examApi,
+        adminApi: widget.api,
+        classId: classId.isEmpty ? null : classId,
+      ),
+      EntitlementsPage(api: _examApi, adminApi: widget.api),
+      TermsPage(api: widget.api),
       if (widget.platformAdmin)
         AdminsPage(
           api: widget.api,

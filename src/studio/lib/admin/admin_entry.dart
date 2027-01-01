@@ -9,6 +9,7 @@ import 'admin_api.dart';
 import 'admin_shell.dart';
 import 'assignment_api.dart';
 import 'auth_api.dart';
+import 'exam_api.dart';
 import 'auth_store.dart';
 import 'grant_api.dart';
 import 'login_page.dart';
@@ -21,6 +22,7 @@ class AdminEntry extends StatefulWidget {
     this.authApi,
     this.grantApi,
     this.assignmentApi,
+    this.examApi,
     this.adminApi,
     this.allowDevBypass = false,
   });
@@ -29,6 +31,7 @@ class AdminEntry extends StatefulWidget {
   final AuthApi? authApi;
   final GrantApi? grantApi;
   final AssignmentApi? assignmentApi;
+  final ExamApi? examApi;
   final AdminApi? adminApi;
 
   /// 测试/本地无身份云时：已注入 token 但角色拉取失败也进入后台，仅用于 widget 测试。
@@ -40,7 +43,8 @@ class AdminEntry extends StatefulWidget {
 
 class _AdminEntryState extends State<AdminEntry> {
   late final AuthApi _authApi = widget.authApi ?? AuthApi();
-  late final GrantApi _grantApi = widget.grantApi ?? GrantApi(auth: widget.auth);
+  late final GrantApi _grantApi =
+      widget.grantApi ?? GrantApi(auth: widget.auth);
   late final AssignmentApi _assignmentApi =
       widget.assignmentApi ?? AssignmentApi(auth: widget.auth);
   late final AdminApi _adminApi =
@@ -146,6 +150,7 @@ class _AdminEntryState extends State<AdminEntry> {
         api: _adminApi,
         grantApi: _grantApi,
         assignmentApi: _assignmentApi,
+        examApi: widget.examApi ?? ExamApi(auth: widget.auth),
         platformAdmin: platformAdmin,
         allowedClassIds: classIds,
         initialClassId: classIds.isEmpty ? null : classIds.first,

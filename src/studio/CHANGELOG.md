@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.2.0-beta.2] - 2027-01-01
+
+### Added
+
+- 考试队列页：按考试聚（`GET /exams`、`GET /exams/{id}/submissions`、`GET /exams/{id}/grades`），与日常作业队列分开；每条显示班级、课程、窗口、已交轮次、待判条数；空态与失败态齐。
+- 评分页：按考试判据逐条 pass / fail + 备注，落 `POST /exams/{id}/grades`；闸门项未过不得给通过；改判可再次提交并展示返回 `history` 留痕。
+- 资格名单页：按课程列当前已发资格（`GET /entitlements?course=`）与未通过者，只读查看资格事件历史（`GET /learners/{slug}/entitlements/history`）。
+- 期次视图：班级列表按 `term` 分组，`phase=archived` 的班只读展示。
+
 ## [0.2.0-beta.1] - 2026-12-30（预发布）
 
 ### Fixed
