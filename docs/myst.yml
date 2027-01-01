@@ -16,6 +16,7 @@ project:
     - title: 开发者指南
       children:
         - file: dev-guide/index.md
+        - file: dev-guide/assignment-and-exam.md
     - title: API参考
       children:
         - file: api-references/provider.md
