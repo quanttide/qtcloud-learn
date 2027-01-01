@@ -97,6 +97,9 @@ func (h *AssignmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if !h.authorizeForClass(w, r, user, classID) {
 		return
 	}
+	if rejectArchivedClass(w, h.Classes, classID) {
+		return
+	}
 	if strings.TrimSpace(req.Title) == "" {
 		writeError(w, http.StatusBadRequest, codeTitleRequired, "title required")
 		return
@@ -139,6 +142,9 @@ func (h *AssignmentHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.authorizeForClass(w, r, user, a.ClassID) {
+		return
+	}
+	if rejectArchivedClass(w, h.Classes, a.ClassID) {
 		return
 	}
 	var patch assignmentPatch
@@ -238,6 +244,9 @@ func (h *AssignmentHandler) CreateSubmission(w http.ResponseWriter, r *http.Requ
 		writeError(w, http.StatusNotFound, codeAssignmentNotFound, "assignment not found")
 		return
 	}
+	if rejectArchivedClass(w, h.Classes, a.ClassID) {
+		return
+	}
 	var req submissionRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
@@ -285,6 +294,9 @@ func (h *AssignmentHandler) AdminCreateSubmission(w http.ResponseWriter, r *http
 		return
 	}
 	if !h.authorizeForClass(w, r, user, a.ClassID) {
+		return
+	}
+	if rejectArchivedClass(w, h.Classes, a.ClassID) {
 		return
 	}
 	var req submissionRequest
@@ -488,6 +500,9 @@ func (h *AssignmentHandler) HandleException(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if !h.authorizeForClass(w, r, user, a.ClassID) {
+		return
+	}
+	if rejectArchivedClass(w, h.Classes, a.ClassID) {
 		return
 	}
 	learnerID := strings.TrimSpace(r.PathValue("learnerId"))

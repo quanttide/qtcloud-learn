@@ -24,9 +24,15 @@ func NewClassHandler(s *store.ClassStore, enrollments *store.EnrollmentStore, ar
 	return &ClassHandler{Store: s, Enrollments: enrollments, Artifacts: artifacts, Auth: auth}
 }
 
-// List GET /classes：公开只读。
-func (h *ClassHandler) List(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, h.Store.ListSorted())
+// List GET /classes：公开只读；支持 ?term=&phase= 过滤。
+func (h *ClassHandler) List(w http.ResponseWriter, r *http.Request) {
+	term := strings.TrimSpace(r.URL.Query().Get("term"))
+	phase := strings.TrimSpace(r.URL.Query().Get("phase"))
+	if phase != "" && !domain.IsValidClassPhase(phase) {
+		writeError(w, http.StatusBadRequest, codeInvalidPhase, "invalid phase")
+		return
+	}
+	writeJSON(w, http.StatusOK, h.Store.ListFiltered(term, phase))
 }
 
 // Get GET /classes/{id}：公开只读。
@@ -106,6 +112,8 @@ func (h *ClassHandler) Update(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, codeInvalidStatus, "invalid status")
 		case errors.Is(err, store.ErrInvalidClassPatch):
 			writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
+		case errors.Is(err, store.ErrInvalidClassPhase):
+			writeError(w, http.StatusBadRequest, codeInvalidPhase, "invalid phase")
 		case errors.As(err, &transitionErr):
 			writeError(w, http.StatusConflict, codeInvalidTransition,
 				fmt.Sprintf("cannot transition from %s to %s", transitionErr.From, transitionErr.To))
@@ -166,5 +174,24 @@ func validateClass(class *domain.Class) (code, message string) {
 	if _, ok := domain.ClassStatusRank(class.Status); !ok {
 		return codeInvalidStatus, "invalid status"
 	}
+	if class.Phase == "" {
+		class.Phase = domain.ClassPhaseTeaching
+	}
+	if !domain.IsValidClassPhase(class.Phase) {
+		return codeInvalidPhase, "invalid phase"
+	}
 	return "", ""
+}
+
+// rejectArchivedClass 在班级已归档时写 409 class_archived 并返回 true；用于作业/提交/考试写操作。
+func rejectArchivedClass(w http.ResponseWriter, classes *store.ClassStore, classID string) bool {
+	if classes == nil {
+		return false
+	}
+	class, ok := classes.Get(classID)
+	if ok && class.Phase == domain.ClassPhaseArchived {
+		writeError(w, http.StatusConflict, codeClassArchived, "class is archived")
+		return true
+	}
+	return false
 }

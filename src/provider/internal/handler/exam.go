@@ -154,6 +154,9 @@ func (h *ExamHandler) CreateExam(w http.ResponseWriter, r *http.Request) {
 	if !h.authorizeManageClass(w, r, user, e.ClassID) {
 		return
 	}
+	if rejectArchivedClass(w, h.Classes, e.ClassID) {
+		return
+	}
 	if code, msg := validateExamFields(e); msg != "" {
 		writeError(w, http.StatusBadRequest, code, msg)
 		return
@@ -268,6 +271,9 @@ func (h *ExamHandler) UpdateExam(w http.ResponseWriter, r *http.Request) {
 	if !h.authorizeManageClass(w, r, user, existing.ClassID) {
 		return
 	}
+	if rejectArchivedClass(w, h.Classes, existing.ClassID) {
+		return
+	}
 	var patch examPatch
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
@@ -364,6 +370,9 @@ func (h *ExamHandler) CreateExamSubmission(w http.ResponseWriter, r *http.Reques
 	e, exists := h.Exams.Get(id)
 	if !exists {
 		writeError(w, http.StatusNotFound, codeExamNotFound, "exam not found")
+		return
+	}
+	if rejectArchivedClass(w, h.Classes, e.ClassID) {
 		return
 	}
 	if e.Status != domain.ExamStatusOpen {
@@ -496,6 +505,9 @@ func (h *ExamHandler) CreateExamGrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.authorizeManageClass(w, r, user, e.ClassID) {
+		return
+	}
+	if rejectArchivedClass(w, h.Classes, e.ClassID) {
 		return
 	}
 	var req examGradeRequest

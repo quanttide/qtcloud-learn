@@ -43,6 +43,7 @@ func newRouter() *http.ServeMux {
 	examSubmissionStore := store.NewExamSubmissionStore(snap)
 	examGradeStore := store.NewExamGradeStore(snap)
 	entitlementStore := store.NewEntitlementStore(snap)
+	graduationStore := store.NewGraduationStore(snap)
 
 	if persister != nil {
 		enrollmentStore.SetPersister(persister)
@@ -62,6 +63,10 @@ func newRouter() *http.ServeMux {
 	examh := handler.NewExamHandler(
 		examStore, examSubmissionStore, examGradeStore, entitlementStore,
 		assignmentStore, classStore, learnerStore, enrollmentStore, grantStore, auth)
+	progressh := handler.NewProgressHandler(
+		classStore, enrollmentStore, learnerStore, assignmentStore, submissionStore,
+		examStore, examSubmissionStore, grantStore, auth)
+	graduationh := handler.NewGraduationHandler(classStore, learnerStore, graduationStore, grantStore, auth)
 
 	mux := http.NewServeMux()
 
@@ -110,6 +115,11 @@ func newRouter() *http.ServeMux {
 
 	// 本班共享资源（作品与学员公开档案）：本班学籍成员、本班有效班级管理员与平台管理员可读。
 	mux.HandleFunc("GET /classes/{id}/shared", sharedh.ByClass)
+
+	// 班级进度（练习计数 + 考试状态单列）与结业记录。
+	mux.HandleFunc("GET /classes/{id}/progress", progressh.ByClass)
+	mux.HandleFunc("POST /classes/{id}/graduations", graduationh.Create)
+	mux.HandleFunc("GET /classes/{id}/graduations", graduationh.List)
 
 	mux.HandleFunc("GET /classes/{id}/enrollments", enrollh.ListByClass)
 	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.SelfEnroll)

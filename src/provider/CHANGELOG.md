@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.2.0-beta.6] - 2027-01-01
+
+### Added
+
+- 班级期次与归档：`Class` 增 `term`（期次）与 `phase`（`teaching` 教学中 / `closed` 已结业 / `archived` 已归档，非法值 400）；`GET /classes` 支持 `?term=&phase=` 过滤；`phase=archived` 后作业、提交、考试与结业等写操作返回 409 `class_archived`，读不受影响。
+- 学籍来源与状态：`Enrollment` 增 `source`（`课堂报名` / `招聘应试` / `管理导入`）与 `status`（`学习中` / `备考` / `候选` / `已结业`，未知值 400）；登录报名写 `课堂报名`，管理员导入默认 `管理导入`；`GET /classes/{id}/enrollments` 支持 `?status=` 过滤（缺省返回全部）；入班只认登录身份，匿名报名与匿名导入均 401。
+- 进度口径：新增 `GET /classes/{id}/progress`，按 learner 给出练习类作业应交/已交数与最近提交时间；考试类作业不计入练习进度，单独给出考试状态（`exam_id` 与最近提交 `latest_step`，无则空）。
+- 结业单列：新增 `graduations` 集合与 `POST/GET /classes/{id}/graduations`（管理员；body `learner_id`、`conclusion` 通过/不通过、`note`），与 `Entitlement` 分开存，结业不自动改资格。
+
 ## [0.2.0-beta.5] - 2027-01-01
 
 ### Added

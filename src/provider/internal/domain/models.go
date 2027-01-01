@@ -20,6 +20,8 @@ type Class struct {
 	ID        string      `json:"id"`
 	Name      string      `json:"name"`
 	Status    ClassStatus `json:"status"`
+	Term      string      `json:"term,omitempty"`
+	Phase     string      `json:"phase,omitempty"`
 	Start     string      `json:"start,omitempty"`
 	Quota     string      `json:"quota,omitempty"`
 	Window    string      `json:"window,omitempty"`
@@ -27,8 +29,6 @@ type Class struct {
 	CreatedAt string      `json:"created_at,omitempty"`
 	UpdatedAt string      `json:"updated_at,omitempty"`
 }
-
-type Enrollment = toolkit.Enrollment
 
 // Learner 是 provider 本地扩展类型：保留 toolkit 核心字段并增加公开 URL slug。
 // 核心字段集由 models_test.go 与 toolkit 对照锁定，避免静默漂移。

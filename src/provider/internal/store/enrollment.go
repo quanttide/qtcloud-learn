@@ -92,6 +92,8 @@ func (s *EnrollmentStore) Load() error {
 		if row.ClassID == "" || row.LearnerID == "" {
 			continue
 		}
+		row.Source = domain.NormalizeEnrollmentSource(row.Source)
+		row.Status = domain.NormalizeEnrollmentStatus(row.Status)
 		clone := row
 		s.data[enrollmentKey(row.ClassID, row.LearnerID)] = &clone
 	}
@@ -106,6 +108,8 @@ func (s *EnrollmentStore) Enroll(e domain.Enrollment) (domain.Enrollment, bool, 
 	if existing, ok := s.data[key]; ok {
 		return *existing, false, nil
 	}
+	e.Source = domain.NormalizeEnrollmentSource(e.Source)
+	e.Status = domain.NormalizeEnrollmentStatus(e.Status)
 	if e.CreatedAt == "" {
 		e.CreatedAt = time.Now().UTC().Format(time.RFC3339)
 	}
@@ -135,6 +139,22 @@ func (s *EnrollmentStore) List(classID string) []domain.Enrollment {
 	}
 	sortEnrollments(rows)
 	return rows
+}
+
+// ListFiltered 按班级与状态筛选报名（status 空则不过滤）。
+func (s *EnrollmentStore) ListFiltered(classID, status string) []domain.Enrollment {
+	rows := s.List(classID)
+	status = strings.TrimSpace(status)
+	if status == "" {
+		return rows
+	}
+	out := make([]domain.Enrollment, 0, len(rows))
+	for _, row := range rows {
+		if row.Status == status {
+			out = append(out, row)
+		}
+	}
+	return out
 }
 
 // ByLearner 返回某位学习者的全部报名，按报名时间排序。

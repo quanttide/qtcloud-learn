@@ -38,12 +38,20 @@ func newTestEnv(t *testing.T) *testEnv {
 	enrollh := NewEnrollmentHandler(classes, learners, enrollments, grantStore, auth)
 	granth := NewAdminGrantHandler(grantStore, classes, learners, auth)
 	assignmentStore := store.NewAssignmentStore()
+	submissionStore := store.NewSubmissionStore()
+	examStore := store.NewExaminationStore()
+	examSubmissionStore := store.NewExamSubmissionStore()
+	graduationStore := store.NewGraduationStore()
 	assignmenth := NewAssignmentHandler(
-		assignmentStore, store.NewSubmissionStore(), store.NewExceptionStore(),
+		assignmentStore, submissionStore, store.NewExceptionStore(),
 		classes, learners, enrollments, grantStore, auth)
 	examh := NewExamHandler(
-		store.NewExaminationStore(), store.NewExamSubmissionStore(), store.NewExamGradeStore(), store.NewEntitlementStore(),
+		examStore, examSubmissionStore, store.NewExamGradeStore(), store.NewEntitlementStore(),
 		assignmentStore, classes, learners, enrollments, grantStore, auth)
+	progressh := NewProgressHandler(
+		classes, enrollments, learners, assignmentStore, submissionStore,
+		examStore, examSubmissionStore, grantStore, auth)
+	graduationh := NewGraduationHandler(classes, learners, graduationStore, grantStore, auth)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /classes", classh.List)
@@ -84,8 +92,13 @@ func newTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("POST /admin/artifacts/check-links", artifacth.CheckLinks)
 	mux.HandleFunc("POST /admin/artifacts/check-content", artifacth.CheckContent)
 	mux.HandleFunc("GET /admin/artifacts/health", artifacth.Health)
+	mux.HandleFunc("GET /classes/{id}/enrollments", enrollh.ListByClass)
+	mux.HandleFunc("POST /classes/{id}/enrollments", enrollh.SelfEnroll)
 	mux.HandleFunc("GET /enrollments", enrollh.List)
 	mux.HandleFunc("POST /admin/enrollments", enrollh.AdminImport)
+	mux.HandleFunc("GET /classes/{id}/progress", progressh.ByClass)
+	mux.HandleFunc("POST /classes/{id}/graduations", graduationh.Create)
+	mux.HandleFunc("GET /classes/{id}/graduations", graduationh.List)
 	mux.HandleFunc("POST /exams", examh.CreateExam)
 	mux.HandleFunc("GET /exams", examh.ListExams)
 	mux.HandleFunc("GET /exams/{id}", examh.GetExam)

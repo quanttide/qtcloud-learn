@@ -22,6 +22,8 @@ var (
 	ErrInvalidClassStatus = errors.New("invalid class status")
 	// ErrInvalidClassPatch 必填字段传空等非法载荷（handler 回 400）。
 	ErrInvalidClassPatch = errors.New("invalid class patch")
+	// ErrInvalidClassPhase 班级阶段不在 teaching / closed / archived 内（handler 回 400）。
+	ErrInvalidClassPhase = errors.New("invalid class phase")
 )
 
 // ClassTransitionError 状态迁移非法（回退或跳级）；From 是当前状态。
@@ -39,6 +41,8 @@ func (e *ClassTransitionError) Error() string {
 type ClassPatch struct {
 	Name   *string `json:"name"`
 	Status *string `json:"status"`
+	Term   *string `json:"term"`
+	Phase  *string `json:"phase"`
 	Start  *string `json:"start"`
 	Quota  *string `json:"quota"`
 	Window *string `json:"window"`
@@ -73,6 +77,9 @@ func (s *ClassStore) Create(c *domain.Class) (*domain.Class, error) {
 		}
 	}
 	clone := *c
+	if clone.Phase == "" {
+		clone.Phase = domain.ClassPhaseTeaching
+	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	if clone.CreatedAt == "" {
 		clone.CreatedAt = now
@@ -101,6 +108,16 @@ func (s *ClassStore) UpdateClass(id string, patch ClassPatch) (*domain.Class, er
 	updated := *existing
 	if patch.Name != nil {
 		updated.Name = *patch.Name
+	}
+	if patch.Term != nil {
+		updated.Term = strings.TrimSpace(*patch.Term)
+	}
+	if patch.Phase != nil {
+		nextPhase := strings.TrimSpace(*patch.Phase)
+		if !domain.IsValidClassPhase(nextPhase) {
+			return nil, ErrInvalidClassPhase
+		}
+		updated.Phase = nextPhase
 	}
 	if patch.Status != nil {
 		next := domain.ClassStatus(*patch.Status)
@@ -137,4 +154,25 @@ func (s *ClassStore) ListSorted() []*domain.Class {
 	rows := listAll(s.col)
 	sort.Slice(rows, func(i, j int) bool { return rows[i].ID < rows[j].ID })
 	return rows
+}
+
+// ListFiltered 按 term / phase 过滤班级（空值不过滤），按 id 排序。
+func (s *ClassStore) ListFiltered(term, phase string) []*domain.Class {
+	term = strings.TrimSpace(term)
+	phase = strings.TrimSpace(phase)
+	rows := s.ListSorted()
+	if term == "" && phase == "" {
+		return rows
+	}
+	out := make([]*domain.Class, 0, len(rows))
+	for _, row := range rows {
+		if term != "" && row.Term != term {
+			continue
+		}
+		if phase != "" && row.Phase != phase {
+			continue
+		}
+		out = append(out, row)
+	}
+	return out
 }

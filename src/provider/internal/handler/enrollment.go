@@ -72,13 +72,20 @@ func (h *EnrollmentHandler) ListByClass(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 	}
-	rows := h.Enrollments.List(classID)
+	statusFilter := strings.TrimSpace(r.URL.Query().Get("status"))
+	if statusFilter != "" && !domain.IsValidEnrollmentStatus(statusFilter) {
+		writeError(w, http.StatusBadRequest, codeInvalidEnrollmentStatus, "invalid enrollment status")
+		return
+	}
+	rows := h.Enrollments.ListFiltered(classID, statusFilter)
 	views := make([]classEnrollmentView, 0, len(rows))
 	for _, row := range rows {
 		v := classEnrollmentView{
 			ID:        store.EnrollmentID(row.ClassID, row.LearnerID),
 			LearnerID: row.LearnerID,
 			Username:  row.Username,
+			Source:    row.Source,
+			Status:    row.Status,
 			CreatedAt: row.CreatedAt,
 		}
 		if learner, found := h.Learners.Get(row.LearnerID); found {
@@ -94,6 +101,8 @@ type classEnrollmentView struct {
 	LearnerID string `json:"learner_id"`
 	Name      string `json:"name,omitempty"`
 	Username  string `json:"username,omitempty"`
+	Source    string `json:"source,omitempty"`
+	Status    string `json:"status,omitempty"`
 	CreatedAt string `json:"created_at,omitempty"`
 }
 
@@ -176,6 +185,8 @@ func (h *EnrollmentHandler) SelfEnroll(w http.ResponseWriter, r *http.Request) {
 		ClassID:   classID,
 		LearnerID: learner.ID,
 		Username:  user.Username,
+		Source:    domain.EnrollmentSourceClass,
+		Status:    domain.EnrollmentStatusLearning,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, codeEnrollmentNotSaved, "enrollment not saved")
@@ -271,6 +282,8 @@ type adminEnrollRequest struct {
 	UserID    string `json:"user_id"`
 	LearnerID string `json:"learner_id"`
 	Username  string `json:"username"`
+	Source    string `json:"source"`
+	Status    string `json:"status"`
 }
 
 // AdminImport POST /admin/enrollments：管理员导入既有报名（迁移用，幂等，不受招生状态限制）。
@@ -302,6 +315,22 @@ func (h *EnrollmentHandler) AdminImport(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusNotFound, codeClassNotFound, "class not found")
 		return
 	}
+	source := strings.TrimSpace(req.Source)
+	if source == "" {
+		source = domain.EnrollmentSourceAdmin
+	}
+	if !domain.IsValidEnrollmentSource(source) {
+		writeError(w, http.StatusBadRequest, codeInvalidEnrollmentSource, "invalid enrollment source")
+		return
+	}
+	enrollStatus := strings.TrimSpace(req.Status)
+	if enrollStatus == "" {
+		enrollStatus = domain.EnrollmentStatusLearning
+	}
+	if !domain.IsValidEnrollmentStatus(enrollStatus) {
+		writeError(w, http.StatusBadRequest, codeInvalidEnrollmentStatus, "invalid enrollment status")
+		return
+	}
 	var learner *domain.Learner
 	if id := strings.TrimSpace(req.LearnerID); id != "" {
 		found, ok := h.Learners.Get(id)
@@ -317,6 +346,8 @@ func (h *EnrollmentHandler) AdminImport(w http.ResponseWriter, r *http.Request) 
 		ClassID:   req.ClassID,
 		LearnerID: learner.ID,
 		Username:  req.Username,
+		Source:    source,
+		Status:    enrollStatus,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, codeEnrollmentNotSaved, "enrollment not saved")

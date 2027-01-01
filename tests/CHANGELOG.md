@@ -2,7 +2,11 @@
 
 本文件记录 `tests` scope 的变更。`tests` 是独立 scope，走 `tests/*` tag 线发版本；版本号在根 `pyproject.toml`。
 
-## [Unreleased]
+## [0.2.0-beta.6] - 2027-01-01
+
+### Added
+
+- `tests/test_class_lifecycle.py`：班级生命周期端到端验收——建班带 `term` 与 `phase` → 匿名报名 401 / 登录学员报名（课堂报名 / 学习中）→ 练习与考试各一条作业 → `GET /classes/{id}/progress` 只算练习、考试类提交不进进度 → 结业记录写入与读取 → 归档后作业与提交写操作 409 `class_archived`、读仍 200。
 
 ### Changed
 
