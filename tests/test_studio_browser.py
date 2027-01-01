@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlparse
 
 from flutter_ui import FlutterUi
 from support import ADMIN, MONITOR, STUDENT, STUDENT2, seed_class, submit_as_student
@@ -39,6 +40,30 @@ def _login_studio(ui: FlutterUi, username: str, password: str) -> None:
     ui.type_into("密码", password)
     ui.tap("登录", exact=True)
     ui.wait_text("班级工作空间")
+
+
+def test_studio_load_has_no_external_resource_domains(browser_page: Any, studio_site: str, stack: Any) -> None:
+    """页面加载请求域名护栏：只允许本地栈/自家 API，出现外站域名即失败并列出清单。"""
+    page = browser_page
+    domains: set[str] = set()
+
+    def on_request(request: Any) -> None:
+        host = urlparse(request.url).hostname or ""
+        if host:
+            domains.add(host)
+
+    page.on("request", on_request)
+    ui = _studio(page, studio_site)
+    ui.open("/")
+    ui.wait_text("登录")
+
+    allowed = {"127.0.0.1", "localhost", "::1"}
+    for origin in (studio_site, stack.base, stack.auth_base):
+        host = urlparse(origin).hostname
+        if host:
+            allowed.add(host)
+    external = sorted(host for host in domains if host not in allowed)
+    assert external == [], f"页面加载出现外站域名：{external}；全部请求域名：{sorted(domains)}"
 
 
 def test_platform_admin_grants_and_revokes_on_admins_page(browser_page: Any, studio_site: str, stack: Any) -> None:

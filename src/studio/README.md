@@ -17,9 +17,11 @@
 flutter pub get
 flutter analyze
 flutter test
-flutter build web --release --target=lib/main_admin.dart
+flutter build web --release --target=lib/main_admin.dart --no-web-resources-cdn
 flutter run -d chrome --target=lib/main_admin.dart
 ```
+
+Flutter Web 默认从海外 CDN（www.gstatic.com / fonts.gstatic.com）取 CanvasKit 与字体，国内访问会卡死白屏；构建必须带 `--no-web-resources-cdn`，把资源本地化随产物一起发布，禁止外链资源。字体回退在 `web/flutter_bootstrap.js` 指向本地 `web/fonts/`（Roboto 与 Noto Sans SC 分片子集），不访问外站。
 
 线上部署走 `.github/workflows/deploy-studio.yml`（`studio/*` tag）。操作说明见 [doc/guide/class-workspace.md](doc/guide/class-workspace.md)；现状见 [STATUS.md](../../STATUS.md)。
 

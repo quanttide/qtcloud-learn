@@ -35,7 +35,7 @@ jobs:
         working-directory: src/studio
         run: |
           flutter pub get
-          flutter build web --release --target=lib/main_admin.dart \
+          flutter build web --release --target=lib/main_admin.dart --no-web-resources-cdn \
             --dart-define=QTCLOUD_LEARN_API_URL=${{ vars.QTCLOUD_LEARN_API_URL }}
 
       - name: Setup ossutil

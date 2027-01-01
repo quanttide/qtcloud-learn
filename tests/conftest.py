@@ -269,6 +269,7 @@ def studio_dist(tmp_path_factory: pytest.TempPathFactory, stack_ports: dict[str,
             "web",
             "--release",
             "--target=lib/main_admin.dart",
+            "--no-web-resources-cdn",
             f"--dart-define=QTCLOUD_LEARN_API_URL=http://127.0.0.1:{stack_ports['api']}",
             f"--dart-define=QTCLOUD_AUTH_API_BASE_URL=http://127.0.0.1:{stack_ports['auth']}/qtcloud-auth",
             "--output",
@@ -299,7 +300,7 @@ class _SiteHandler(BaseHTTPRequestHandler):
         raw = target.read_bytes()
         ctype = "text/html"
         suffix = target.suffix
-        if suffix == ".js":
+        if suffix in (".js", ".mjs"):
             ctype = "text/javascript"
         elif suffix == ".css":
             ctype = "text/css"
@@ -307,6 +308,16 @@ class _SiteHandler(BaseHTTPRequestHandler):
             ctype = "application/json"
         elif suffix == ".svg":
             ctype = "image/svg+xml"
+        elif suffix == ".wasm":
+            ctype = "application/wasm"
+        elif suffix == ".png":
+            ctype = "image/png"
+        elif suffix == ".ttf":
+            ctype = "font/ttf"
+        elif suffix == ".otf":
+            ctype = "font/otf"
+        elif suffix == ".woff2":
+            ctype = "font/woff2"
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(raw)))

@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.2.0-beta.3] - 2027-01-01
+
+### Fixed
+
+- 构建资源本地化（禁用海外 CDN 取 CanvasKit 与字体）：`flutter build web` 统一带 `--no-web-resources-cdn`，`web/flutter_bootstrap.js` 把字体回退指向本地 `web/fonts/`（Roboto 与 Noto Sans SC 分片子集），不再请求 www.gstatic.com / fonts.gstatic.com，修国内访问白屏；部署 workflow、tests 构建夹具与 README 构建示例同一条命令。
+
+### Added
+
+- tests 浏览器外链域名护栏：页面加载过程中收集 playwright `request` 域名，只允许 127.0.0.1 / localhost（本地栈）与自家 API，出现 gstatic、googleapis、cdnjs 等外站域名即失败并列出域名清单。
+
 ## [0.2.0-beta.2] - 2027-01-01
 
 ### Added
