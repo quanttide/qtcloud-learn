@@ -1,24 +1,24 @@
 """考试链路端到端验收（契约级）：考试对象、四步提交、逐条判定与资格。
 
-真实 provider + 假身份云，不碰界面；断言只写真实返回值。
+真实 provider + 假身份云 + 课程云替身（tests/course_catalog.py），不碰界面；断言只写真实返回值。
 """
 
 from __future__ import annotations
 
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+import pytest
+
+from course_catalog import get_course_catalog
 from support import ADMIN, MONITOR, STUDENT, seed_class
 
-COURSE_ID = "production-internship"
-LESSON_IDS = [
-    "production-internship-exam-proposal",
-    "production-internship-exam-midterm",
-    "production-internship-exam-delivery",
-    "production-internship-exam-retrospective",
-]
-CRITERIA = ["cri-294", "cri-295", "cri-296", "cri-297", "cri-298", "cri-299"]
+CATALOG = get_course_catalog()
+COURSE_ID = CATALOG["course_id"]
+LESSON_IDS = CATALOG["lesson_ids"]
+CRITERION_IDS = CATALOG["criterion_ids"]
 STEPS = ["提案", "中期", "交付", "复盘"]
 LEARNER_SLUG = "stu-jia"
 
@@ -29,6 +29,15 @@ def _window(open_offset_hours: float, close_offset_hours: float) -> dict[str, st
     return {
         "open": (now + timedelta(hours=open_offset_hours)).strftime(fmt),
         "close": (now + timedelta(hours=close_offset_hours)).strftime(fmt),
+    }
+
+
+def _window_seconds(open_offset_seconds: int, close_offset_seconds: int) -> dict[str, str]:
+    now = datetime.now(timezone.utc)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    return {
+        "open": (now + timedelta(seconds=open_offset_seconds)).strftime(fmt),
+        "close": (now + timedelta(seconds=close_offset_seconds)).strftime(fmt),
     }
 
 
@@ -82,12 +91,12 @@ def _grade(stack: Any, exam_id: str, checks: list[dict[str, Any]], conclusion: s
 
 def _all_passed_checks() -> list[dict[str, Any]]:
     checks: list[dict[str, Any]] = []
-    for index, criterion_id in enumerate(CRITERIA):
+    for item in CATALOG["criteria"]:
         checks.append(
             {
-                "criterion_id": criterion_id,
+                "criterion_id": item["id"],
                 "passed": True,
-                "note": "客户验收通过" if index == 0 else f"逐条通过 {criterion_id}",
+                "note": "客户验收通过" if item.get("gate") else f"逐条通过 {item['id']}",
             }
         )
     return checks
@@ -110,10 +119,17 @@ def test_exam_main_loop(stack: Any) -> None:
     assert [row["step"] for row in rows] == STEPS, rows
     assert [row["round"] for row in rows] == [1, 1, 1, 1], rows
 
-    status, grade = _grade(stack, exam_id, _all_passed_checks(), "passed")
+    checks = _all_passed_checks()
+    assert {check["criterion_id"] for check in checks} == set(CRITERION_IDS)
+    status, grade = _grade(stack, exam_id, checks, "passed")
     assert status == 201, (status, grade)
     assert grade["conclusion"] == "passed", grade
-    assert len(grade["checks"]) == 6, grade
+    assert len(grade["checks"]) == len(CRITERION_IDS) == 6, grade
+    graded_ids = [check["criterion_id"] for check in grade["checks"]]
+    assert set(graded_ids) == set(CRITERION_IDS), grade
+    assert all(cid in CRITERION_IDS for cid in graded_ids), grade
+    by_id = {check["criterion_id"]: check for check in grade["checks"]}
+    assert by_id[CATALOG["gate_criterion_id"]]["passed"] is True, by_id
     # 评分人由登录身份署名（实现取 token 用户名）。
     assert grade["grader"] == "admin", grade
     assert grade["history"] == [], grade
@@ -149,8 +165,8 @@ def test_exam_grade_rejects_passed_with_failed_check(stack: Any) -> None:
     seed_class(stack)
     exam = _create_exam(stack)
     checks = [
-        {"criterion_id": "cri-294", "passed": True, "note": "客户验收通过"},
-        {"criterion_id": "cri-295", "passed": False, "note": "未通过"},
+        {"criterion_id": CATALOG["gate_criterion_id"], "passed": True, "note": "客户验收通过"},
+        {"criterion_id": CRITERION_IDS[1], "passed": False, "note": "未通过"},
     ]
     status, body = _grade(stack, exam["id"], checks, "passed")
     assert status == 400, (status, body)
@@ -188,3 +204,81 @@ def test_exam_retake_overwrites_entitlement(stack: Any) -> None:
     ent = current[0]
     assert ent["exam_id"] == second_exam["id"], ent
     assert ent["granted_at"] > first_granted_at, (ent, first_granted_at)
+
+
+def test_exam_window_boundary(stack: Any) -> None:
+    """窗口边界：now-60s 开、now+2s 关，窗口内先成功；sleep 3s 后同 step 再交被窗口拒绝。"""
+    seed_class(stack)
+    exam = _create_exam(stack, window=_window_seconds(-60, 2), attempts_limit=1)
+    first = _submit_step(stack, exam["id"], "提案")
+    assert first["round"] == 1, first
+
+    time.sleep(3)
+    status, body = stack.http(
+        "POST",
+        f"/exams/{exam['id']}/submissions",
+        STUDENT,
+        {"step": "提案", "payload": {"url": "https://example.com/exam/late", "note": "关窗后"}},
+    )
+    # 实现先查窗口再查轮次，关窗后返回 exam_window_closed。
+    assert status == 409, (status, body)
+    assert body["error"]["code"] == "exam_window_closed", body
+
+
+@pytest.mark.xfail(strict=False, reason="并发保护缺失")
+def test_exam_concurrent_same_step(stack: Any) -> None:
+    """并发：两线程同时提交同一 step，最终轮次必须自洽（无重复轮次、严格单调）。"""
+    seed_class(stack)
+    exam = _create_exam(stack, attempts_limit=2)
+    barrier = threading.Barrier(2)
+    results: list[tuple[int, Any]] = []
+
+    def worker(index: int) -> None:
+        barrier.wait()
+        status, body = stack.http(
+            "POST",
+            f"/exams/{exam['id']}/submissions",
+            STUDENT,
+            {"step": "提案", "payload": {"url": f"https://example.com/exam/concurrent-{index}", "note": "并发"}},
+        )
+        results.append((status, body))
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(results) == 2, results
+    assert sorted(status for status, _ in results) in ([201, 201], [201, 409]), results
+    status, rows = stack.http("GET", f"/exams/{exam['id']}/submissions", MONITOR)
+    assert status == 200, (status, rows)
+    rounds = [row["round"] for row in rows if row["step"] == "提案"]
+    assert len(rounds) in (1, 2), rows
+    assert sorted(rounds) == list(range(1, len(rounds) + 1)), f"轮次不单调：{rounds}"
+    assert len(set(rounds)) == len(rounds), f"并发轮次重复：{rounds}"
+
+
+def test_exam_course_version_supersedes_entitlement(stack: Any) -> None:
+    """课程版本：v1 通过得资格；v2 建考把旧资格标过期，v2 判定通过后由新资格取代。"""
+    _seed_with_slug(stack)
+    v1_exam = _create_exam(stack, course_version="v1")
+    status, body = _grade(stack, v1_exam["id"], _all_passed_checks(), "passed")
+    assert status == 201, (status, body)
+    status, rows = stack.http("GET", f"/entitlements?course={COURSE_ID}", None)
+    assert status == 200 and len(rows) == 1, (status, rows)
+    assert rows[0]["course_version"] == "v1", rows
+
+    v2_exam = _create_exam(stack, course_version="v2")
+    status, expired = stack.http("GET", f"/entitlements?course={COURSE_ID}", None)
+    assert status == 200 and len(expired) == 1, (status, expired)
+    assert expired[0]["expires_at"], expired  # 建 v2 考试后旧版本资格被标过期
+
+    status, body = _grade(stack, v2_exam["id"], _all_passed_checks(), "passed")
+    assert status == 201, (status, body)
+    status, current = stack.http("GET", f"/entitlements?course={COURSE_ID}", None)
+    assert status == 200 and len(current) == 1, (status, current)
+    ent = current[0]
+    assert ent["course_version"] == "v2", ent
+    assert ent["exam_id"] == v2_exam["id"], ent
+    assert not ent.get("expires_at"), ent

@@ -2,6 +2,18 @@
 
 本文件记录 `tests` scope 的变更。`tests` 是独立 scope，走 `tests/*` tag 线发版本；版本号在根 `pyproject.toml`。
 
+## [0.2.0-beta.5] - 2027-01-01
+
+### Added
+
+- `tests/course_catalog.py`：课程云替身（生产实习期末考四课时 id 与六条判据 id，含闸门判据）；`tests/test_exam_loop.py` 的课时与判据全部从替身取，并断言判分 criterion id 全部来自替身。
+- 新增三类模拟用例：窗口边界（now-60s 开、now+2s 关，窗口内成功；sleep 3s 后同 step 再交回 `exam_window_closed` 409）、并发同 step 提交（两线程；存在并发保护缺失时以 `xfail(strict=False)` 记录，reason「并发保护缺失」）、课程版本过期/取代（v1 资格在 v2 建考时标过期，v2 判过后由新资格取代；实现已有该逻辑，断言通过，未设 xfail）。
+- `tests/README.md` 新增「不覆盖清单与理由」：FC 冷启动与对象存储驱动差异、邮件与群通知、真身份云登录跳转、判得准不准与真人体验。
+
+### 发布记录（2027-01-01）
+
+- tag `tests/v0.2.0-beta.5`；`uv run pytest tests/test_exam_loop.py -q` 8 项通过（含 1 项 `xfail(strict=False)` 并发保护用例可按实测通过或 xfail）。
+
 ## [0.2.0-beta.4] - 2027-01-01
 
 ### Added
