@@ -13,9 +13,11 @@ import (
 )
 
 var (
-	ErrExamNotFound     = errors.New("exam not found")
-	ErrExamExists       = errors.New("exam already exists")
-	ErrExamGradeMissing = errors.New("exam grade not found")
+	ErrExamNotFound         = errors.New("exam not found")
+	ErrExamExists           = errors.New("exam already exists")
+	ErrExamGradeMissing     = errors.New("exam grade not found")
+	ErrEntitlementNotFound  = errors.New("entitlement not found")
+	ErrEntitlementNotActive = errors.New("entitlement not active")
 )
 
 // ExaminationStore 是 Examination 的快照集合仓储。
@@ -256,25 +258,77 @@ func (s *ExamGradeStore) FindByExamLearner(examID, learnerID string) (*domain.Ex
 	return nil, false
 }
 
-// EntitlementStore 是 Entitlement 的快照集合仓储；同一 learner 同一课程只有一条有效记录。
+// EntitlementStore 是资格事件账本仓储（集合 entitlement_events）；
+// 对外当前有效资格由事件派生：最新 grant 且未被后续 supersede / expire / revoke。
 type EntitlementStore struct {
 	mu  sync.Mutex
-	col *repo.Collection[domain.Entitlement]
+	col *repo.Collection[domain.EntitlementEvent]
 }
 
 func NewEntitlementStore(storages ...repo.Storage) *EntitlementStore {
-	return &EntitlementStore{col: repo.NewCollection[domain.Entitlement](repoStorage(storages), "entitlement")}
+	return &EntitlementStore{col: repo.NewCollection[domain.EntitlementEvent](repoStorage(storages), "entitlement_events")}
 }
 
 func entitlementKey(learnerID, courseID string) string {
 	return learnerID + ":" + courseID
 }
 
-func (s *EntitlementStore) List() []*domain.Entitlement {
+func eventOrderLess(a, b *domain.EntitlementEvent) bool {
+	if a.At != b.At {
+		return a.At < b.At
+	}
+	na, oka := numericSuffix(a.ID)
+	nb, okb := numericSuffix(b.ID)
+	if oka && okb && na != nb {
+		return na < nb
+	}
+	return a.ID < b.ID
+}
+
+func (s *EntitlementStore) sortedEventsLocked() []*domain.EntitlementEvent {
 	rows := listAll(s.col)
-	out := make([]*domain.Entitlement, 0, len(rows))
+	out := make([]*domain.EntitlementEvent, 0, len(rows))
 	for _, row := range rows {
 		clone := *row
+		out = append(out, &clone)
+	}
+	sort.Slice(out, func(i, j int) bool { return eventOrderLess(out[i], out[j]) })
+	return out
+}
+
+type activeEntitlement struct {
+	Entitlement  domain.Entitlement
+	GrantEventID string
+}
+
+func deriveCurrentEntitlements(events []*domain.EntitlementEvent) map[string]activeEntitlement {
+	active := map[string]activeEntitlement{}
+	for _, ev := range events {
+		key := entitlementKey(ev.LearnerID, ev.CourseID)
+		switch ev.Kind {
+		case domain.EntitlementEventGrant:
+			active[key] = activeEntitlement{
+				Entitlement: domain.Entitlement{
+					LearnerID:     ev.LearnerID,
+					CourseID:      ev.CourseID,
+					ExamID:        ev.ExamID,
+					CourseVersion: ev.CourseVersion,
+					Conclusion:    ev.Conclusion,
+					GrantedAt:     ev.At,
+				},
+				GrantEventID: ev.ID,
+			}
+		case domain.EntitlementEventSupersede, domain.EntitlementEventExpire, domain.EntitlementEventRevoke:
+			delete(active, key)
+		}
+	}
+	return active
+}
+
+func currentEntitlementList(active map[string]activeEntitlement) []*domain.Entitlement {
+	out := make([]*domain.Entitlement, 0, len(active))
+	for _, rec := range active {
+		clone := rec.Entitlement
 		out = append(out, &clone)
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -286,45 +340,39 @@ func (s *EntitlementStore) List() []*domain.Entitlement {
 	return out
 }
 
-func (s *EntitlementStore) GetByLearnerCourse(learnerID, courseID string) (*domain.Entitlement, bool) {
-	row, err := s.col.Get(entitlementKey(learnerID, courseID))
-	if err != nil {
-		return nil, false
+func (s *EntitlementStore) appendEventLocked(ev *domain.EntitlementEvent) (*domain.EntitlementEvent, error) {
+	clone := *ev
+	if clone.ID == "" {
+		id, err := nextID(s.col, "evt")
+		if err != nil {
+			return nil, err
+		}
+		clone.ID = id
 	}
-	clone := *row
-	return &clone, true
-}
-
-// Put 覆盖同一 learner 同一课程的资格记录。
-func (s *EntitlementStore) Put(e *domain.Entitlement) (*domain.Entitlement, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	clone := *e
-	if clone.CourseVersion == "" {
-		clone.CourseVersion = ""
+	if clone.At == "" {
+		clone.At = time.Now().UTC().Format(time.RFC3339)
 	}
-	if err := s.col.Put(entitlementKey(clone.LearnerID, clone.CourseID), &clone); err != nil {
+	if err := s.col.Put(clone.ID, &clone); err != nil {
 		return nil, err
 	}
 	return &clone, nil
 }
 
-// ExpireOtherVersions 课程版本变更时把该课程旧版本的资格标记过期（写入 expires_at）。
-func (s *EntitlementStore) ExpireOtherVersions(courseID, courseVersion, expiresAt string) int {
+func (s *EntitlementStore) List() []*domain.Entitlement {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	changed := 0
-	for _, row := range listAll(s.col) {
-		if row.CourseID != courseID || row.CourseVersion == courseVersion || row.ExpiresAt != "" {
-			continue
-		}
-		clone := *row
-		clone.ExpiresAt = expiresAt
-		if err := s.col.Put(entitlementKey(clone.LearnerID, clone.CourseID), &clone); err == nil {
-			changed++
-		}
+	return currentEntitlementList(deriveCurrentEntitlements(s.sortedEventsLocked()))
+}
+
+func (s *EntitlementStore) GetByLearnerCourse(learnerID, courseID string) (*domain.Entitlement, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, ok := deriveCurrentEntitlements(s.sortedEventsLocked())[entitlementKey(learnerID, courseID)]
+	if !ok {
+		return nil, false
 	}
-	return changed
+	clone := rec.Entitlement
+	return &clone, true
 }
 
 func (s *EntitlementStore) ListByLearner(learnerID string) []*domain.Entitlement {
@@ -346,4 +394,110 @@ func (s *EntitlementStore) ListByCourse(courseID string) []*domain.Entitlement {
 		}
 	}
 	return rows
+}
+
+// ListEventsByLearner 返回某 learner 的资格事件（按时间升序、同秒按事件序号升序）。
+func (s *EntitlementStore) ListEventsByLearner(learnerID, courseID string) []*domain.EntitlementEvent {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	courseID = strings.TrimSpace(courseID)
+	rows := make([]*domain.EntitlementEvent, 0)
+	for _, ev := range s.sortedEventsLocked() {
+		if ev.LearnerID != learnerID {
+			continue
+		}
+		if courseID != "" && ev.CourseID != courseID {
+			continue
+		}
+		rows = append(rows, ev)
+	}
+	return rows
+}
+
+// Grant 写签发事件：同 learner 同课程已有有效资格时先追加 supersede（旧一条）再追加 grant（新一条）。
+func (s *EntitlementStore) Grant(learnerID, courseID, examID, courseVersion, conclusion, by, reason string) (*domain.Entitlement, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now().UTC().Format(time.RFC3339)
+	active := deriveCurrentEntitlements(s.sortedEventsLocked())
+	key := entitlementKey(learnerID, courseID)
+	if prev, ok := active[key]; ok {
+		if _, err := s.appendEventLocked(&domain.EntitlementEvent{
+			LearnerID: learnerID, CourseID: courseID, ExamID: prev.Entitlement.ExamID,
+			CourseVersion: prev.Entitlement.CourseVersion, Kind: domain.EntitlementEventSupersede,
+			Conclusion: prev.Entitlement.Conclusion, At: now, By: by, Reason: "被新考取代",
+		}); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := s.appendEventLocked(&domain.EntitlementEvent{
+		LearnerID: learnerID, CourseID: courseID, ExamID: examID, CourseVersion: courseVersion,
+		Kind: domain.EntitlementEventGrant, Conclusion: conclusion, At: now, By: by, Reason: reason,
+	}); err != nil {
+		return nil, err
+	}
+	return &domain.Entitlement{
+		LearnerID: learnerID, CourseID: courseID, ExamID: examID, CourseVersion: courseVersion,
+		Conclusion: conclusion, GrantedAt: now,
+	}, nil
+}
+
+// ExpireCourseVersion 课程版本变更时给旧版本的有效资格写 expire 事件。
+func (s *EntitlementStore) ExpireCourseVersion(courseID, courseVersion, by, reason string) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if reason == "" {
+		reason = "课程版本变更"
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	active := deriveCurrentEntitlements(s.sortedEventsLocked())
+	keys := make([]string, 0, len(active))
+	for key := range active {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	changed := 0
+	for _, key := range keys {
+		rec := active[key]
+		if rec.Entitlement.CourseID != courseID || rec.Entitlement.CourseVersion == courseVersion {
+			continue
+		}
+		if _, err := s.appendEventLocked(&domain.EntitlementEvent{
+			LearnerID: rec.Entitlement.LearnerID, CourseID: rec.Entitlement.CourseID,
+			ExamID: rec.Entitlement.ExamID, CourseVersion: rec.Entitlement.CourseVersion,
+			Kind: domain.EntitlementEventExpire, Conclusion: rec.Entitlement.Conclusion,
+			At: now, By: by, Reason: reason,
+		}); err != nil {
+			return changed, err
+		}
+		changed++
+	}
+	return changed, nil
+}
+
+// Revoke 撤回当前有效资格（按当前 grant 事件 id），写 revoke 事件；要求 reason 非空。
+func (s *EntitlementStore) Revoke(eventID, by, reason string) (*domain.EntitlementEvent, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	events := s.sortedEventsLocked()
+	var target *domain.EntitlementEvent
+	for _, ev := range events {
+		if ev.ID == eventID {
+			target = ev
+			break
+		}
+	}
+	if target == nil {
+		return nil, ErrEntitlementNotFound
+	}
+	active := deriveCurrentEntitlements(events)
+	rec, ok := active[entitlementKey(target.LearnerID, target.CourseID)]
+	if !ok || rec.GrantEventID != target.ID {
+		return nil, ErrEntitlementNotActive
+	}
+	return s.appendEventLocked(&domain.EntitlementEvent{
+		LearnerID: target.LearnerID, CourseID: target.CourseID, ExamID: target.ExamID,
+		CourseVersion: target.CourseVersion, Kind: domain.EntitlementEventRevoke,
+		Conclusion: target.Conclusion, By: by, Reason: reason,
+	})
 }

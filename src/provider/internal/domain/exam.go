@@ -92,7 +92,7 @@ type ExamGrade struct {
 	History    []ExamGradeHistory `json:"history"`
 }
 
-// Entitlement 是考试通过后派生的资格；同一 learner 同一课程重考通过覆盖前一条。
+// Entitlement 是考试通过后派生的当前有效资格；对外只读这一条。
 type Entitlement struct {
 	LearnerID     string `json:"learner_id"`
 	CourseID      string `json:"course_id"`
@@ -101,6 +101,28 @@ type Entitlement struct {
 	Conclusion    string `json:"conclusion"`
 	GrantedAt     string `json:"granted_at,omitempty"`
 	ExpiresAt     string `json:"expires_at,omitempty"`
+}
+
+// 资格事件类型：签发 / 被新考取代 / 课程版本变更过期 / 撤回。
+const (
+	EntitlementEventGrant     = "grant"
+	EntitlementEventSupersede = "supersede"
+	EntitlementEventExpire    = "expire"
+	EntitlementEventRevoke    = "revoke"
+)
+
+// EntitlementEvent 是资格账本的一条追加式事件（写入只加不删）。
+type EntitlementEvent struct {
+	ID            string `json:"id"`
+	LearnerID     string `json:"learner_id"`
+	CourseID      string `json:"course_id"`
+	ExamID        string `json:"exam_id,omitempty"`
+	CourseVersion string `json:"course_version,omitempty"`
+	Kind          string `json:"kind"`
+	Conclusion    string `json:"conclusion,omitempty"`
+	At            string `json:"at,omitempty"`
+	By            string `json:"by,omitempty"`
+	Reason        string `json:"reason,omitempty"`
 }
 
 // IsValidExamStatus 判定考试状态是否合法。

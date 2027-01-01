@@ -10,8 +10,6 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-import pytest
-
 from course_catalog import get_course_catalog
 from support import ADMIN, MONITOR, STUDENT, seed_class
 
@@ -225,11 +223,10 @@ def test_exam_window_boundary(stack: Any) -> None:
     assert body["error"]["code"] == "exam_window_closed", body
 
 
-@pytest.mark.xfail(strict=False, reason="并发保护缺失")
 def test_exam_concurrent_same_step(stack: Any) -> None:
-    """并发：两线程同时提交同一 step，最终轮次必须自洽（无重复轮次、严格单调）。"""
+    """并发：两线程同时提交同一 step（attempts_limit=1），一次 201、一次 409，轮次无重复。"""
     seed_class(stack)
-    exam = _create_exam(stack, attempts_limit=2)
+    exam = _create_exam(stack, attempts_limit=1)
     barrier = threading.Barrier(2)
     results: list[tuple[int, Any]] = []
 
@@ -250,13 +247,15 @@ def test_exam_concurrent_same_step(stack: Any) -> None:
         t.join()
 
     assert len(results) == 2, results
-    assert sorted(status for status, _ in results) in ([201, 201], [201, 409]), results
+    statuses = sorted(status for status, _ in results)
+    assert statuses == [201, 409], results
+    conflict = next(body for status, body in results if status == 409)
+    assert conflict["error"]["code"] == "exam_attempts_exhausted", conflict
     status, rows = stack.http("GET", f"/exams/{exam['id']}/submissions", MONITOR)
     assert status == 200, (status, rows)
     rounds = [row["round"] for row in rows if row["step"] == "提案"]
-    assert len(rounds) in (1, 2), rows
-    assert sorted(rounds) == list(range(1, len(rounds) + 1)), f"轮次不单调：{rounds}"
-    assert len(set(rounds)) == len(rounds), f"并发轮次重复：{rounds}"
+    assert len(rows) == 1, rows
+    assert rounds == [1], f"并发轮次重复：{rows}"
 
 
 def test_exam_course_version_supersedes_entitlement(stack: Any) -> None:
@@ -270,9 +269,13 @@ def test_exam_course_version_supersedes_entitlement(stack: Any) -> None:
     assert rows[0]["course_version"] == "v1", rows
 
     v2_exam = _create_exam(stack, course_version="v2")
+    # 课程版本变更写 expire 事件；对外只返回当前有效一条，旧资格不再出现在当前视图。
     status, expired = stack.http("GET", f"/entitlements?course={COURSE_ID}", None)
-    assert status == 200 and len(expired) == 1, (status, expired)
-    assert expired[0]["expires_at"], expired  # 建 v2 考试后旧版本资格被标过期
+    assert status == 200 and expired == [], (status, expired)
+    status, history = stack.http(
+        "GET", f"/learners/{LEARNER_SLUG}/entitlements/history?course={COURSE_ID}", None
+    )
+    assert status == 200 and [event["kind"] for event in history] == ["grant", "expire"], (status, history)
 
     status, body = _grade(stack, v2_exam["id"], _all_passed_checks(), "passed")
     assert status == 201, (status, body)
@@ -282,3 +285,53 @@ def test_exam_course_version_supersedes_entitlement(stack: Any) -> None:
     assert ent["course_version"] == "v2", ent
     assert ent["exam_id"] == v2_exam["id"], ent
     assert not ent.get("expires_at"), ent
+
+
+def test_exam_entitlement_history_grant_supersede_revoke(stack: Any) -> None:
+    """资格历史：grant → supersede（旧）+ grant（新）→ revoke；三种事件可查，撤回后当前有效为空。"""
+    _seed_with_slug(stack)
+    exam1 = _create_exam(stack, course_version="v1")
+    status, body = _grade(stack, exam1["id"], _all_passed_checks(), "passed")
+    assert status == 201, (status, body)
+
+    exam2 = _create_exam(stack, course_version="v1")
+    status, body = _grade(stack, exam2["id"], _all_passed_checks(), "passed")
+    assert status == 201, (status, body)
+
+    status, current = stack.http("GET", f"/learners/{LEARNER_SLUG}/entitlements?course={COURSE_ID}", None)
+    assert status == 200 and len(current) == 1, (status, current)
+    assert current[0]["exam_id"] == exam2["id"], current
+
+    status, events = stack.http(
+        "GET", f"/learners/{LEARNER_SLUG}/entitlements/history?course={COURSE_ID}", None
+    )
+    assert status == 200, (status, events)
+    kinds = [event["kind"] for event in events]
+    # 写入口径：同课程再次通过写 supersede（旧一条）+ grant（新一条），故二次通过后共 3 条事件。
+    assert kinds == ["grant", "supersede", "grant"], events
+    for event in events:
+        assert event["id"] and event["learner_id"] == "l-stu", event
+        assert event["course_id"] == COURSE_ID and event["course_version"] == "v1", event
+        assert event["exam_id"] and event["conclusion"] == "passed", event
+        assert event["at"] and event["by"] == "admin", event
+
+    active_grant_id = [event["id"] for event in events if event["kind"] == "grant"][-1]
+    status, body = stack.http("POST", f"/entitlements/{active_grant_id}/revoke", ADMIN, {"reason": "  "})
+    assert status == 400 and body["error"]["code"] == "reason_required", (status, body)
+
+    status, revoked = stack.http(
+        "POST", f"/entitlements/{active_grant_id}/revoke", ADMIN, {"reason": "材料造假"}
+    )
+    assert status == 200, (status, revoked)
+    assert revoked["kind"] == "revoke" and revoked["reason"] == "材料造假", revoked
+
+    status, current = stack.http("GET", f"/learners/{LEARNER_SLUG}/entitlements?course={COURSE_ID}", None)
+    assert status == 200 and current == [], (status, current)
+    status, events = stack.http(
+        "GET", f"/learners/{LEARNER_SLUG}/entitlements/history?course={COURSE_ID}", None
+    )
+    assert status == 200, (status, events)
+    kinds = [event["kind"] for event in events]
+    assert kinds == ["grant", "supersede", "grant", "revoke"], events
+    assert kinds.index("grant") < kinds.index("supersede") < kinds.index("revoke")
+    assert {"grant", "supersede", "revoke"} <= set(kinds)

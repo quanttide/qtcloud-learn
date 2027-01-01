@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/quanttide/qtcloud-learn-provider/internal/domain"
@@ -26,6 +27,8 @@ type ExamHandler struct {
 	Enrollments  *store.EnrollmentStore
 	Grants       *store.GrantStore
 	Auth         *identity.Client
+
+	submissionMu sync.Mutex
 }
 
 func NewExamHandler(exams *store.ExaminationStore, submissions *store.ExamSubmissionStore,
@@ -181,7 +184,10 @@ func (h *ExamHandler) CreateExam(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if created.CourseVersion != "" {
-		h.Entitlements.ExpireOtherVersions(created.CourseID, created.CourseVersion, time.Now().UTC().Format(time.RFC3339))
+		if _, err := h.Entitlements.ExpireCourseVersion(created.CourseID, created.CourseVersion, examActor(user), "课程版本变更"); err != nil {
+			writeError(w, http.StatusInternalServerError, codeEntitlementNotSaved, "entitlement not saved")
+			return
+		}
 	}
 	writeJSON(w, http.StatusCreated, created)
 }
@@ -334,7 +340,10 @@ func (h *ExamHandler) UpdateExam(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if saved.CourseVersion != existing.CourseVersion || saved.CourseID != existing.CourseID {
-		h.Entitlements.ExpireOtherVersions(saved.CourseID, saved.CourseVersion, time.Now().UTC().Format(time.RFC3339))
+		if _, err := h.Entitlements.ExpireCourseVersion(saved.CourseID, saved.CourseVersion, examActor(user), "课程版本变更"); err != nil {
+			writeError(w, http.StatusInternalServerError, codeEntitlementNotSaved, "entitlement not saved")
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, saved)
 }
@@ -389,6 +398,9 @@ func (h *ExamHandler) CreateExamSubmission(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, codeInvalidExamStep, "invalid exam step")
 		return
 	}
+	// 同一 exam + learner + step 的轮次检查与写入串行化，避免并发提交出现重复 round。
+	h.submissionMu.Lock()
+	defer h.submissionMu.Unlock()
 	count := h.Submissions.CountByExamLearnerStep(e.ID, learner.ID, step)
 	if count >= e.AttemptsLimit {
 		writeError(w, http.StatusConflict, codeExamAttemptsExhausted, "exam attempts exhausted")
@@ -552,15 +564,7 @@ func (h *ExamHandler) CreateExamGrade(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if conclusion == domain.ExamConclusionPassed {
-		if _, err := h.Entitlements.Put(&domain.Entitlement{
-			LearnerID:     learnerID,
-			CourseID:      e.CourseID,
-			ExamID:        e.ID,
-			CourseVersion: e.CourseVersion,
-			Conclusion:    conclusion,
-			GrantedAt:     now,
-			ExpiresAt:     "",
-		}); err != nil {
+		if _, err := h.Entitlements.Grant(learnerID, e.CourseID, e.ID, e.CourseVersion, conclusion, grader, "考试通过"); err != nil {
 			writeError(w, http.StatusInternalServerError, codeEntitlementNotSaved, "entitlement not saved")
 			return
 		}
@@ -644,6 +648,72 @@ func (h *ExamHandler) ListEntitlements(w http.ResponseWriter, r *http.Request) {
 		rows = []*domain.Entitlement{}
 	}
 	writeJSON(w, http.StatusOK, rows)
+}
+
+// ListLearnerEntitlementHistory GET /learners/{learnerSlug}/entitlements/history?course=：
+// 对内资格账本（事件列表，按时间升序）。
+func (h *ExamHandler) ListLearnerEntitlementHistory(w http.ResponseWriter, r *http.Request) {
+	slug := strings.TrimSpace(r.PathValue("learnerSlug"))
+	learner, ok := h.Learners.FindBySlug(slug)
+	if !ok {
+		writeError(w, http.StatusNotFound, codeLearnerNotFound, "learner not found")
+		return
+	}
+	course := strings.TrimSpace(r.URL.Query().Get("course"))
+	rows := h.Entitlements.ListEventsByLearner(learner.ID, course)
+	if rows == nil {
+		rows = []*domain.EntitlementEvent{}
+	}
+	writeJSON(w, http.StatusOK, rows)
+}
+
+type revokeEntitlementRequest struct {
+	Reason string `json:"reason"`
+}
+
+// RevokeEntitlement POST /entitlements/{id}/revoke：管理员撤回当前有效资格（按当前 grant 事件 id），写 revoke 事件。
+func (h *ExamHandler) RevokeEntitlement(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticate(w, r, h.Auth)
+	if !ok {
+		return
+	}
+	if !isAdmin(user) {
+		writeError(w, http.StatusForbidden, codeAdminRequired, "admin required")
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	var req revokeEntitlementRequest
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, codeInvalidBody, "invalid body")
+		return
+	}
+	reason := strings.TrimSpace(req.Reason)
+	if reason == "" {
+		writeError(w, http.StatusBadRequest, codeReasonRequired, "reason required")
+		return
+	}
+	ev, err := h.Entitlements.Revoke(id, examActor(user), reason)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrEntitlementNotFound):
+			writeError(w, http.StatusNotFound, codeEntitlementNotFound, "entitlement not found")
+		case errors.Is(err, store.ErrEntitlementNotActive):
+			writeError(w, http.StatusConflict, codeEntitlementNotActive, "entitlement not active")
+		default:
+			writeError(w, http.StatusInternalServerError, codeEntitlementNotSaved, "entitlement not saved")
+		}
+		return
+	}
+	writeJSON(w, http.StatusOK, ev)
+}
+
+func examActor(user identity.User) string {
+	if strings.TrimSpace(user.Username) != "" {
+		return user.Username
+	}
+	return user.Sub
 }
 
 func (h *ExamHandler) hasGrant(user identity.User, classID string) bool {

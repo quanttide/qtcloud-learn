@@ -65,6 +65,61 @@ func TestExamHandler_AssignmentType(t *testing.T) {
 	assertError(t, adminRequest(t, mux, http.MethodPut, "/assignments/"+id, `{"type":"其它"}`), 400, "invalid_assignment_type")
 }
 
+func TestExamHandler_EntitlementHistoryAndRevoke(t *testing.T) {
+	mux := setupMux(t)
+	seedExamEnv(t, mux)
+
+	exam1 := createExam(t, mux, "c1", "v1", 1, -time.Hour, time.Hour, "open")
+	w := adminRequest(t, mux, http.MethodPost, "/exams/"+exam1+"/grades", `{"learner_id":"l-stu","checks":[{"criterion_id":"c1","passed":true}],"conclusion":"passed"}`)
+	assertStatus(t, w, 201)
+
+	exam2 := createExam(t, mux, "c1", "v1", 1, -time.Hour, time.Hour, "open")
+	w = adminRequest(t, mux, http.MethodPost, "/exams/"+exam2+"/grades", `{"learner_id":"l-stu","checks":[{"criterion_id":"c1","passed":true}],"conclusion":"passed"}`)
+	assertStatus(t, w, 201)
+
+	w = request(t, mux, http.MethodGet, "/learners/alice/entitlements/history?course=course-1", "")
+	assertStatus(t, w, 200)
+	history := assertJSONArray(t, w)
+	kinds := make([]string, 0, len(history))
+	activeGrantID := ""
+	for _, row := range history {
+		e := row.(map[string]any)
+		kind := e["kind"].(string)
+		kinds = append(kinds, kind)
+		if kind == "grant" {
+			activeGrantID = e["id"].(string)
+		}
+		if e["at"] == "" || e["by"] != "admin" {
+			t.Fatalf("event missing at/by: %v", e)
+		}
+	}
+	if len(kinds) != 3 || kinds[0] != "grant" || kinds[1] != "supersede" || kinds[2] != "grant" {
+		t.Fatalf("history kinds = %v, want grant/supersede/grant", kinds)
+	}
+
+	// reason 必填；非管理员不可撤回
+	assertError(t, adminRequest(t, mux, http.MethodPost, "/entitlements/"+activeGrantID+"/revoke", `{"reason":"  "}`), 400, "reason_required")
+	assertError(t, authRequest(t, mux, http.MethodPost, "/entitlements/"+activeGrantID+"/revoke", "user-token", `{"reason":"造假"}`), 403, "admin_required")
+	assertError(t, adminRequest(t, mux, http.MethodPost, "/entitlements/evt-missing/revoke", `{"reason":"造假"}`), 404, "entitlement_not_found")
+
+	w = adminRequest(t, mux, http.MethodPost, "/entitlements/"+activeGrantID+"/revoke", `{"reason":"材料造假"}`)
+	assertStatus(t, w, 200)
+	revoked := assertJSON(t, w)
+	if revoked["kind"] != "revoke" || revoked["reason"] != "材料造假" {
+		t.Fatalf("revoke event = %v", revoked)
+	}
+
+	w = request(t, mux, http.MethodGet, "/entitlements?course=course-1", "")
+	if rows := assertJSONArray(t, w); len(rows) != 0 {
+		t.Fatalf("current entitlements after revoke = %v, want []", rows)
+	}
+	w = request(t, mux, http.MethodGet, "/learners/alice/entitlements/history?course=course-1", "")
+	history = assertJSONArray(t, w)
+	if len(history) != 4 || history[3].(map[string]any)["kind"] != "revoke" {
+		t.Fatalf("history after revoke = %v", history)
+	}
+}
+
 func TestExamHandler_MinimalLoop(t *testing.T) {
 	mux := setupMux(t)
 	seedExamEnv(t, mux)
@@ -146,13 +201,19 @@ func TestExamHandler_MinimalLoop(t *testing.T) {
 		t.Fatalf("entitlement exam_id = %v, want %s", got, exam2)
 	}
 
-	// 课程版本变更 -> 旧资格标过期
+	// 课程版本变更 -> 旧资格写 expire 事件，对外当前有效资格为空
 	w = adminRequest(t, mux, http.MethodPut, "/exams/"+exam2, `{"course_version":"v2"}`)
 	assertStatus(t, w, 200)
 	w = request(t, mux, http.MethodGet, "/entitlements?course=course-1", "")
 	rows = assertJSONArray(t, w)
-	if len(rows) != 1 || rows[0].(map[string]any)["expires_at"] == "" {
-		t.Fatalf("expired entitlement = %v", rows)
+	if len(rows) != 0 {
+		t.Fatalf("expired entitlement should be absent from current view = %v", rows)
+	}
+	w = request(t, mux, http.MethodGet, "/learners/alice/entitlements/history?course=course-1", "")
+	assertStatus(t, w, 200)
+	history := assertJSONArray(t, w)
+	if len(history) != 4 || history[len(history)-1].(map[string]any)["kind"] != "expire" {
+		t.Fatalf("history after expire = %v", history)
 	}
 
 	// 窗口外提交 -> 409

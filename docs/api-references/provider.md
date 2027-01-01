@@ -477,6 +477,17 @@
 
 学员/作品不存在 404 `learner_not_found` / `portfolio_not_found`；作品无合法 Gitea 坐标、文件不存在或为禁止路径 404 `content_not_found`；Gitea 未配置 503 `gitea_not_configured`；Gitea 不可用 502 `gitea_unavailable`。
 
+## 考试与资格
+
+考试端点：`POST/GET /exams`、`GET/PUT/PATCH /exams/{id}`、`GET/POST /exams/{id}/submissions`、`GET/POST /exams/{id}/grades`；设计与状态机见 [作业与考试](../dev-guide/assignment-and-exam.md)。
+
+### 资格：对外一张证、对内一本账
+
+- `GET /learners/{learnerSlug}/entitlements` 与 `GET /entitlements?course=`：对外只读，只返回当前有效一条（形状 `{learner_id, course_id, exam_id, course_version, conclusion, granted_at, expires_at}`，不变）。
+- `GET /learners/{learnerSlug}/entitlements/history?course=`：返回该 learner 该课程的资格事件列表（按时间升序）；事件形状 `{id, learner_id, course_id, exam_id, course_version, kind, conclusion, at, by, reason}`。
+- 事件类型：`grant`（判定通过签发）、`supersede`（同 learner 同课程重考通过时旧一条被取代，随后追加新 `grant`）、`expire`（课程版本变更导致旧版本过期）、`revoke`（管理员撤回）。写入只追加不删除；当前有效一条由事件派生（最新 `grant` 且未被后续 `supersede` / `expire` / `revoke`）。
+- `POST /entitlements/{id}/revoke`：仅平台管理员；`{id}` 为当前有效 `grant` 事件 id；请求体 `{"reason":"..."}`，`reason` 必填。写 `revoke` 事件后当前有效资格为空、历史可查。未知事件 404 `entitlement_not_found`，非当前有效 409 `entitlement_not_active`，空 `reason` 400 `reason_required`，匿名 401，非管理员 403 `admin_required`。
+
 ## 健康检查
 
 ### GET /healthz

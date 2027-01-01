@@ -4,6 +4,8 @@
 
 ### Added
 
+- 资格追加式历史与撤回：`Entitlement` 读取改为从只追加的 `entitlement_events` 账本派生当前有效一条（事件 `grant` / `supersede` / `expire` / `revoke`，带 `learner_id`、`course_id`、`exam_id`、`course_version`、`kind`、`conclusion`、`at`、`by`、`reason`）；同 learner 同课程再次通过写 `supersede`（旧一条）+ `grant`（新一条），课程版本变更写 `expire`；新增 `GET /learners/{learnerSlug}/entitlements/history?course=` 与 `POST /entitlements/{id}/revoke`（管理员鉴权、`reason` 必填）。既有 `GET /learners/{learnerSlug}/entitlements` 与 `GET /entitlements?course=` 形状不变，只返回当前有效一条。
+- 同轮次并发保护：`POST /exams/{id}/submissions` 对同一 exam + learner + step 的轮次检查与写入串行化，保证轮次严格单调、不出现重复 round；并发两次提交一次 201、一次 409 `exam_attempts_exhausted`。
 - 考试最小闭环服务端第一段：`Assignment` 增 `type`（`练习` / `考试`，缺省练习，创建/更新可改，非法值 400）；新增考试对象 `Examination`（`POST/GET /exams`、`GET/PUT/PATCH /exams/{id}`，校验班级存在、`lesson_ids` 非空、窗口合法）；四步提交 `ExamSubmission`（`GET/POST /exams/{id}/submissions`，提案/中期/交付/复盘按轮次留档不覆盖，受窗口与 `attempts_limit` 限制）；逐条判定 `ExamGrade`（`GET/POST /exams/{id}/grades`，checks + conclusion，改判追加 history）；资格 `Entitlement` 由通过结论派生、同课程重考覆盖、课程版本变更标过期（`GET /learners/{learnerSlug}/entitlements`、`GET /entitlements?course=`）。
 
 ## [0.2.0-beta.4] - 2026-12-31（预发布）

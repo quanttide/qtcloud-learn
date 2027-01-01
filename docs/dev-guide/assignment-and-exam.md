@@ -36,7 +36,7 @@
 
 ## 资格
 
-资格由考试结论派生，绑课程版本；课程改版后旧资格按版本判定有效或过期。招聘侧只读资格，不自行存一份。
+资格由考试结论派生，绑课程版本。对外一张证：`GET /learners/{learnerSlug}/entitlements` 与 `GET /entitlements?course=` 只返回当前有效一条（形状不变）。对内一本账：`entitlement_events` 集合只追加不删，每次变动一条事件（`grant` 签发、`supersede` 被新考取代、`expire` 课程版本变更过期、`revoke` 管理员撤回），带时间、考试、课程版本、签发人与原因；`GET /learners/{learnerSlug}/entitlements/history?course=` 按时间升序查账。撤回走 `POST /entitlements/{id}/revoke`（当前有效 grant 事件 id，管理员鉴权，`reason` 必填），撤回后当前有效为空、历史留痕。招聘侧只读当前有效资格，不自行存一份。
 
 ## 与课堂、招聘的边界
 

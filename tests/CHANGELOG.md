@@ -2,6 +2,12 @@
 
 本文件记录 `tests` scope 的变更。`tests` 是独立 scope，走 `tests/*` tag 线发版本；版本号在根 `pyproject.toml`。
 
+## [Unreleased]
+
+### Changed
+
+- `tests/test_exam_loop.py`：并发用例去掉 xfail，断言一次 201、一次 409 `exam_attempts_exhausted`、round 无重复；新增资格历史用例（grant / supersede / revoke 事件可查、撤回后当前有效为空）；课程版本过期用例按新口径断言当前有效为空、历史含 expire、v2 通过后新资格取代。
+
 ## [0.2.0-beta.5] - 2027-01-01
 
 ### Added

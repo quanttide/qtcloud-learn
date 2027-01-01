@@ -96,7 +96,9 @@ func newTestEnv(t *testing.T) *testEnv {
 	mux.HandleFunc("GET /exams/{id}/grades", examh.ListExamGrades)
 	mux.HandleFunc("POST /exams/{id}/grades", examh.CreateExamGrade)
 	mux.HandleFunc("GET /learners/{learnerSlug}/entitlements", examh.ListLearnerEntitlements)
+	mux.HandleFunc("GET /learners/{learnerSlug}/entitlements/history", examh.ListLearnerEntitlementHistory)
 	mux.HandleFunc("GET /entitlements", examh.ListEntitlements)
+	mux.HandleFunc("POST /entitlements/{id}/revoke", examh.RevokeEntitlement)
 	return &testEnv{mux: mux, classes: classes, learners: learners, enrollments: enrollments, artifacts: artifacts, artifacth: artifacth}
 }
 

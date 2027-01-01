@@ -104,7 +104,9 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("GET /exams/{id}/grades", examh.ListExamGrades)
 	mux.HandleFunc("POST /exams/{id}/grades", examh.CreateExamGrade)
 	mux.HandleFunc("GET /learners/{learnerSlug}/entitlements", examh.ListLearnerEntitlements)
+	mux.HandleFunc("GET /learners/{learnerSlug}/entitlements/history", examh.ListLearnerEntitlementHistory)
 	mux.HandleFunc("GET /entitlements", examh.ListEntitlements)
+	mux.HandleFunc("POST /entitlements/{id}/revoke", examh.RevokeEntitlement)
 
 	// 本班共享资源（作品与学员公开档案）：本班学籍成员、本班有效班级管理员与平台管理员可读。
 	mux.HandleFunc("GET /classes/{id}/shared", sharedh.ByClass)
