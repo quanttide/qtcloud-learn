@@ -5,7 +5,6 @@ class AdminClass {
     required this.name,
     this.course = '',
     this.status = '',
-    this.term = '',
     this.phase = '',
   });
 
@@ -13,13 +12,9 @@ class AdminClass {
   final String name;
   final String course;
   final String status;
-  final String term;
   final String phase;
 
   String get displayName => name.isEmpty ? id : name;
-
-  /// 期次视图分组标题：空期次归入「未分期」。
-  String get termLabel => term.isEmpty ? '未分期' : term;
 
   String get phaseLabel {
     switch (phase) {
@@ -41,7 +36,6 @@ class AdminClass {
     name: (json['name'] ?? '').toString(),
     course: (json['course'] ?? '').toString(),
     status: (json['status'] ?? '').toString(),
-    term: (json['term'] ?? '').toString(),
     phase: (json['phase'] ?? '').toString(),
   );
 }

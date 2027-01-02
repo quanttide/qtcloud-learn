@@ -18,7 +18,6 @@ import 'pages/dashboard_page.dart';
 import 'pages/entitlements_page.dart';
 import 'pages/exam_queue_page.dart';
 import 'pages/learners_page.dart';
-import 'pages/terms_page.dart';
 import 'widgets/class_workspace_switcher.dart';
 
 class AdminShell extends StatefulWidget {
@@ -89,12 +88,6 @@ class _AdminShellState extends State<AdminShell> {
     selectedIcon: Icons.workspace_premium,
   );
 
-  static const _termDestination = _AdminDestination(
-    label: '期次',
-    icon: Icons.calendar_month_outlined,
-    selectedIcon: Icons.calendar_month,
-  );
-
   static const _grantDestination = _AdminDestination(
     label: '管理员授权',
     icon: Icons.verified_user_outlined,
@@ -105,7 +98,6 @@ class _AdminShellState extends State<AdminShell> {
     ..._destinations,
     _examDestination,
     _entitlementDestination,
-    _termDestination,
     if (widget.platformAdmin) _grantDestination,
   ];
 
@@ -193,7 +185,6 @@ class _AdminShellState extends State<AdminShell> {
         classId: classId.isEmpty ? null : classId,
       ),
       EntitlementsPage(api: _examApi, adminApi: widget.api),
-      TermsPage(api: widget.api),
       if (widget.platformAdmin)
         AdminsPage(
           api: widget.api,

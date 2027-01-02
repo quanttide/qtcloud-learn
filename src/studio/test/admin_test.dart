@@ -205,7 +205,7 @@ void main() {
     expect(find.textContaining('作品 1'), findsOneWidget);
   });
 
-  testWidgets('390×844 手机端：汉堡抽屉七项（含考试/资格/期次/管理员授权），顶部切换器可用，无底部导航', (
+  testWidgets('390×844 手机端：汉堡抽屉六项（含考试/资格/管理员授权），顶部切换器可用，无底部导航', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1.0;
@@ -233,7 +233,7 @@ void main() {
           )
           .map((t) => (t.title as Text).data)
           .toList(),
-      ['概览', '学员', '作业', '考试', '资格', '期次', '管理员授权'],
+      ['概览', '学员', '作业', '考试', '资格', '管理员授权'],
     );
 
     await tester.tap(find.descendant(of: drawer, matching: find.text('学员')));

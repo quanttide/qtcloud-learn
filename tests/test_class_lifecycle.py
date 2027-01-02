@@ -1,4 +1,4 @@
-"""班级生命周期端到端验收：期次建班 → 登录入班 → 练习/考试作业 → 进度口径 → 结业记录 → 归档只读。"""
+"""班级生命周期端到端验收：滚动招生建班 → 登录入班 → 练习/考试作业 → 进度口径 → 结业记录 → 归档只读。"""
 
 from __future__ import annotations
 
@@ -7,16 +7,16 @@ from typing import Any
 from support import ADMIN, STUDENT
 
 
-def test_class_lifecycle_term_enroll_progress_graduation_archive(stack: Any) -> None:
-    # 建班带期次与阶段
+def test_class_lifecycle_enroll_progress_graduation_archive(stack: Any) -> None:
+    # 建班带阶段，不设期次
     status, cls = stack.http(
         "POST",
         "/classes",
         ADMIN,
-        {"id": "life-class", "name": "生命周期班", "status": "recruiting", "term": "2027-q1", "phase": "teaching"},
+        {"id": "life-class", "name": "生命周期班", "status": "recruiting", "phase": "teaching"},
     )
     assert status == 201, (status, cls)
-    assert cls["term"] == "2027-q1" and cls["phase"] == "teaching", cls
+    assert cls["phase"] == "teaching" and "term" not in cls, cls
 
     # 入班只认登录：匿名 401；登录学员报名 = 课堂报名 / 学习中
     status, err = stack.http("POST", "/classes/life-class/enrollments", None, {})

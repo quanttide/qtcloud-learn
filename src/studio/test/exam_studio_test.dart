@@ -13,7 +13,6 @@ import 'package:qtcloud_learn_studio/admin/exam_api.dart';
 import 'package:qtcloud_learn_studio/admin/pages/entitlements_page.dart';
 import 'package:qtcloud_learn_studio/admin/pages/exam_grade_page.dart';
 import 'package:qtcloud_learn_studio/admin/pages/exam_queue_page.dart';
-import 'package:qtcloud_learn_studio/admin/pages/terms_page.dart';
 import 'package:qtcloud_learn_studio/models/exam.dart';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -36,7 +35,7 @@ MockClient _queueClient() {
     final path = request.url.path;
     if (request.method == 'GET' && path == '/classes') {
       return _json([
-        {'id': 'c1', 'name': '甲班', 'status': 'running', 'term': '2027-q1'},
+        {'id': 'c1', 'name': '甲班', 'status': 'running'},
       ]);
     }
     if (request.method == 'GET' && path == '/exams') {
@@ -330,43 +329,4 @@ void main() {
     expect(find.textContaining('revoke'), findsOneWidget);
   });
 
-  testWidgets('期次视图按 term 分组，归档班级只读展示', (tester) async {
-    _useTallSurface(tester);
-    final auth = AuthStore()..token = 'admin-token';
-    final client = MockClient((request) async {
-      if (request.method == 'GET' && request.url.path == '/classes') {
-        return _json([
-          {
-            'id': 'c1',
-            'name': '甲班',
-            'status': 'running',
-            'term': '2027-q1',
-            'phase': 'teaching',
-          },
-          {
-            'id': 'c0',
-            'name': '旧班',
-            'status': 'closed',
-            'term': '2026-q4',
-            'phase': 'archived',
-          },
-        ]);
-      }
-      return _json({'error': 'not found'}, 404);
-    });
-    await tester.pumpWidget(
-      _wrap(
-        TermsPage(
-          api: AdminApi(auth: auth, baseUrl: 'http://fake', client: client),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('期次：2027-q1'), findsOneWidget);
-    expect(find.text('期次：2026-q4'), findsOneWidget);
-    expect(find.text('已归档 · 只读'), findsOneWidget);
-    expect(find.text('甲班'), findsOneWidget);
-    expect(find.text('旧班'), findsOneWidget);
-  });
 }

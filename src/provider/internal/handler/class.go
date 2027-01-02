@@ -24,15 +24,14 @@ func NewClassHandler(s *store.ClassStore, enrollments *store.EnrollmentStore, ar
 	return &ClassHandler{Store: s, Enrollments: enrollments, Artifacts: artifacts, Auth: auth}
 }
 
-// List GET /classes：公开只读；支持 ?term=&phase= 过滤。
+// List GET /classes：公开只读；支持 ?phase= 过滤。
 func (h *ClassHandler) List(w http.ResponseWriter, r *http.Request) {
-	term := strings.TrimSpace(r.URL.Query().Get("term"))
 	phase := strings.TrimSpace(r.URL.Query().Get("phase"))
 	if phase != "" && !domain.IsValidClassPhase(phase) {
 		writeError(w, http.StatusBadRequest, codeInvalidPhase, "invalid phase")
 		return
 	}
-	writeJSON(w, http.StatusOK, h.Store.ListFiltered(term, phase))
+	writeJSON(w, http.StatusOK, h.Store.ListFiltered(phase))
 }
 
 // Get GET /classes/{id}：公开只读。

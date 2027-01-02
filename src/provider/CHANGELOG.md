@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.2.0-beta.7] - 2027-01-01
+
+### Changed
+
+- 取消期次，滚动招生：删除 `Class.term` 字段与 `GET /classes?term=` 过滤及校验，保留 `phase`（`teaching` / `closed` / `archived`）与 `?phase=` 过滤；`GET /classes` 不再返回 `term`，建班或更新传入 `term` 按未定义字段返回 400 `invalid_body`。
+
 ## [0.2.0-beta.6] - 2027-01-01
 
 ### Added

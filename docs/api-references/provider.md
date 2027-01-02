@@ -58,6 +58,7 @@
 | `id` | string | 是 | 班级标识，调用方提供，与迁移来源保持一致 |
 | `name` | string | 是 | 班级名称 |
 | `status` | string | 是 | 生命周期状态，取 `recruiting`、`running`、`closed` |
+| `phase` | string | 否 | 班级阶段，取 `teaching`（教学中）、`closed`（已结业）、`archived`（已归档），缺省 `teaching` |
 | `start` | string | 否 | 开课时间，展示用 |
 | `quota` | string | 否 | 名额，展示用 |
 | `window` | string | 否 | 上课时段，展示用 |
@@ -67,7 +68,7 @@
 
 ### GET /classes
 
-公开。返回班级数组，按 `id` 升序排列。
+公开。返回班级数组，按 `id` 升序排列；支持 `?phase=` 过滤，阶段非法返回 400 `invalid_phase`。
 
 ### GET /classes/{id}
 
@@ -507,7 +508,7 @@
 - 课时完成度：`/enrollments/{enrollmentId}/progress` 返回 404 或 405。
 - 自助登记学籍：`POST /classes/{id}/enrollments` 返回 404 或 405，只有 `POST /admin/enrollments` 一条导入路径。
 - 粘贴核对：`POST /classes/{id}/assignments/reconcile` 返回 404 或 405，`GET /assignments/{id}/reconcile` 按学籍与提交事实计算。
-- 班级展示字段：`course`、`signup`、`note`、`sections`、`term`、`cohort_name` 不再是班级字段，建班或更新时传入返回 400。
+- 班级展示字段：`course`、`signup`、`note`、`sections`、`cohort_name` 不再是班级字段，建班或更新时传入返回 400。
 
 ## 后续
 

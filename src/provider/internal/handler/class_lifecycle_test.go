@@ -9,7 +9,7 @@ import (
 func seedLifecycleClass(t *testing.T, mux *http.ServeMux) {
 	t.Helper()
 	w := adminRequest(t, mux, http.MethodPost, "/classes",
-		`{"id":"c-life","name":"生命周期班","status":"running","term":"2027-q1","phase":"teaching"}`)
+		`{"id":"c-life","name":"生命周期班","status":"running","phase":"teaching"}`)
 	assertStatus(t, w, 201)
 	for _, body := range []string{
 		`{"id":"l-stu","user_id":"user-sub","name":"Alice","slug":"alice"}`,
@@ -27,7 +27,7 @@ func seedLifecycleClass(t *testing.T, mux *http.ServeMux) {
 	}
 }
 
-func TestClassHandler_TermPhaseValidationAndFilter(t *testing.T) {
+func TestClassHandler_PhaseValidationAndFilter(t *testing.T) {
 	mux := setupMux(t)
 	seedLifecycleClass(t, mux)
 
@@ -37,26 +37,35 @@ func TestClassHandler_TermPhaseValidationAndFilter(t *testing.T) {
 	assertError(t, adminRequest(t, mux, http.MethodPatch, "/classes/c-life", `{"phase":"unknown"}`), 400, "invalid_phase")
 
 	w = adminRequest(t, mux, http.MethodPost, "/classes",
-		`{"id":"c-other","name":"下期班","status":"running","term":"2027-q2","phase":"closed"}`)
+		`{"id":"c-other","name":"结业班","status":"running","phase":"closed"}`)
 	assertStatus(t, w, 201)
 	if got := assertJSON(t, w)["phase"]; got != "closed" {
 		t.Fatalf("phase = %v", got)
 	}
 
-	w = adminRequest(t, mux, http.MethodPatch, "/classes/c-life", `{"term":"2027-q1b","phase":"closed"}`)
+	w = adminRequest(t, mux, http.MethodPatch, "/classes/c-life", `{"phase":"closed"}`)
 	assertStatus(t, w, 200)
 	updated := assertJSON(t, w)
-	if updated["term"] != "2027-q1b" || updated["phase"] != "closed" {
+	if updated["phase"] != "closed" {
 		t.Fatalf("updated class = %v", updated)
+	}
+	if _, ok := updated["term"]; ok {
+		t.Fatalf("class should not carry term: %v", updated)
 	}
 	w = adminRequest(t, mux, http.MethodPatch, "/classes/c-life", `{"phase":"teaching"}`)
 	assertStatus(t, w, 200)
+	assertError(t, adminRequest(t, mux, http.MethodPatch, "/classes/c-life", `{"term":"2027-q1b"}`), 400, "invalid_body")
 
-	w = request(t, mux, http.MethodGet, "/classes?term=2027-q1b&phase=teaching", "")
+	w = request(t, mux, http.MethodGet, "/classes?phase=teaching", "")
 	assertStatus(t, w, 200)
 	rows := assertJSONArray(t, w)
 	if len(rows) != 1 || rows[0].(map[string]any)["id"] != "c-life" {
 		t.Fatalf("filtered classes = %v", rows)
+	}
+	w = request(t, mux, http.MethodGet, "/classes?term=ignored", "")
+	assertStatus(t, w, 200)
+	if rows = assertJSONArray(t, w); len(rows) != 2 {
+		t.Fatalf("term query should not filter: %v", rows)
 	}
 	w = request(t, mux, http.MethodGet, "/classes?phase=closed", "")
 	rows = assertJSONArray(t, w)
@@ -97,7 +106,7 @@ func TestEnrollmentHandler_SourceStatusAndAnonymous(t *testing.T) {
 
 	// 入班只认登录：登录报名=课堂报名/学习中；匿名报名与匿名导入均 401。
 	w = adminRequest(t, mux, http.MethodPost, "/classes",
-		`{"id":"c-self","name":"招生班","status":"recruiting","term":"2027-q1"}`)
+		`{"id":"c-self","name":"招生班","status":"recruiting"}`)
 	assertStatus(t, w, 201)
 	assertError(t, authRequest(t, mux, http.MethodPost, "/classes/c-self/enrollments", "", `{}`), 401, "authorization_required")
 	assertError(t, authRequest(t, mux, http.MethodPost, "/admin/enrollments", "", `{"class_id":"c-self","learner_id":"l-stu"}`), 401, "authorization_required")

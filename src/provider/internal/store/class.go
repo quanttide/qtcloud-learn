@@ -41,7 +41,6 @@ func (e *ClassTransitionError) Error() string {
 type ClassPatch struct {
 	Name   *string `json:"name"`
 	Status *string `json:"status"`
-	Term   *string `json:"term"`
 	Phase  *string `json:"phase"`
 	Start  *string `json:"start"`
 	Quota  *string `json:"quota"`
@@ -109,9 +108,6 @@ func (s *ClassStore) UpdateClass(id string, patch ClassPatch) (*domain.Class, er
 	if patch.Name != nil {
 		updated.Name = *patch.Name
 	}
-	if patch.Term != nil {
-		updated.Term = strings.TrimSpace(*patch.Term)
-	}
 	if patch.Phase != nil {
 		nextPhase := strings.TrimSpace(*patch.Phase)
 		if !domain.IsValidClassPhase(nextPhase) {
@@ -156,20 +152,16 @@ func (s *ClassStore) ListSorted() []*domain.Class {
 	return rows
 }
 
-// ListFiltered 按 term / phase 过滤班级（空值不过滤），按 id 排序。
-func (s *ClassStore) ListFiltered(term, phase string) []*domain.Class {
-	term = strings.TrimSpace(term)
+// ListFiltered 按 phase 过滤班级（空值不过滤），按 id 排序。
+func (s *ClassStore) ListFiltered(phase string) []*domain.Class {
 	phase = strings.TrimSpace(phase)
 	rows := s.ListSorted()
-	if term == "" && phase == "" {
+	if phase == "" {
 		return rows
 	}
 	out := make([]*domain.Class, 0, len(rows))
 	for _, row := range rows {
-		if term != "" && row.Term != term {
-			continue
-		}
-		if phase != "" && row.Phase != phase {
+		if row.Phase != phase {
 			continue
 		}
 		out = append(out, row)

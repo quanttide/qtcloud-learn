@@ -20,7 +20,6 @@ type Class struct {
 	ID        string      `json:"id"`
 	Name      string      `json:"name"`
 	Status    ClassStatus `json:"status"`
-	Term      string      `json:"term,omitempty"`
 	Phase     string      `json:"phase,omitempty"`
 	Start     string      `json:"start,omitempty"`
 	Quota     string      `json:"quota,omitempty"`
