@@ -85,6 +85,12 @@ variable "oss_docs_bucket" {
   default     = "qtcloud-learn-docs"
 }
 
+variable "oss_studio_bucket" {
+  description = "管理后台 studio 站点桶名（OSS 全局唯一；staging 用 qtcloud-learn-staging-studio）"
+  type        = string
+  default     = "qtcloud-learn-studio"
+}
+
 variable "gitea_api_base" {
   description = "qtcloud-learn 只读访问课堂社区 Gitea 的基址（FC 环境变量 GITEA_API_BASE）"
   type        = string

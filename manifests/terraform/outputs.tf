@@ -22,3 +22,13 @@ output "lite_cdn_domain" {
   description = "学员作品合集 lite 站点域名"
   value       = alicloud_cdn_domain_new.lite.domain_name
 }
+
+output "studio_bucket" {
+  description = "管理后台 studio 站点 OSS 桶（staging 时存在）"
+  value       = one(alicloud_oss_bucket.studio[*].bucket)
+}
+
+output "studio_cdn_domain" {
+  description = "管理后台 studio 站点域名（staging 时存在）"
+  value       = one(alicloud_cdn_domain_new.studio[*].domain_name)
+}
