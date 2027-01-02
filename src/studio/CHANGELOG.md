@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.2.0-beta.7] - 2027-01-02（预发布）
+
+### Changed
+
+- 预发布环境：Release 触发与 quanttidetech.com 适配：部署 workflow 改为 GitHub Release published 触发；pre-release 走 staging（域名 `studio.learn.cloud.quanttidetech.com`、独立桶 `qtcloud-learn-staging-studio`、Environment `staging`），正式 release 走 prod（Environment `prod`，需审批）；构建版本从 release tag 推导。
+
 ## [0.2.0-beta.6] - 2027-01-01
 
 ### Changed
