@@ -55,6 +55,12 @@ variable "jwt_public_key" {
   sensitive   = true
 }
 
+variable "learn_api_base_url" {
+  description = "provider 依赖的身份云 API 网关基址（身份云 issuer 为 <base>/qtcloud-auth）：prod 默认 https://api.quanttide.com，staging 传 https://api.quanttidetech.com"
+  type        = string
+  default     = "https://api.quanttide.com"
+}
+
 variable "oss_endpoint" {
   description = "阿里云 OSS Endpoint（lite 站点桶回源源站）"
   type        = string

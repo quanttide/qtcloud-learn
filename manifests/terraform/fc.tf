@@ -18,6 +18,17 @@ resource "alicloud_ram_role_policy_attachment" "fc_vpc" {
   role_name   = alicloud_ram_role.fc.role_name
 }
 
+# staging 独立数据桶（prod 数据桶 qtcloud-learn-data 为既有资源，不由本清单管理；count=0 不影响 prod）
+resource "alicloud_oss_bucket" "data_staging" {
+  count  = var.environment == "staging" ? 1 : 0
+  bucket = var.oss_data_bucket
+
+  tags = {
+    App         = "${local.app_name_prefix}-data"
+    Environment = var.environment
+  }
+}
+
 # 函数计算（FC 3.0）：custom-container 容器镜像（数据持久化走 OSS）
 resource "alicloud_fcv3_function" "this" {
   function_name   = local.app_name_prefix
@@ -37,15 +48,16 @@ resource "alicloud_fcv3_function" "this" {
   }
 
   environment_variables = {
-    OSS_BUCKET               = var.oss_data_bucket
-    OSS_ENDPOINT             = "https://oss-cn-hangzhou.aliyuncs.com"
-    OSS_KEY_PREFIX           = "fc/"
-    ALIYUN_ACCESS_KEY_ID     = var.oss_access_key_id
-    ALIYUN_ACCESS_KEY_SECRET = var.oss_access_key_secret
-    JWT_PUBLIC_KEY           = var.jwt_public_key
-    GITEA_API_BASE           = var.gitea_api_base
-    GITEA_TOKEN              = var.gitea_token
-    GITEA_ORG                = var.gitea_org
+    OSS_BUCKET                 = var.oss_data_bucket
+    OSS_ENDPOINT               = "https://oss-cn-hangzhou.aliyuncs.com"
+    OSS_KEY_PREFIX             = "fc/"
+    QTCLOUD_LEARN_API_BASE_URL = var.learn_api_base_url
+    ALIYUN_ACCESS_KEY_ID       = var.oss_access_key_id
+    ALIYUN_ACCESS_KEY_SECRET   = var.oss_access_key_secret
+    JWT_PUBLIC_KEY             = var.jwt_public_key
+    GITEA_API_BASE             = var.gitea_api_base
+    GITEA_TOKEN                = var.gitea_token
+    GITEA_ORG                  = var.gitea_org
   }
 
   tags = {
