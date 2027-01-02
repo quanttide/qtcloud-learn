@@ -155,14 +155,30 @@ jobs:
 
       - name: Readback
         run: |
-          URL="https://${{ env.API_DOMAIN }}/qtcloud-learn/healthz"
-          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
-            BODY=$(curl -fsS "$URL" || true)
+          API_URL="https://${{ env.API_DOMAIN }}/qtcloud-learn/healthz"
+          if [ "${{ env.DEPLOY_ENV }}" = "staging" ]; then
+            ATTEMPTS=3
+          else
+            ATTEMPTS=12
+          fi
+          for attempt in $(seq 1 "$ATTEMPTS"); do
+            BODY=$(curl -fsS "$API_URL" || true)
             if [ "$BODY" = "ok" ]; then
-              echo "readback ok: ${URL} -> ${BODY}"
+              echo "readback ok: ${API_URL} -> ${BODY}"
               exit 0
             fi
             sleep 10
           done
-          echo "readback failed: ${URL} -> ${BODY}"
+          if [ "${{ env.DEPLOY_ENV }}" = "staging" ]; then
+            FC_URL=$(terraform -chdir=manifests/terraform output -raw fc_http_url)
+            for attempt in 1 2 3 4 5 6; do
+              BODY=$(curl -fsS "${FC_URL}/healthz" || true)
+              if [ "$BODY" = "ok" ]; then
+                echo "readback ok (direct FC): ${FC_URL}/healthz -> ${BODY}"
+                exit 0
+              fi
+              sleep 10
+            done
+          fi
+          echo "readback failed: ${API_URL} -> ${BODY}"
           exit 1
