@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.2.0-beta.2] - 2027-01-02（预发布）
+
+### Changed
+
+- 预发布环境适配：部署 workflow 改为 GitHub Release published 触发；pre-release 走 staging（域名 `lite.learn.cloud.quanttidetech.com`、独立桶 `qtcloud-learn-staging-lite`、独立状态 `qtcloud-learn/staging.tfstate`、Environment `staging`），正式 release 走 prod（Environment `prod`，需审批）。
+
 ## [0.2.0-beta.1] - 2026-12-31（预发布）
 
 ### Removed
