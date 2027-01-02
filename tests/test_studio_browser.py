@@ -66,8 +66,8 @@ def test_studio_load_has_no_external_resource_domains(browser_page: Any, studio_
     assert external == [], f"页面加载出现外站域名：{external}；全部请求域名：{sorted(domains)}"
 
 
-def test_platform_admin_grants_and_revokes_on_admins_page(browser_page: Any, studio_site: str, stack: Any) -> None:
-    """平台管理员在授权页授予与收回班级管理员：页面留痕，真实服务同步，被收回者立刻没有权限。"""
+def test_platform_admin_grants_and_revokes_in_settings(browser_page: Any, studio_site: str, stack: Any) -> None:
+    """平台管理员在设置页的管理员授权区块授予与收回：页面留痕，真实服务同步，被收回者立刻没有权限。"""
     # 只建班与学籍，先不授予
     code, _, out = stack.cli(ADMIN, "--json", "class", "create", "--id", "accept-class", "--name", "验收班", "--status", "recruiting")
     assert code == 0, out
@@ -88,7 +88,8 @@ def test_platform_admin_grants_and_revokes_on_admins_page(browser_page: Any, stu
     ui = _studio(page, studio_site)
     _login_studio(ui, "admin", "admin-pass")
 
-    ui.tap("管理员授权")
+    ui.tap("设置")
+    ui.wait_text("管理员授权")
     ui.wait_text("本班还没有班级管理员授权")
 
     ui.tap("授予")
@@ -117,7 +118,7 @@ def test_platform_admin_grants_and_revokes_on_admins_page(browser_page: Any, stu
 def test_class_admin_sees_only_authorized_class_and_read_only_roster(
     browser_page: Any, studio_site: str, stack: Any
 ) -> None:
-    """班级管理员只进被授权班、看不到授权页；学籍名单只读，没有增删入口。"""
+    """班级管理员只进被授权班、看不到设置里的管理员授权；学籍名单只读，没有增删入口。"""
     seed_class(stack)
     code, _, out = stack.cli(ADMIN, "--json", "class", "create", "--id", "other-class", "--name", "外班", "--status", "recruiting")
     assert code == 0, out
@@ -128,7 +129,8 @@ def test_class_admin_sees_only_authorized_class_and_read_only_roster(
 
     ui.wait_text("验收班")
     assert "外班" not in ui.text(), "班级管理员不该看到没被授权的班"
-    assert "管理员授权" not in ui.labels(), "班级管理员不该看到授权页"
+    assert "管理员授权" not in ui.labels(), "班级管理员不该看到设置里的管理员授权"
+    assert "设置" not in ui.labels(), "班级管理员不该看到设置页"
 
     ui.tap("学员")
     ui.wait_text("本班学籍")

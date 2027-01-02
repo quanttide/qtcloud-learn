@@ -1,4 +1,4 @@
-// 管理员授权页（仅平台管理员可见）：按当前班级查看授权记录（有效 / 已收回）、
+// 设置页（仅平台管理员可见）：承载管理员授权区块——按当前班级查看授权记录（有效 / 已收回）、
 // 从学习者名单中授予本班班级管理员、逐条收回。班级管理员看不到本页。
 
 import 'package:flutter/material.dart';
@@ -9,8 +9,8 @@ import '../../models/learner.dart';
 import '../admin_api.dart';
 import '../grant_api.dart';
 
-class AdminsPage extends StatefulWidget {
-  const AdminsPage({
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({
     super.key,
     required this.api,
     required this.grantApi,
@@ -24,10 +24,10 @@ class AdminsPage extends StatefulWidget {
   final List<AdminClass> classes;
 
   @override
-  State<AdminsPage> createState() => _AdminsPageState();
+  State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _AdminsPageState extends State<AdminsPage> {
+class _SettingsPageState extends State<SettingsPage> {
   List<ClassAdminGrant> _grants = const [];
   List<Learner> _learners = const [];
   bool _loading = false;
@@ -40,7 +40,7 @@ class _AdminsPageState extends State<AdminsPage> {
   }
 
   @override
-  void didUpdateWidget(covariant AdminsPage oldWidget) {
+  void didUpdateWidget(covariant SettingsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.classId != widget.classId) {
       setState(() {
@@ -112,9 +112,7 @@ class _AdminsPageState extends State<AdminsPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('收回班级管理员权限'),
-        content: Text(
-          '收回后，${_learnerLabel(grant.learnerId)} 将不能再进入本班工作空间。',
-        ),
+        content: Text('收回后，${_learnerLabel(grant.learnerId)} 将不能再进入本班工作空间。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -146,57 +144,82 @@ class _AdminsPageState extends State<AdminsPage> {
   @override
   Widget build(BuildContext context) {
     final active = _grants.where((g) => g.isActive).length;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('管理员授权'),
-        actions: [
-          IconButton(
-            key: const Key('grant-refresh'),
-            tooltip: '刷新',
-            icon: const Icon(Icons.refresh),
-            onPressed: _loading ? null : _load,
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
+    return ListView(
+      key: const Key('settings-page'),
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '设置',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+            IconButton(
+              key: const Key('grant-refresh'),
+              tooltip: '刷新',
+              icon: const Icon(Icons.refresh),
+              onPressed: _loading ? null : _load,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Card(
+          key: const Key('settings-grants-section'),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '管理员授权',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    FilledButton.icon(
+                      key: const Key('grant-open-button'),
+                      onPressed: widget.classId.isEmpty
+                          ? null
+                          : _openGrantDialog,
+                      icon: const Icon(Icons.add),
+                      label: const Text('授予'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
                   '本班：${_className()}（有效 $active 人，记录 ${_grants.length} 条）',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-              ),
-              FilledButton.icon(
-                key: const Key('grant-open-button'),
-                onPressed: widget.classId.isEmpty ? null : _openGrantDialog,
-                icon: const Icon(Icons.add),
-                label: const Text('授予'),
-              ),
-            ],
+                const SizedBox(height: 4),
+                const Text('班级管理员可在本班布置作业、补录提交、处理例外与关联作品；同一班可有多个管理员。'),
+                const SizedBox(height: 12),
+                if (_loading) const LinearProgressIndicator(),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                if (!_loading && _error == null && _grants.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Text('本班还没有班级管理员授权'),
+                  ),
+                for (final g in _grants) _grantTile(g),
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
-          const Text('班级管理员可在本班布置作业、补录提交、处理例外与关联作品；同一班可有多个管理员。'),
-          const SizedBox(height: 12),
-          if (_loading) const LinearProgressIndicator(),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-          if (!_loading && _error == null && _grants.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Text('本班还没有班级管理员授权'),
-            ),
-          for (final g in _grants) _grantTile(g),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

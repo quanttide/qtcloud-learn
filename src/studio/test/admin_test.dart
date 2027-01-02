@@ -177,6 +177,14 @@ void main() {
       find.descendant(of: rail, matching: find.text('练习')),
       findsOneWidget,
     );
+    expect(
+      find.descendant(of: rail, matching: find.text('考试')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: rail, matching: find.text('设置')),
+      findsOneWidget,
+    );
     expect(find.descendant(of: rail, matching: find.text('班级')), findsNothing);
 
     // 初始 c1 概览：本班学籍 1、作品 1。
@@ -205,7 +213,9 @@ void main() {
     expect(find.textContaining('作品 1'), findsOneWidget);
   });
 
-  testWidgets('390×844 手机端：汉堡抽屉五项（含练习/考试/管理员授权），顶部切换器可用，无底部导航', (tester) async {
+  testWidgets('390×844 手机端：汉堡抽屉五项（概览/学员/练习/考试/设置），顶部切换器可用，无底部导航', (
+    tester,
+  ) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetPhysicalSize);
@@ -231,7 +241,7 @@ void main() {
           )
           .map((t) => (t.title as Text).data)
           .toList(),
-      ['概览', '学员', '练习', '考试', '管理员授权'],
+      ['概览', '学员', '练习', '考试', '设置'],
     );
 
     await tester.tap(find.descendant(of: drawer, matching: find.text('学员')));

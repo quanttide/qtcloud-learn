@@ -1,4 +1,4 @@
-// Studio v0.2.0-alpha.1：班级工作空间分流（纯函数）+ AdminEntry 登录后分流 + 授权页授予/收回。
+// Studio v0.2.0-alpha.1：班级工作空间分流（纯函数）+ AdminEntry 登录后分流 + 设置页管理员授权区块授予/收回。
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -55,7 +55,7 @@ void main() {
     });
   });
 
-  testWidgets('平台管理员登录后进入班级工作空间，含管理员授权页', (tester) async {
+  testWidgets('平台管理员登录后进入班级工作空间，含设置入口', (tester) async {
     final auth = AuthStore(token: 'adm-token');
     final authApi = AuthApi(
       authBaseUrl: 'http://auth.test',
@@ -89,8 +89,16 @@ void main() {
         home: AdminEntry(
           auth: auth,
           authApi: authApi,
-          grantApi: GrantApi(auth: auth, baseUrl: 'http://learn.test', client: client),
-          adminApi: AdminApi(auth: auth, baseUrl: 'http://learn.test', client: client),
+          grantApi: GrantApi(
+            auth: auth,
+            baseUrl: 'http://learn.test',
+            client: client,
+          ),
+          adminApi: AdminApi(
+            auth: auth,
+            baseUrl: 'http://learn.test',
+            client: client,
+          ),
         ),
       ),
     );
@@ -98,11 +106,11 @@ void main() {
 
     expect(find.textContaining('班级工作空间'), findsWidgets);
     expect(find.text('甲班'), findsWidgets);
-    // 平台管理员宽屏侧栏有「管理员授权」
-    expect(find.text('管理员授权'), findsWidgets);
+    // 平台管理员导航有「设置」
+    expect(find.text('设置'), findsWidgets);
   });
 
-  testWidgets('班级管理员登录后只看到被授权班级，且没有管理员授权页', (tester) async {
+  testWidgets('班级管理员登录后只看到被授权班级，且看不到设置', (tester) async {
     final auth = AuthStore(token: 'mon-token');
     final authApi = AuthApi(
       authBaseUrl: 'http://auth.test',
@@ -167,10 +175,11 @@ void main() {
     await tester.tap(find.text('甲班').first);
     await tester.pumpAndSettle();
     expect(find.text('乙班'), findsNothing);
-    // 班级管理员看不到管理员授权
+    // 班级管理员看不到设置与管理员授权
+    expect(find.text('设置'), findsNothing);
     expect(find.text('管理员授权'), findsNothing);
-    expect(find.byIcon(Icons.verified_user_outlined), findsNothing);
-    expect(find.byIcon(Icons.verified_user), findsNothing);
+    expect(find.byIcon(Icons.settings_outlined), findsNothing);
+    expect(find.byIcon(Icons.settings), findsNothing);
   });
 
   testWidgets('无授权账号显示无权限并可退出', (tester) async {
@@ -204,7 +213,7 @@ void main() {
     expect(auth.isLoggedIn, isFalse);
   });
 
-  testWidgets('管理员授权页：授予与收回', (tester) async {
+  testWidgets('设置页：管理员授权区块授予与收回', (tester) async {
     var grants = <Map<String, dynamic>>[];
     final auth = AuthStore(token: 'adm-token');
     final grantApi = GrantApi(
@@ -227,7 +236,8 @@ void main() {
           grants = [...grants, g];
           return _json(g, 201);
         }
-        if (req.url.path.startsWith('/admins/') && req.url.path.endsWith('/revoke')) {
+        if (req.url.path.startsWith('/admins/') &&
+            req.url.path.endsWith('/revoke')) {
           final id = req.url.path.split('/')[2];
           final idx = grants.indexWhere((g) => g['id'] == id);
           final revoked = {
@@ -283,9 +293,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 桌面宽屏：切到管理员授权页（导航栏用图标定位，未选中项在紧凑栏不显示文字）
-    await tester.tap(find.byIcon(Icons.verified_user_outlined));
+    // 桌面宽屏：切到设置页（导航栏用设置图标定位，未选中项在紧凑栏不显示文字）
+    await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
+    expect(find.text('设置'), findsWidgets);
+    expect(find.byKey(const Key('settings-grants-section')), findsOneWidget);
+    expect(find.text('管理员授权'), findsWidgets);
     expect(find.text('本班还没有班级管理员授权'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('grant-open-button')));

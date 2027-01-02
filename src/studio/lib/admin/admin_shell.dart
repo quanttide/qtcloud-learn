@@ -1,7 +1,7 @@
 // 管理壳：班级工作空间（ClassWorkspace）。
 // 平台管理员与班级管理员共用此壳：平台管理员可切换全部班级并管理班级管理员授权；
-// 班级管理员只在被授权班级之间切换，看不到管理员授权页。
-// 顶部班级切换器决定当前班级；一级导航为 概览 / 学员 / 练习 / 考试（平台管理员另有 管理员授权）。
+// 班级管理员只在被授权班级之间切换，看不到设置页。
+// 顶部班级切换器决定当前班级；一级导航为 概览 / 学员 / 练习 / 考试（平台管理员另有 设置）。
 // 宽屏固定侧边栏；窄屏汉堡抽屉 + 顶部紧凑切换器，不使用底部导航。
 
 import 'package:flutter/material.dart';
@@ -12,7 +12,7 @@ import 'assignment_api.dart';
 import 'auth_store.dart';
 import 'exam_api.dart';
 import 'grant_api.dart';
-import 'pages/admins_page.dart';
+import 'pages/settings_page.dart';
 import 'pages/assignment_board_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/exam_queue_page.dart';
@@ -81,16 +81,16 @@ class _AdminShellState extends State<AdminShell> {
     selectedIcon: Icons.fact_check,
   );
 
-  static const _grantDestination = _AdminDestination(
-    label: '管理员授权',
-    icon: Icons.verified_user_outlined,
-    selectedIcon: Icons.verified_user,
+  static const _settingsDestination = _AdminDestination(
+    label: '设置',
+    icon: Icons.settings_outlined,
+    selectedIcon: Icons.settings,
   );
 
   List<_AdminDestination> get _tabs => [
     ..._destinations,
     _examDestination,
-    if (widget.platformAdmin) _grantDestination,
+    if (widget.platformAdmin) _settingsDestination,
   ];
 
   @override
@@ -177,7 +177,7 @@ class _AdminShellState extends State<AdminShell> {
         classId: classId.isEmpty ? null : classId,
       ),
       if (widget.platformAdmin)
-        AdminsPage(
+        SettingsPage(
           api: widget.api,
           grantApi: _grantApi,
           classId: classId,
