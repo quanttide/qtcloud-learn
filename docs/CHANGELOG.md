@@ -57,6 +57,7 @@
 
 ### Changed
 
+- 2027-01-02：`docs/README.md` 的部署触发说明改为 GitHub Release published 触发；只有正式 release 与 tag 含 `-rc.` 的 rc 预发布才部署，alpha/beta 预发布不部署云上
 - 文档站只留读者要读的内容：移除实现细节（持久化后端与环境变量、迁移命令、Gitea 接入配置与账号、径测阈值与并发、SSRF 与防重入实现、内部路径）；领域模型、可见性分层、提交与核对规则、作品托管机制与边界改由软件工程档案承载
 - 删除 `docs/dev-guide/class-workspace.md`、`scope-boundaries.md`、`portfolio-hosting.md`，并从站点目录注销；`docs/dev-guide/index.md` 只留端位分工、仓库结构与本地验证；产品介绍与用户指南中对上述三篇的入链改指 API 参考
 - `docs/api-references/provider.md` 删除「运行与配置」一节，接口示例与正文去掉缓存头具体取值与内部对照表路径

@@ -1,4 +1,4 @@
-# 部署 LMS 后台：GitHub Release published 触发；pre-release → staging，正式 release → prod（Environment prod，需审批）。
+# 部署 LMS 后台：GitHub Release published 触发；rc 预发布（tag 含 -rc.）→ staging；alpha/beta 预发布不部署云上；正式 release → prod（Environment prod，需审批）。
 # 架构：release → Actions → OSS 桶（prod: qtcloud-learn-studio；staging: qtcloud-learn-staging-studio）
 #   → CDN（prod: studio.learn.cloud.quanttide.com；staging: studio.learn.cloud.quanttidetech.com）
 # 前台（qtclass 学员端）在 qtclass 仓库部署，前后台分离各一个 HTML。
@@ -14,20 +14,20 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BASE_DOMAIN: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
-  DEPLOY_ENV: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
-  OSS_BUCKET: ${{ github.event.release.prerelease == true && 'qtcloud-learn-staging-studio' || 'qtcloud-learn-studio' }}
+  BASE_DOMAIN: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'quanttidetech.com' || 'quanttide.com' }}
+  DEPLOY_ENV: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
+  OSS_BUCKET: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-learn-staging-studio' || 'qtcloud-learn-studio' }}
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: ${{ github.event.release.prerelease == true && 'studio.learn.cloud.quanttidetech.com' || 'studio.learn.cloud.quanttide.com' }}
-  API_BASE_URL: ${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-learn' || vars.QTCLOUD_LEARN_API_URL }}
-  AUTH_API_BASE_URL: ${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-auth' || '' }}
+  CDN_DOMAIN: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'studio.learn.cloud.quanttidetech.com' || 'studio.learn.cloud.quanttide.com' }}
+  API_BASE_URL: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'https://api.quanttidetech.com/qtcloud-learn' || vars.QTCLOUD_LEARN_API_URL }}
+  AUTH_API_BASE_URL: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'https://api.quanttidetech.com/qtcloud-auth' || '' }}
 
 jobs:
   build-and-deploy:
     name: Build Web & Deploy to OSS
-    if: startsWith(github.event.release.tag_name, 'studio/') || !contains(github.event.release.tag_name, '/')
+    if: (startsWith(github.event.release.tag_name, 'studio/') || !contains(github.event.release.tag_name, '/')) && (github.event.release.prerelease != true || contains(github.event.release.tag_name, '-rc.'))
     environment:
-      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+      name: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -44,7 +44,7 @@ jobs:
           echo "Deploy version: ${VERSION} (${DEPLOY_ENV})"
 
       - name: Confirm staging target
-        if: github.event.release.prerelease == true
+        if: github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')
         run: echo "staging base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN} api=${API_BASE_URL} auth_api=${AUTH_API_BASE_URL}"
 
       - name: Confirm prod target

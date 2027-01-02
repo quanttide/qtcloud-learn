@@ -19,7 +19,7 @@
 - [CHANGELOG.md](CHANGELOG.md) — 文档内容变更
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 文档维护规则
 
-文档内容随应用版本一起交付；文档站另走自己的 `docs/*` tag 线——推 tag 触发 `.github/workflows/deploy-docs.yml` 用 MyST 建站（站点配置见 [myst.yml](myst.yml)），发布到 <https://docs.learn.cloud.quanttide.com>。规划口径见根 [ROADMAP.md](../ROADMAP.md) 与 [TODO.md](../TODO.md)，当前事实见 [STATUS.md](../STATUS.md)。
+文档内容随应用版本一起交付；文档站另走自己的 `docs/*` tag 线——GitHub Release published 触发 `.github/workflows/deploy-docs.yml`（只有正式 release 与 tag 含 `-rc.` 的 rc 预发布才部署，alpha/beta 预发布不部署云上）用 MyST 建站（站点配置见 [myst.yml](myst.yml)），发布到 <https://docs.learn.cloud.quanttide.com>。规划口径见根 [ROADMAP.md](../ROADMAP.md) 与 [TODO.md](../TODO.md)，当前事实见 [STATUS.md](../STATUS.md)。
 
 ## 其他口径
 
