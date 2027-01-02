@@ -338,12 +338,12 @@ void main() {
 
     await tester.tap(find.byTooltip('使用帮助'));
     await tester.pumpAndSettle();
-    expect(find.text('作业核对怎么用'), findsOneWidget);
+    expect(find.text('练习核对怎么用'), findsOneWidget);
     expect(find.textContaining('查看核对'), findsWidgets);
     expect(find.textContaining('不需要粘贴'), findsOneWidget);
     await tester.tap(find.text('知道了'));
     await tester.pumpAndSettle();
-    expect(find.text('作业核对怎么用'), findsNothing);
+    expect(find.text('练习核对怎么用'), findsNothing);
   });
 
   testWidgets('管理员补录提交：从本班学籍名单选学员，填链接与备注后出现补录记录', (tester) async {
@@ -403,10 +403,7 @@ void main() {
       find.byKey(const Key('backfill-url')),
       'https://x/paper',
     );
-    await tester.enterText(
-      find.byKey(const Key('backfill-note')),
-      '纸质作业已收',
-    );
+    await tester.enterText(find.byKey(const Key('backfill-note')), '纸质作业已收');
     await tester.tap(find.byKey(const Key('backfill-submit')));
     await tester.pumpAndSettle();
 

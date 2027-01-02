@@ -245,11 +245,11 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('作业核对怎么用'),
+        title: const Text('练习核对怎么用'),
         content: const SingleChildScrollView(
           child: Text(
             '1. 确认顶部班级选对。\n'
-            '2. 在本班作业列表里点要核对的作业「查看核对」；点「作品」查看/关联该作业作品。\n'
+            '2. 在本班练习列表里点要核对的作业「查看核对」；点「作品」查看/关联该作业作品。\n'
             '3. 系统按本班学籍名单与提交记录算出已交 / 未交 / 名单外，不需要粘贴名单或提交记录。\n'
             '4. 同一人多次提交只按最新计；在「例外处理」区逐条选择结论、填备注并保存（会留操作者与时间）。\n'
             '5. 离线交作业的学员用「补录提交」：从本班学籍名单选人，填提交链接与备注，来源记为管理员补录。\n'
@@ -273,7 +273,7 @@ class _AssignmentBoardPageState extends State<AssignmentBoardPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('作业核对'),
+        title: const Text('练习'),
         actions: [
           IconButton(
             tooltip: '使用帮助',

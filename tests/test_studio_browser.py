@@ -150,8 +150,8 @@ def test_class_admin_creates_assignment_reconciles_backfills_and_handles_excepti
     ui = _studio(page, studio_site)
     _login_studio(ui, "monitor", "monitor-pass")
 
-    ui.tap("作业")
-    ui.wait_text("作业核对")
+    ui.tap("练习")
+    ui.wait_text("练习")
     ui.wait_text("第一次作业")
 
     # 看核对：学员甲是本人提交，名单里另两位未交
@@ -210,8 +210,8 @@ def test_class_admin_associates_and_detaches_artifact(
     page = browser_page
     ui = _studio(page, studio_site)
     _login_studio(ui, "monitor", "monitor-pass")
-    ui.tap("作业")
-    ui.wait_text("作业核对")
+    ui.tap("练习")
+    ui.wait_text("练习")
 
     ui.tap("作品")
     ui.wait_text("作业作品 · 第一次作业")
@@ -237,8 +237,8 @@ def test_mobile_viewport_assignment_flow(browser_page: Any, studio_site: str, st
 
     # 手机视口下页签收进抽屉，先从「打开导航」进去
     ui.tap("打开导航")
-    ui.tap("作业")
-    ui.wait_text("作业核对")
+    ui.tap("练习")
+    ui.wait_text("练习")
     ui.type_into("作业标题（如：第1周 · Issue）", "手机视口作业")
     ui.tap("布置")
     ui.wait_text("手机视口作业")

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.2.0-beta.5] - 2027-01-01
+
+### Changed
+
+- 导航重排：练习与考试并列，资格并入学员与考试：原「作业」导航与页面标题改「练习」；「考试」与「练习」同级；删除独立「资格」页（`entitlements_page.dart`）与其入口。学员页每位学员可看当前有效资格与资格历史（`GET /learners/{slug}/entitlements`、`GET /learners/{slug}/entitlements/history`）；考试页每场考试显示通过者与资格状态（`GET /entitlements?course=` 按课程筛）。
+
 ## [0.2.0-beta.4] - 2027-01-01
 
 ### Changed

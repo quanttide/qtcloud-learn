@@ -1,5 +1,5 @@
 // 考试与资格 API：考试队列（GET /exams、GET /exams/{id}/submissions、GET /exams/{id}/grades）、
-// 评分写入（POST /exams/{id}/grades）、资格当前名单与事件历史（只读）。
+// 评分写入（POST /exams/{id}/grades）、资格当前名单、学员资格与事件历史（只读）。
 
 import 'dart:convert';
 
@@ -116,6 +116,30 @@ class ExamApi {
     final resp = await _client
         .get(
           Uri.parse('$baseUrl/entitlements${_query({'course': course ?? ''})}'),
+          headers: _headers,
+        )
+        .timeout(const Duration(seconds: 20));
+    if (resp.statusCode != 200) {
+      throw AssignmentApiException(_error(resp), resp.statusCode);
+    }
+    final rows = jsonDecode(utf8.decode(resp.bodyBytes));
+    if (rows is! List) return const [];
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(Entitlement.fromJson)
+        .toList();
+  }
+
+  Future<List<Entitlement>> listLearnerEntitlements(
+    String learnerSlug, {
+    String? course,
+  }) async {
+    final resp = await _client
+        .get(
+          Uri.parse(
+            '$baseUrl/learners/${Uri.encodeComponent(learnerSlug)}/entitlements'
+            '${_query({'course': course ?? ''})}',
+          ),
           headers: _headers,
         )
         .timeout(const Duration(seconds: 20));

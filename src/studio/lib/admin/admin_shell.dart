@@ -1,7 +1,7 @@
 // 管理壳：班级工作空间（ClassWorkspace）。
 // 平台管理员与班级管理员共用此壳：平台管理员可切换全部班级并管理班级管理员授权；
 // 班级管理员只在被授权班级之间切换，看不到管理员授权页。
-// 顶部班级切换器决定当前班级；一级导航为 概览 / 学员 / 作业（平台管理员另有 管理员授权）。
+// 顶部班级切换器决定当前班级；一级导航为 概览 / 学员 / 练习 / 考试（平台管理员另有 管理员授权）。
 // 宽屏固定侧边栏；窄屏汉堡抽屉 + 顶部紧凑切换器，不使用底部导航。
 
 import 'package:flutter/material.dart';
@@ -15,7 +15,6 @@ import 'grant_api.dart';
 import 'pages/admins_page.dart';
 import 'pages/assignment_board_page.dart';
 import 'pages/dashboard_page.dart';
-import 'pages/entitlements_page.dart';
 import 'pages/exam_queue_page.dart';
 import 'pages/learners_page.dart';
 import 'widgets/class_workspace_switcher.dart';
@@ -70,7 +69,7 @@ class _AdminShellState extends State<AdminShell> {
       selectedIcon: Icons.person,
     ),
     _AdminDestination(
-      label: '作业',
+      label: '练习',
       icon: Icons.assignment_outlined,
       selectedIcon: Icons.assignment,
     ),
@@ -82,12 +81,6 @@ class _AdminShellState extends State<AdminShell> {
     selectedIcon: Icons.fact_check,
   );
 
-  static const _entitlementDestination = _AdminDestination(
-    label: '资格',
-    icon: Icons.workspace_premium_outlined,
-    selectedIcon: Icons.workspace_premium,
-  );
-
   static const _grantDestination = _AdminDestination(
     label: '管理员授权',
     icon: Icons.verified_user_outlined,
@@ -97,7 +90,6 @@ class _AdminShellState extends State<AdminShell> {
   List<_AdminDestination> get _tabs => [
     ..._destinations,
     _examDestination,
-    _entitlementDestination,
     if (widget.platformAdmin) _grantDestination,
   ];
 
@@ -155,7 +147,7 @@ class _AdminShellState extends State<AdminShell> {
     if (id == _selectedClassId) return;
     setState(() {
       _selectedClassId = id;
-      // 切班后回到概览，避免旧班的学员/作业状态短暂留在屏幕上。
+      // 切班后回到概览，避免旧班的学员/练习状态短暂留在屏幕上。
       _index = 0;
     });
   }
@@ -170,9 +162,9 @@ class _AdminShellState extends State<AdminShell> {
 
     final pages = <Widget>[
       DashboardPage(api: widget.api, classId: classId),
-      LearnersPage(api: widget.api, classId: classId),
+      LearnersPage(api: widget.api, examApi: _examApi, classId: classId),
       if (assignmentApi == null)
-        const Center(child: Text('作业接口未配置'))
+        const Center(child: Text('练习接口未配置'))
       else
         AssignmentBoardPage(
           api: assignmentApi,
@@ -184,7 +176,6 @@ class _AdminShellState extends State<AdminShell> {
         adminApi: widget.api,
         classId: classId.isEmpty ? null : classId,
       ),
-      EntitlementsPage(api: _examApi, adminApi: widget.api),
       if (widget.platformAdmin)
         AdminsPage(
           api: widget.api,

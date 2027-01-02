@@ -1,4 +1,4 @@
-// 考试评分台与资格名单 widget 测试：模拟 provider HTTP，覆盖队列投影、判定闸门、资格名单/历史。
+// 考试评分台与资格归位 widget 测试：模拟 provider HTTP，覆盖队列投影、通过者与资格状态、学员页资格与历史、判定闸门。
 
 import 'dart:convert';
 
@@ -10,9 +10,9 @@ import 'package:http/testing.dart';
 import 'package:qtcloud_learn_studio/admin/admin_api.dart';
 import 'package:qtcloud_learn_studio/admin/auth_store.dart';
 import 'package:qtcloud_learn_studio/admin/exam_api.dart';
-import 'package:qtcloud_learn_studio/admin/pages/entitlements_page.dart';
 import 'package:qtcloud_learn_studio/admin/pages/exam_grade_page.dart';
 import 'package:qtcloud_learn_studio/admin/pages/exam_queue_page.dart';
+import 'package:qtcloud_learn_studio/admin/pages/learners_page.dart';
 import 'package:qtcloud_learn_studio/models/exam.dart';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -224,21 +224,14 @@ void main() {
     expect(find.textContaining('历史 1：通过'), findsOneWidget);
   });
 
-  testWidgets('资格名单按课程列已发资格与未通过者，并可查看资格历史', (tester) async {
+  testWidgets('考试页显示每场通过者与资格状态（按课程查当前有效资格）', (tester) async {
     _useTallSurface(tester);
     final auth = AuthStore()..token = 'admin-token';
     final client = MockClient((request) async {
       final path = request.url.path;
-      if (request.method == 'GET' && path == '/entitlements') {
+      if (request.method == 'GET' && path == '/classes') {
         return _json([
-          {
-            'learner_id': 'l1',
-            'course_id': 'production-internship',
-            'exam_id': 'e1',
-            'course_version': '2027.1',
-            'conclusion': 'passed',
-            'granted_at': '2027-01-01T09:00:00Z',
-          },
+          {'id': 'c1', 'name': '甲班', 'status': 'running'},
         ]);
       }
       if (request.method == 'GET' && path == '/learners') {
@@ -254,23 +247,126 @@ void main() {
             'class_id': 'c1',
             'course_id': 'production-internship',
             'course_version': '2027.1',
+            'attempts_limit': 1,
+            'window': {
+              'open': '2027-01-01T08:00:00Z',
+              'close': '2027-01-01T20:00:00Z',
+            },
             'status': 'open',
+          },
+        ]);
+      }
+      if (request.method == 'GET' && path == '/exams/e1/submissions') {
+        return _json([
+          {
+            'id': 's1',
+            'exam_id': 'e1',
+            'learner_id': 'l1',
+            'step': '提案',
+            'round': 1,
+            'payload': {'url': 'https://example.com/1'},
+          },
+          {
+            'id': 's2',
+            'exam_id': 'e1',
+            'learner_id': 'l2',
+            'step': '中期',
+            'round': 1,
+            'payload': {'url': 'https://example.com/2'},
           },
         ]);
       }
       if (request.method == 'GET' && path == '/exams/e1/grades') {
         return _json([
           {
-            'id': 'g2',
+            'id': 'g1',
             'exam_id': 'e1',
-            'learner_id': 'l2',
+            'learner_id': 'l1',
             'checks': [],
-            'conclusion': 'failed',
+            'conclusion': 'passed',
             'grader': 'admin',
             'graded_at': '2027-01-01T10:00:00Z',
             'history': [],
           },
+          {
+            'id': 'g2',
+            'exam_id': 'e1',
+            'learner_id': 'l2',
+            'checks': [],
+            'conclusion': 'passed',
+            'grader': 'admin',
+            'graded_at': '2027-01-01T10:05:00Z',
+            'history': [],
+          },
         ]);
+      }
+      if (request.method == 'GET' && path == '/entitlements') {
+        expect(request.url.queryParameters['course'], 'production-internship');
+        return _json([
+          {
+            'learner_id': 'l1',
+            'course_id': 'production-internship',
+            'exam_id': 'e1',
+            'course_version': '2027.1',
+            'conclusion': 'passed',
+            'granted_at': '2027-01-01T09:00:00Z',
+          },
+        ]);
+      }
+      return _json({'error': 'not found'}, 404);
+    });
+    await tester.pumpWidget(
+      _wrap(
+        ExamQueuePage(
+          api: ExamApi(auth: auth, baseUrl: 'http://fake', client: client),
+          adminApi: AdminApi(
+            auth: auth,
+            baseUrl: 'http://fake',
+            client: client,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('通过者与资格状态'), findsOneWidget);
+    expect(find.textContaining('张三：已发资格'), findsOneWidget);
+    expect(find.textContaining('李四：无有效资格'), findsOneWidget);
+  });
+
+  testWidgets('学员页显示每位学员的资格与历史', (tester) async {
+    _useTallSurface(tester);
+    final auth = AuthStore()..token = 'admin-token';
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (request.method == 'GET' && path == '/classes/c1/enrollments') {
+        return _json({
+          'enrollments': [
+            {'id': 'c1:l1', 'learner_id': 'l1', 'name': '张三'},
+            {'id': 'c1:l2', 'learner_id': 'l2', 'name': '李四'},
+          ],
+        });
+      }
+      if (request.method == 'GET' && path == '/learners') {
+        return _json([
+          {'id': 'l1', 'name': '张三', 'slug': 'alice'},
+          {'id': 'l2', 'name': '李四', 'slug': 'bob'},
+        ]);
+      }
+      if (request.method == 'GET' && path == '/learners/alice/entitlements') {
+        return _json([
+          {
+            'learner_id': 'l1',
+            'course_id': 'production-internship',
+            'exam_id': 'e1',
+            'course_version': '2027.1',
+            'conclusion': 'passed',
+            'granted_at': '2027-01-01T09:00:00Z',
+          },
+        ]);
+      }
+      if (request.method == 'GET' && path == '/learners/bob/entitlements') {
+        return _json(const []);
       }
       if (request.method == 'GET' &&
           path == '/learners/alice/entitlements/history') {
@@ -301,32 +397,37 @@ void main() {
           },
         ]);
       }
+      if (request.method == 'GET' &&
+          path == '/learners/bob/entitlements/history') {
+        return _json(const []);
+      }
       return _json({'error': 'not found'}, 404);
     });
     await tester.pumpWidget(
       _wrap(
-        EntitlementsPage(
-          api: ExamApi(auth: auth, baseUrl: 'http://fake', client: client),
-          adminApi: AdminApi(
-            auth: auth,
-            baseUrl: 'http://fake',
-            client: client,
-          ),
-          initialCourse: 'production-internship',
+        LearnersPage(
+          api: AdminApi(auth: auth, baseUrl: 'http://fake', client: client),
+          examApi: ExamApi(auth: auth, baseUrl: 'http://fake', client: client),
+          classId: 'c1',
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('课程：production-internship'), findsOneWidget);
     expect(find.text('张三'), findsOneWidget);
-    expect(find.text('未通过：李四（考试 e1 · 2027-01-01T10:00:00Z）'), findsOneWidget);
-    expect(find.textContaining('version'), findsNothing);
+    expect(find.text('李四'), findsOneWidget);
+    expect(
+      find.textContaining('production-internship · 版本 2027.1'),
+      findsOneWidget,
+    );
+    expect(find.text('暂无有效资格'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('entitlement-history-l1')));
+    await tester.tap(find.byKey(const Key('learner-entitlements-l1')));
     await tester.pumpAndSettle();
+    expect(find.text('张三 · 资格与历史'), findsOneWidget);
+    expect(find.text('当前有效资格'), findsOneWidget);
+    expect(find.text('资格历史'), findsOneWidget);
     expect(find.textContaining('grant'), findsOneWidget);
     expect(find.textContaining('revoke'), findsOneWidget);
   });
-
 }

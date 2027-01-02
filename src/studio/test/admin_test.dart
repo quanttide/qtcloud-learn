@@ -1,4 +1,4 @@
-// 班级工作空间测试：顶部切班驱动概览/学员/作业；无「班级」一级导航。
+// 班级工作空间测试：顶部切班驱动概览/学员/练习；无「班级」一级导航。
 
 import 'dart:convert';
 
@@ -157,7 +157,7 @@ void main() {
     expect(artifacts.single.className, 'AI编程班');
   });
 
-  testWidgets('桌面端：顶部切班联动学员与作业，无班级一级导航', (tester) async {
+  testWidgets('桌面端：顶部切班联动学员与练习，无班级一级导航', (tester) async {
     _desktop(tester);
     final client = _mockClient();
     await tester.pumpWidget(_app(client));
@@ -174,7 +174,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: rail, matching: find.text('作业')),
+      find.descendant(of: rail, matching: find.text('练习')),
       findsOneWidget,
     );
     expect(find.descendant(of: rail, matching: find.text('班级')), findsNothing);
@@ -197,17 +197,15 @@ void main() {
     expect(find.text('lea-2'), findsOneWidget);
     expect(find.text('作品/成果'), findsNothing);
 
-    // c2 作业页：作品已并入作业行。
-    await tester.tap(find.descendant(of: rail, matching: find.text('作业')));
+    // c2 练习页：作品已并入练习行。
+    await tester.tap(find.descendant(of: rail, matching: find.text('练习')));
     await tester.pumpAndSettle();
     expect(find.text('产品作业'), findsOneWidget);
     expect(find.text('第1周作业'), findsNothing);
     expect(find.textContaining('作品 1'), findsOneWidget);
   });
 
-  testWidgets('390×844 手机端：汉堡抽屉六项（含考试/资格/管理员授权），顶部切换器可用，无底部导航', (
-    tester,
-  ) async {
+  testWidgets('390×844 手机端：汉堡抽屉五项（含练习/考试/管理员授权），顶部切换器可用，无底部导航', (tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetPhysicalSize);
@@ -233,7 +231,7 @@ void main() {
           )
           .map((t) => (t.title as Text).data)
           .toList(),
-      ['概览', '学员', '作业', '考试', '资格', '管理员授权'],
+      ['概览', '学员', '练习', '考试', '管理员授权'],
     );
 
     await tester.tap(find.descendant(of: drawer, matching: find.text('学员')));
