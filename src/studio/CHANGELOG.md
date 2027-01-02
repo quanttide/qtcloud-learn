@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.2.0-beta.8] - 2027-01-02（预发布）
+
+### Fixed
+
+- 预发布构建指到 staging 接口：`deploy-studio.yml` 构建时 pre-release 额外注入 `--dart-define=QTCLOUD_AUTH_API_BASE_URL=https://api.quanttidetech.com/qtcloud-auth`，`QTCLOUD_LEARN_API_URL` 继续注入 `https://api.quanttidetech.com/qtcloud-learn`；正式 release 不注入 auth 基址、保持默认正式基址。
+
 ## [0.2.0-beta.7] - 2027-01-02（预发布）
 
 ### Changed

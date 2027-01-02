@@ -20,6 +20,7 @@ env:
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
   CDN_DOMAIN: ${{ github.event.release.prerelease == true && 'studio.learn.cloud.quanttidetech.com' || 'studio.learn.cloud.quanttide.com' }}
   API_BASE_URL: ${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-learn' || vars.QTCLOUD_LEARN_API_URL }}
+  AUTH_API_BASE_URL: ${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-auth' || '' }}
 
 jobs:
   build-and-deploy:
@@ -44,11 +45,11 @@ jobs:
 
       - name: Confirm staging target
         if: github.event.release.prerelease == true
-        run: echo "staging base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN} api=${API_BASE_URL}"
+        run: echo "staging base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN} api=${API_BASE_URL} auth_api=${AUTH_API_BASE_URL}"
 
       - name: Confirm prod target
         if: github.event.release.prerelease != true
-        run: echo "prod base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN} api=${API_BASE_URL}"
+        run: echo "prod base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN} api=${API_BASE_URL} auth_api=${AUTH_API_BASE_URL}"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -61,7 +62,8 @@ jobs:
           flutter pub get
           flutter build web --release --target=lib/main_admin.dart --no-web-resources-cdn \
             --build-name=${{ steps.release.outputs.semver }} \
-            --dart-define=QTCLOUD_LEARN_API_URL=${{ env.API_BASE_URL }}
+            --dart-define=QTCLOUD_LEARN_API_URL=${{ env.API_BASE_URL }} \
+            --dart-define=QTCLOUD_AUTH_API_BASE_URL=${{ env.AUTH_API_BASE_URL }}
 
       - name: Setup ossutil
         uses: manyuanrong/setup-ossutil@v3.0
