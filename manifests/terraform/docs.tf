@@ -1,9 +1,9 @@
 # ============================================================
-# 文档站 docs（docs.learn.cloud.quanttide.com）
+# 文档站 docs（docs.learn.cloud.<base_domain>，prod 默认 quanttide.com）
 #
 # 部署链路（.github/workflows/deploy-docs.yml）：
 #   docs/* tag → Actions（terraform 只 apply 本文件资源 → myst build --html）
-#   → ossutil cp → OSS 桶（静态网站托管）→ 阿里云 CDN（docs.learn.cloud.quanttide.com）
+#   → ossutil cp → OSS 桶（静态网站托管）→ 阿里云 CDN（docs.learn.cloud.<base_domain>）
 #   → 用户浏览器
 #
 # 说明：
@@ -11,10 +11,10 @@
 #     各 workflow 只 -target 自己的资源，避免全量 apply 牵连对方。
 #   - 桶私有，CDN 私有回源鉴权与根路径改写照 lite.tf 同一套；
 #     账号级 RAM 角色 AliyunCDNAccessingPrivateOSSRole 已存在，本仓不重复建。
-#   - 证书：docs.learn.cloud.quanttide.com 是三层子域，*.quanttide.com 泛域名不覆盖，
+#   - 证书：docs.learn.cloud.<base_domain> 是三层子域，*.<base_domain> 泛域名不覆盖，
 #     用 acme.sh DNS-01 单域名证书（ECC）；terraform 不管理证书内容（避免私钥入库）。
 #     证书绑定后再打开 https_force。
-#   - 前置：quanttide.com 已完成 ICP 备案。
+#   - 前置：基域已完成 ICP 备案。
 # ============================================================
 
 resource "alicloud_oss_bucket" "docs" {
@@ -36,7 +36,7 @@ resource "alicloud_oss_bucket" "docs" {
 }
 
 resource "alicloud_cdn_domain_new" "docs" {
-  domain_name = "docs.learn.cloud.quanttide.com"
+  domain_name = "docs.learn.cloud.${var.base_domain}"
   cdn_type    = "web"
 
   sources {
@@ -88,7 +88,7 @@ resource "alicloud_cdn_domain_config" "docs_https_force" {
 # ── DNS：CNAME 接入 ─────────────────────────────────────────
 
 resource "alicloud_alidns_record" "docs" {
-  domain_name = "quanttide.com"
+  domain_name = var.base_domain
   rr          = "docs.learn.cloud"
   type        = "CNAME"
   value       = alicloud_cdn_domain_new.docs.cname

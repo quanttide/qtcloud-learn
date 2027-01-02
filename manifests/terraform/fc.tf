@@ -9,7 +9,7 @@ resource "alicloud_ram_role" "fc" {
     }]
     Version = "1"
   })
-  description = "Function Compute 默认角色（qtcloud-learn）"
+  description = "Function Compute 默认角色（${local.app_name_prefix}）"
 }
 
 resource "alicloud_ram_role_policy_attachment" "fc_vpc" {
@@ -21,7 +21,7 @@ resource "alicloud_ram_role_policy_attachment" "fc_vpc" {
 # 函数计算（FC 3.0）：custom-container 容器镜像（数据持久化走 OSS）
 resource "alicloud_fcv3_function" "this" {
   function_name   = local.app_name_prefix
-  description     = "qtcloud-learn LMS API（学员/进度/立项）"
+  description     = "${local.app_name_prefix} LMS API（学员/进度/立项）"
   runtime         = "custom-container"
   handler         = "index.handler"
   cpu             = 0.5
@@ -37,7 +37,7 @@ resource "alicloud_fcv3_function" "this" {
   }
 
   environment_variables = {
-    OSS_BUCKET               = "qtcloud-learn-data"
+    OSS_BUCKET               = var.oss_data_bucket
     OSS_ENDPOINT             = "https://oss-cn-hangzhou.aliyuncs.com"
     OSS_KEY_PREFIX           = "fc/"
     ALIYUN_ACCESS_KEY_ID     = var.oss_access_key_id

@@ -1,30 +1,54 @@
-# 部署 LMS 后台：推送 studio/* tag 时构建（--target=lib/main_admin.dart）上传 OSS 并刷 CDN。
-# 架构：studio/* tag → Actions → OSS 桶（qtcloud-learn-studio，静态网站）→ CDN（learn.cloud.quanttide.com）
+# 部署 LMS 后台：GitHub Release published 触发；pre-release → staging，正式 release → prod（Environment prod，需审批）。
+# 架构：release → Actions → OSS 桶（prod: qtcloud-learn-studio；staging: qtcloud-learn-staging-studio）
+#   → CDN（prod: studio.learn.cloud.quanttide.com；staging: studio.learn.cloud.quanttidetech.com）
 # 前台（qtclass 学员端）在 qtclass 仓库部署，前后台分离各一个 HTML。
 
 name: Deploy Studio
 
 on:
-  push:
-    tags:
-      - 'studio/**'
+  release:
+    types: [published]
 
 concurrency:
   group: deploy-learn-studio
   cancel-in-progress: false
 
 env:
-  OSS_BUCKET: qtcloud-learn-studio
+  BASE_DOMAIN: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+  DEPLOY_ENV: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  OSS_BUCKET: ${{ github.event.release.prerelease == true && 'qtcloud-learn-staging-studio' || 'qtcloud-learn-studio' }}
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: studio.learn.cloud.quanttide.com
+  CDN_DOMAIN: ${{ github.event.release.prerelease == true && 'studio.learn.cloud.quanttidetech.com' || 'studio.learn.cloud.quanttide.com' }}
+  API_BASE_URL: ${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-learn' || vars.QTCLOUD_LEARN_API_URL }}
 
 jobs:
   build-and-deploy:
     name: Build Web & Deploy to OSS
+    if: startsWith(github.event.release.tag_name, 'studio/') || !contains(github.event.release.tag_name, '/')
+    environment:
+      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Resolve Release Version
+        id: release
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          VERSION="${TAG##*/}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "semver=${VERSION#v}" >> "$GITHUB_OUTPUT"
+          echo "Deploy version: ${VERSION} (${DEPLOY_ENV})"
+
+      - name: Confirm staging target
+        if: github.event.release.prerelease == true
+        run: echo "staging base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN} api=${API_BASE_URL}"
+
+      - name: Confirm prod target
+        if: github.event.release.prerelease != true
+        run: echo "prod base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN} api=${API_BASE_URL}"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -36,7 +60,8 @@ jobs:
         run: |
           flutter pub get
           flutter build web --release --target=lib/main_admin.dart --no-web-resources-cdn \
-            --dart-define=QTCLOUD_LEARN_API_URL=${{ vars.QTCLOUD_LEARN_API_URL }}
+            --build-name=${{ steps.release.outputs.semver }} \
+            --dart-define=QTCLOUD_LEARN_API_URL=${{ env.API_BASE_URL }}
 
       - name: Setup ossutil
         uses: manyuanrong/setup-ossutil@v3.0
@@ -76,3 +101,18 @@ jobs:
         env:
           ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
           ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+
+      - name: Readback
+        run: |
+          URL="https://${{ env.CDN_DOMAIN }}/version.json"
+          EXPECTED="${{ steps.release.outputs.semver }}"
+          for attempt in 1 2 3 4 5 6; do
+            BODY=$(curl -fsS "$URL" || true)
+            if echo "$BODY" | grep -q "\"version\":\"${EXPECTED}\""; then
+              echo "readback ok: ${URL} -> ${BODY}"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "readback failed: ${URL} expected=${EXPECTED} body=${BODY}"
+          exit 1

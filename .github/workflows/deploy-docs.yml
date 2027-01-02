@@ -1,12 +1,12 @@
-# 发布文档站 docs：推送 docs/* tag 时用 MyST 构建 HTML，上传 OSS 站点桶
-# （qtcloud-learn-docs，IaC 见 manifests/terraform/docs.tf），并刷新 CDN。
+# 发布文档站 docs：GitHub Release published 触发（去掉 tag push 触发）。
+#   pre-release（github.event.release.prerelease == true）→ staging（Environment staging）
+#   正式 release → prod（Environment prod，需审批）
 #
 # 链路（对齐 qtclass 的 deploy-docs.yml，基础设施照 deploy-lite.yml 的 -target 模式）：
-#   docs/* tag → Actions（terraform 只 apply docs 资源 → myst build --html → ossutil cp）
-#   → OSS 桶（静态网站托管）→ CDN（docs.learn.cloud.quanttide.com）
+#   release → Actions（terraform 只 apply docs 资源 → myst build --html → ossutil cp）
+#   → OSS 桶（prod: qtcloud-learn-docs；staging: qtcloud-learn-staging-docs）
+#   → CDN（prod: docs.learn.cloud.quanttide.com；staging: docs.learn.cloud.quanttidetech.com）
 #   → 用户浏览器
-#
-# 触发说明：用 tag 精确匹配 docs/ 前缀，避免其他 tag 误触发。
 #
 # 所需 GitHub secrets（org / repo 级）：
 #   - ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET：RAM 用户 AccessKey
@@ -15,29 +15,37 @@
 name: Deploy Docs
 
 on:
-  push:
-    tags:
-      - 'docs/**'
+  release:
+    types: [published]
 
 concurrency:
   group: deploy-docs
   cancel-in-progress: true
 
 env:
-  OSS_BUCKET: qtcloud-learn-docs
+  BASE_DOMAIN: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+  DEPLOY_ENV: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  OSS_BUCKET: ${{ github.event.release.prerelease == true && 'qtcloud-learn-staging-docs' || 'qtcloud-learn-docs' }}
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: docs.learn.cloud.quanttide.com
+  CDN_DOMAIN: ${{ github.event.release.prerelease == true && 'docs.learn.cloud.quanttidetech.com' || 'docs.learn.cloud.quanttide.com' }}
 
 jobs:
   terraform:
     name: Terraform Apply
+    if: startsWith(github.event.release.tag_name, 'docs/') || !contains(github.event.release.tag_name, '/')
+    environment:
+      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       TF_VAR_region: cn-hangzhou
-      TF_VAR_environment: prod
+      TF_VAR_environment: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+      TF_VAR_base_domain: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+      TF_VAR_oss_data_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-learn-staging-data' || 'qtcloud-learn-data' }}
+      TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-learn-staging-lite' || 'qtcloud-learn-lite' }}
+      TF_VAR_oss_docs_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-learn-staging-docs' || 'qtcloud-learn-docs' }}
       TF_STATE_BUCKET: quanttide-terraform-state
-      TF_STATE_KEY: qtcloud-learn/terraform.tfstate
+      TF_STATE_KEY: ${{ github.event.release.prerelease == true && 'qtcloud-learn/staging.tfstate' || 'qtcloud-learn/terraform.tfstate' }}
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       ALICLOUD_REGION_ID: cn-hangzhou
@@ -58,6 +66,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Confirm staging target
+        if: github.event.release.prerelease == true
+        run: echo "staging base_domain=${TF_VAR_base_domain} bucket=${TF_VAR_oss_docs_bucket} state_key=${TF_STATE_KEY} cdn=${CDN_DOMAIN}"
+
+      - name: Confirm prod target
+        if: github.event.release.prerelease != true
+        run: echo "prod base_domain=${TF_VAR_base_domain} bucket=${TF_VAR_oss_docs_bucket} state_key=${TF_STATE_KEY} cdn=${CDN_DOMAIN}"
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -86,11 +102,32 @@ jobs:
 
   build-and-deploy:
     name: Build Docs & Deploy to OSS
+    if: startsWith(github.event.release.tag_name, 'docs/') || !contains(github.event.release.tag_name, '/')
     needs: terraform
+    environment:
+      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Resolve Release Version
+        id: release
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          VERSION="${TAG##*/}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "semver=${VERSION#v}" >> "$GITHUB_OUTPUT"
+          echo "Deploy version: ${VERSION} (${DEPLOY_ENV})"
+
+      - name: Confirm staging target
+        if: github.event.release.prerelease == true
+        run: echo "staging base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN}"
+
+      - name: Confirm prod target
+        if: github.event.release.prerelease != true
+        run: echo "prod base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN}"
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -146,3 +183,17 @@ jobs:
         env:
           ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
           ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+
+      - name: Readback
+        run: |
+          URL="https://${{ env.CDN_DOMAIN }}/"
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
+            if [ "$CODE" = "200" ]; then
+              echo "readback ok: ${URL} HTTP ${CODE}"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "readback failed: ${URL} HTTP ${CODE}"
+          exit 1

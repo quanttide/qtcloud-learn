@@ -1,9 +1,9 @@
 # ============================================================
-# 学员作品合集 lite（lite.learn.cloud.quanttide.com）
+# 学员作品合集 lite（lite.learn.cloud.<base_domain>，prod 默认 quanttide.com）
 #
 # 部署链路（.github/workflows/deploy-lite.yml）：
 #   lite/* tag → Actions（npm ci + vite build + ossutil cp）→ 本桶（静态网站托管）
-#   → 阿里云 CDN（lite.learn.cloud.quanttide.com）→ 用户浏览器
+#   → 阿里云 CDN（lite.learn.cloud.<base_domain>）→ 用户浏览器
 #
 # 说明：
 #   - 桶私有，CDN 走私有回源鉴权：① 账号级 RAM 角色 AliyunCDNAccessingPrivateOSSRole
@@ -11,12 +11,12 @@
 #     （private_oss_auth=on，STS 同账号回源）。
 #   - 根路径改写：私有回源（签名请求）与 OSS 静态网站托管默认首页重写存在已知冲突
 #     （/ 回源 403），改为 CDN 侧直接回源 /index.html。
-#   - 证书：lite.learn.cloud.quanttide.com 是三层子域，*.quanttide.com 泛域名不覆盖，
+#   - 证书：lite.learn.cloud.<base_domain> 是三层子域，*.<base_domain> 泛域名不覆盖，
 #     用 acme.sh DNS-01 单域名证书（ZeroSSL ECC，2026-12-04 签发，2027-02 到期）；
 #     续期 reloadcmd 为 ~/.acme.sh/deploy-cdn-cert-learn-lite.sh（与 course-lite 同款，
 #     续期后自动重绑 CDN）。terraform 不管理证书内容（避免私钥入库）。证书已绑定，
 #     下方 https_force 开启强制 HTTPS。
-#   - 前置：quanttide.com 已完成 ICP 备案。
+#   - 前置：基域已完成 ICP 备案。
 # ============================================================
 
 resource "alicloud_oss_bucket" "lite" {
@@ -35,7 +35,7 @@ resource "alicloud_oss_bucket" "lite" {
 }
 
 resource "alicloud_cdn_domain_new" "lite" {
-  domain_name = "lite.learn.cloud.quanttide.com"
+  domain_name = "lite.learn.cloud.${var.base_domain}"
   cdn_type    = "web"
 
   sources {
@@ -87,7 +87,7 @@ resource "alicloud_cdn_domain_config" "lite_https_force" {
 # ── DNS：CNAME 接入 ─────────────────────────────────────────
 
 resource "alicloud_alidns_record" "lite" {
-  domain_name = "quanttide.com"
+  domain_name = var.base_domain
   rr          = "lite.learn.cloud"
   type        = "CNAME"
   value       = alicloud_cdn_domain_new.lite.cname

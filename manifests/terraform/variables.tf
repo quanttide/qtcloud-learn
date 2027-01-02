@@ -11,9 +11,15 @@ variable "project" {
 }
 
 variable "environment" {
-  description = "环境：dev / prod"
+  description = "环境：prod / staging（命名前缀用 app_name_prefix = project-environment）"
   type        = string
   default     = "prod"
+}
+
+variable "base_domain" {
+  description = "服务域名根域：prod 默认 quanttide.com，staging 传 quanttidetech.com"
+  type        = string
+  default     = "quanttide.com"
 }
 
 variable "image" {
@@ -55,14 +61,20 @@ variable "oss_endpoint" {
   default     = "oss-cn-hangzhou.aliyuncs.com"
 }
 
+variable "oss_data_bucket" {
+  description = "provider 数据持久化桶名（OSS 全局唯一；prod 默认 qtcloud-learn-data，staging 用独立新桶）"
+  type        = string
+  default     = "qtcloud-learn-data"
+}
+
 variable "oss_lite_bucket" {
-  description = "学员作品合集 lite 站点桶名（OSS 全局唯一；可覆盖，默认 qtcloud-learn-lite）"
+  description = "学员作品合集 lite 站点桶名（OSS 全局唯一；prod 默认 qtcloud-learn-lite，staging 用独立新桶）"
   type        = string
   default     = "qtcloud-learn-lite"
 }
 
 variable "oss_docs_bucket" {
-  description = "文档站 docs 站点桶名（OSS 全局唯一；可覆盖，默认 qtcloud-learn-docs）"
+  description = "文档站 docs 站点桶名（OSS 全局唯一；prod 默认 qtcloud-learn-docs，staging 用独立新桶）"
   type        = string
   default     = "qtcloud-learn-docs"
 }

@@ -1,4 +1,6 @@
-# 部署 provider：推送 tag（provider/*）时构建镜像并部署到阿里云 FC。
+# 部署 provider：GitHub Release published 触发（去掉 tag push 触发）。
+#   pre-release（github.event.release.prerelease == true）→ staging（Environment staging）
+#   正式 release → prod（Environment prod，需审批）
 #
 # 前置条件：
 #   - ACR 仓库 quanttide/qtcloud-learn-provider 已由主账号创建（PUBLIC）
@@ -9,25 +11,36 @@
 name: Deploy Provider
 
 on:
-  push:
-    tags:
-      - 'provider/**'
+  release:
+    types: [published]
 
 concurrency:
   group: deploy-learn-provider
   cancel-in-progress: false
 
 env:
+  BASE_DOMAIN: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+  DEPLOY_ENV: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  API_DOMAIN: ${{ github.event.release.prerelease == true && 'api.quanttidetech.com' || 'api.quanttide.com' }}
   TF_VAR_region: cn-hangzhou
-  TF_VAR_environment: prod
+  TF_VAR_environment: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  TF_VAR_base_domain: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+  TF_VAR_oss_data_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-learn-staging-data' || 'qtcloud-learn-data' }}
+  TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-learn-staging-lite' || 'qtcloud-learn-lite' }}
+  TF_VAR_oss_docs_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-learn-staging-docs' || 'qtcloud-learn-docs' }}
   TF_STATE_BUCKET: quanttide-terraform-state
-  TF_STATE_KEY: qtcloud-learn/terraform.tfstate
+  TF_STATE_KEY: ${{ github.event.release.prerelease == true && 'qtcloud-learn/staging.tfstate' || 'qtcloud-learn/terraform.tfstate' }}
   ACR_NAMESPACE: quanttide
 
 jobs:
   build-image:
     name: Build & Push Image
+    if: startsWith(github.event.release.tag_name, 'provider/') || !contains(github.event.release.tag_name, '/')
+    environment:
+      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     steps:
       # 对齐域仓库布局（apps/qtcloud-learn + packages/quanttide-learn-toolkit），
       # 使 Dockerfile 内 go.mod 的 replace 相对路径成立（与 qtcloud-delib 同款）
@@ -43,11 +56,23 @@ jobs:
           ref: packages/go/v0.2.0
           path: packages/quanttide-learn-toolkit
 
-      - name: Resolve Image Tag
-        id: image
+      - name: Resolve Release Version
+        id: release
         run: |
-          TAG="${GITHUB_REF_NAME#provider/}"
+          TAG="${{ github.event.release.tag_name }}"
+          VERSION="${TAG##*/}"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "semver=${VERSION#v}" >> "$GITHUB_OUTPUT"
+          echo "Deploy version: ${VERSION} (${DEPLOY_ENV})"
+
+      - name: Confirm staging target
+        if: github.event.release.prerelease == true
+        run: echo "staging base_domain=${BASE_DOMAIN} data_bucket=${TF_VAR_oss_data_bucket} state_key=${TF_STATE_KEY} api_domain=${API_DOMAIN}"
+
+      - name: Confirm prod target
+        if: github.event.release.prerelease != true
+        run: echo "prod base_domain=${BASE_DOMAIN} data_bucket=${TF_VAR_oss_data_bucket} state_key=${TF_STATE_KEY} api_domain=${API_DOMAIN}"
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3
@@ -68,13 +93,16 @@ jobs:
           provenance: false
           sbom: false
           tags: |
-            ${{ secrets.ALIYUN_ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/qtcloud-learn-provider:${{ steps.image.outputs.tag }}
+            ${{ secrets.ALIYUN_ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/qtcloud-learn-provider:${{ steps.release.outputs.version }}
             ${{ secrets.ALIYUN_ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/qtcloud-learn-provider:latest
 
   deploy:
     name: Terraform Apply
-    runs-on: ubuntu-latest
+    if: startsWith(github.event.release.tag_name, 'provider/') || !contains(github.event.release.tag_name, '/')
     needs: build-image
+    environment:
+      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
@@ -93,13 +121,8 @@ jobs:
 
       - name: Resolve Image Name
         run: |
-          TAG="${GITHUB_REF_NAME#provider/}"
+          TAG="${{ needs.build-image.outputs.version }}"
           echo "TF_VAR_image=${{ secrets.ALIYUN_ACR_REGISTRY }}/${ACR_NAMESPACE}/qtcloud-learn-provider:${TAG}" >> "$GITHUB_ENV"
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: '1.15.8'
 
       - name: Terraform Init
         working-directory: manifests/terraform
@@ -120,3 +143,17 @@ jobs:
       - name: Terraform Apply
         working-directory: manifests/terraform
         run: terraform apply -input=false -no-color tfplan
+
+      - name: Readback
+        run: |
+          URL="https://${{ env.API_DOMAIN }}/qtcloud-learn/healthz"
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            BODY=$(curl -fsS "$URL" || true)
+            if [ "$BODY" = "ok" ]; then
+              echo "readback ok: ${URL} -> ${BODY}"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "readback failed: ${URL} -> ${BODY}"
+          exit 1
