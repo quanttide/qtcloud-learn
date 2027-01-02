@@ -133,6 +133,11 @@ jobs:
           TAG="${{ needs.build-image.outputs.version }}"
           echo "TF_VAR_image=${{ secrets.ALIYUN_ACR_REGISTRY }}/${ACR_NAMESPACE}/qtcloud-learn-provider:${TAG}" >> "$GITHUB_ENV"
 
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.15.8'
+
       - name: Terraform Init
         working-directory: manifests/terraform
         run: |
