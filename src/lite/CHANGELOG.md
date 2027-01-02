@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.2.0-beta.3] - 2027-01-02（预发布）
+
+### Fixed
+
+- 预发布构建指到 staging 接口：`deploy-lite.yml` 构建时按环境注入 `VITE_QTCLOUD_LEARN_API_BASE_URL` / `VITE_QTCLOUD_AUTH_API_BASE_URL`；pre-release 注入 `https://api.quanttidetech.com/qtcloud-learn` 与 `https://api.quanttidetech.com/qtcloud-auth`，正式 release 不注入、保持默认正式基址。
+
 ## [0.2.0-beta.2] - 2027-01-02（预发布）
 
 ### Changed

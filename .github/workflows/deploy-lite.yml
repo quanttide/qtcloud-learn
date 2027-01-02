@@ -27,6 +27,8 @@ env:
   OSS_BUCKET: ${{ github.event.release.prerelease == true && 'qtcloud-learn-staging-lite' || 'qtcloud-learn-lite' }}
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
   CDN_DOMAIN: ${{ github.event.release.prerelease == true && 'lite.learn.cloud.quanttidetech.com' || 'lite.learn.cloud.quanttide.com' }}
+  LEARN_API_BASE_URL: ${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-learn' || '' }}
+  AUTH_API_BASE_URL: ${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-auth' || '' }}
 
 jobs:
   # 基础设施照 deploy-provider.yml：远端状态 + plan + apply，只 -target 本清单的站点资源——
@@ -124,11 +126,11 @@ jobs:
 
       - name: Confirm staging target
         if: github.event.release.prerelease == true
-        run: echo "staging base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN}"
+        run: echo "staging base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN} learn_api=${LEARN_API_BASE_URL} auth_api=${AUTH_API_BASE_URL}"
 
       - name: Confirm prod target
         if: github.event.release.prerelease != true
-        run: echo "prod base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN}"
+        run: echo "prod base_domain=${BASE_DOMAIN} bucket=${OSS_BUCKET} cdn=${CDN_DOMAIN} learn_api=${LEARN_API_BASE_URL} auth_api=${AUTH_API_BASE_URL}"
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -143,6 +145,9 @@ jobs:
 
       - name: Build
         working-directory: src/lite
+        env:
+          VITE_QTCLOUD_LEARN_API_BASE_URL: ${{ env.LEARN_API_BASE_URL }}
+          VITE_QTCLOUD_AUTH_API_BASE_URL: ${{ env.AUTH_API_BASE_URL }}
         run: npm run build
 
       - name: Setup ossutil
