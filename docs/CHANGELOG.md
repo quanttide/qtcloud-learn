@@ -2,6 +2,12 @@
 
 本文件记录 `docs` scope 的变更。文档内容随应用版本交付；文档站走自己的 `docs/*` tag 线，每次 tag 对应一次站点发布，条目按站点内容写。首版走预发布（alpha），稳定后转正式。应用版本事实见根 [STATUS.md](../STATUS.md)。
 
+## [0.1.0-beta.4] - 2027-01-02（预发布）
+
+### Changed
+
+- 预发布环境适配：部署 workflow 改为 GitHub Release published 触发；pre-release 走 staging（域名 `docs.learn.cloud.quanttidetech.com`、独立桶 `qtcloud-learn-staging-docs`、独立状态 `qtcloud-learn/staging.tfstate`、Environment `staging`），正式 release 走 prod（Environment `prod`，需审批）。
+
 ## [0.1.0-beta.3] - 2027-01-01（预发布）
 
 ### Changed
